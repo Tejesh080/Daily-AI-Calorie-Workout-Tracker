@@ -7,7 +7,10 @@ import { ROOMS, WHITE_WORDS, grounds, paint, ratio } from './roomcolours';
 // a colour of its own. Words lie straight on it, so what is measured here is the picture itself: its lightest spot.
 standIn();
 const room = await import('../src/room');
-const { roomOf } = await import('../src/app');
+const { ACT, roomOf } = await import('../src/app');
+// Meals, its lists and an opened dish say their room themselves: that of the meal.
+await import('../src/views/explore');
+const { MEAL_ROOM, openDish } = await import('../src/views/menudish');
 const css = readFileSync('src/styles.css', 'utf8');
 
 describe('the rooms', () => {
@@ -76,8 +79,26 @@ describe('which room', () => {
     expect(names.length).toBeGreaterThan(30);
     expect(names.filter((n) => !(room.ROOMS as readonly string[]).includes(roomOf[n]?.() ?? ''))).toEqual([]);
   });
-  it('every screen has one', () => {
+  it('every screen has one', async () => {
+    // The room of Meals is that of a meal, so it asks what is eaten now.
+    (await import('../src/app')).setState((await import('../src/state')).defaultState());
     for (const t of ['today', 'meals', 'dishes', 'train', 'progress', 'settings', 'welcome']) expect(room.ROOMS as readonly string[], t).toContain(roomOf[t]());
+  });
+});
+
+describe('the room of a meal', () => {
+  it('is that of the meal on Meals, in a list and on an opened dish (owner, 31 December 2026, on the look with it: "Yes this looks good")', async () => {
+    const { menu } = await import('../src/menu');
+    const app = await import('../src/app'),
+      { defaultState } = await import('../src/state');
+    app.setState(defaultState());
+    for (const slot of ['b', 'l', 's', 'd'] as const) {
+      ACT.exmeal(slot, {} as never, {} as never);
+      expect([roomOf.meals(), roomOf.dishes()], slot).toEqual([MEAL_ROOM[slot], MEAL_ROOM[slot]]);
+      openDish(menu().find((d) => d.slots.includes(slot))!.name, slot);
+      expect(roomOf.menudish(), slot).toBe(MEAL_ROOM[slot]);
+    }
+    expect(new Set(Object.values(MEAL_ROOM)).size).toBe(4);
   });
 });
 

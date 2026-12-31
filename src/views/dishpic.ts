@@ -5,7 +5,6 @@ import { photoBtn, photoImg } from '../photos';
 import type { Entry, Fav } from '../state';
 import { shownName } from '../names';
 import { esc } from '../util';
-import { dishRing } from './emblems';
 
 // The picture of a dish. The owner makes them; the app only shows them. A file in src/dishes/ named after the main dish
 // ("paneer-tikka.webp" for every Paneer tikka, whatever comes with it) shows wherever that dish stands, with nothing else
@@ -17,8 +16,8 @@ import { dishRing } from './emblems';
 const FILES: Record<string, string> = import.meta.glob('../dishes/*.{webp,jpg,jpeg,png}', { eager: true, query: '?url', import: 'default' });
 const SMALL: Record<string, string> = import.meta.glob('../foodpics/*.webp', { eager: true, query: '?url', import: 'default' });
 const smallOf = new Map(Object.entries(SMALL).map(([path, url]) => [path.split('/').pop()!.replace(/\.\w+$/, ''), url]));
-/** What stands in a tall glass fills the picture from top to bottom, so it is cut less than a bowl may be. */
-const TALL = /\b(shake|smoothie|lassi)\b/i;
+/** A covered steel bowl, for a dish or a food there is no picture of. A wrong picture is worse than none. */
+export const BOWL = Object.values(import.meta.glob<string>('../objects/katori.webp', { eager: true, query: '?url', import: 'default' }))[0];
 /** The file name a dish's picture has: "Moong dal chilla" is "moong-dal-chilla". */
 export const picName = (title: string) =>
   title
@@ -31,17 +30,17 @@ export const picUrl = (title: string, files = FILES): string | undefined => file
 /** A dish's picture, or nothing. For the eye only: the name beside it says what it is. */
 export function picOf(d: Pick<MenuDish, 'title'>, cls: string, files?: Record<string, string>): string {
   const url = (cls === 'psm' || cls === 'pxs') && !files ? smallOf.get(picName(d.title)) : picUrl(d.title, files);
-  return url ? `<img class="dpic ${cls}${TALL.test(d.title) ? ' tall' : ''}" src="${esc(url)}" alt="" loading="lazy" decoding="async">` : '';
+  return url ? img(url, cls) : '';
 }
-/** The picture of a dish, or until there is one the ring of what it is made of, in the same place. */
-export const faceOf = (d: Pick<MenuDish, 'title' | 'meal'>, cls: string): string => picOf(d, cls) || dishRing(d);
+const img = (url: string, cls: string) => `<img class="dpic ${cls}" src="${esc(url)}" alt="" loading="lazy" decoding="async">`;
+/** The picture of a dish, or the covered bowl in its place. */
+export const faceOf = (d: Pick<MenuDish, 'title'>, cls: string): string => picOf(d, cls) || img(BOWL, cls);
 
 /** The small picture that goes with a name, of a food or of a meal (`meal`: named after its foods), or nothing. */
 const smallFor = (name: string, meal = false) => smallOf.get(foodPic(name, (x) => smallOf.has(x), meal) ?? '');
-/** The same as a picture in a list of dishes, for the person's own meals. */
+/** The same for the person's own meals, in a list. */
 export const mealPic = (name: string): string => {
-  const url = smallFor(name, true);
-  return url ? `<img class="dpic psm" src="${esc(url)}" alt="" loading="lazy" decoding="async">` : '';
+  return img(smallFor(name, true) ?? BOWL, 'psm');
 };
 /** The app's picture of something logged: its address, or nothing. */
 export function lineUrl(e: Entry, meal = false): string | undefined {
@@ -61,6 +60,8 @@ export function linePic(es: readonly (Entry | Fav['es'][number])[], dish?: strin
   const pic = rowPic(url);
   return photoBtn(es, name, photo ?? one.id, pic) || pic;
 }
+/** The covered bowl in the place of a picture, in a row of foods. */
+export const noPic = `<span class="mpic ofrow" aria-hidden="true"><img src="${esc(BOWL)}" alt="" loading="lazy" decoding="async"></span>`;
 /** The dal, roti and chai of the welcome's title. */
 export const welcomePics = () => `<div class="wpics" aria-hidden="true">${['khatti-dal', 'roti', 'chai'].map((n) => `<img src="${esc(smallOf.get(n) ?? '')}" alt="" decoding="async">`).join('')}</div>`;
 /**

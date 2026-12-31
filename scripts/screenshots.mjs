@@ -93,8 +93,9 @@ const SHOTS = [
   }],
   ['08-meals', P.captions['08-meals'], async (p) => {
     await go(p, '#meals');
-    await p.click('[data-act="msec"][data-k="explore"]');
-    await p.locator('.xcard').first().waitFor();
+    const back = p.locator('[data-act="msec"][data-k="explore"]'); // there when Saved is on show
+    if (await back.count()) await back.click();
+    await p.locator('.xlook').waitFor();
     await pause(p, 600);
   }],
   ['09-train', 'A gym plan for 4 days a week that you can change, and the workout that comes next', async (p) => go(p, '#train')],

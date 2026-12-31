@@ -16,10 +16,9 @@ const hour = () => {
 };
 
 // ---------- which room ----------
+// Meals, its lists, an opened dish and how someone eats stand in the room of their meal (MEAL_ROOM in src/views/menudish.ts).
 const screens: Record<string, () => Room> = {
   today: () => byHour(hour()),
-  meals: () => 'dinner',
-  dishes: () => 'dinner',
   train: () => (partOf.train?.() === 'workout' ? 'gym' : 'train'),
   progress: () => (({ over: 'weight', body: 'weight', food: 'plate', activity: 'strength' }) as Record<string, Room>)[partOf.progress?.() ?? ''] ?? 'weight',
   settings: () => 'quiet',
@@ -27,7 +26,7 @@ const screens: Record<string, () => Room> = {
 };
 /** Everything about food is green, the body is teal, training is plum, and what is about the app itself is quiet. */
 const sheets: Partial<Record<Room, string[]>> = {
-  food: ['food', 'ai', 'pro', 'edit', 'dish', 'mealmove', 'mealphoto', 'menudish', 'nutrient', 'nutrition', 'recipe', 'foodlog', 'eats'],
+  food: ['food', 'ai', 'pro', 'edit', 'dish', 'mealmove', 'mealphoto', 'nutrient', 'nutrition', 'recipe', 'foodlog'],
   scale: ['water', 'steps', 'weight', 'tape'],
   train: ['exercise', 'activity', 'done', 'exchange', 'pexchange', 'plans', 'prog', 'sess', 'daydone', 'kind', 'make', 'workout', 'liftpick', 'pastw'],
   quiet: ['importunit', 'reports', 'restore', 'signin', 'signout', 'whose', 'home'],

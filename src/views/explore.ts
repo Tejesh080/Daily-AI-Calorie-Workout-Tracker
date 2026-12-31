@@ -1,56 +1,63 @@
-import { S, act, drawn, go, openSheet, render, renderSheet, save, sheetView, showMore, view } from '../app';
+import { S, act, go, openSheet, render, renderSheet, roomOf, save, sheetView, showMore, tab, view } from '../app';
+import { putDown } from '../effects';
 import { fitting, room, type Fits } from '../fits';
 import { boxToTop } from '../keyboard';
 import { KINDS, bestOf, canLeaveOut, dishGrams, findDishes, foodWith, leftOut, menu, ofKind, ofTheDay, quarter, searchDishes, sortDishes, theyLeftOut, type DishSort, type MenuDish } from '../menu';
+import { joinNames } from '../names';
 import { haptic } from '../native';
 import { DIETS, dietOf } from '../nutrients';
 import { SLOTS, SLOT_NAME, type Slot } from '../state';
-import { $, backSvg, esc, fmt, today } from '../util';
-import { faceOf, picOf } from './dishpic';
-import { dishRing, ringKey } from './emblems';
-import { searchFoods } from './food';
-import { dishPlus, goSvg, ofToday, sidesOf } from './menudish';
+import { $, backSvg, esc, fmt, today, xSvg } from '../util';
+import { faceOf } from './dishpic';
+import { resetStage, stageHtml } from './dishstage';
+import { searchSvg } from './exlist';
+import { mealTabs, searchFoods } from './food';
+import { MEAL_ROOM, dishPlus, goSvg, ofToday, sidesOf } from './menudish';
 import { pickPill, seg } from './statblock';
 import { slotNow } from './today';
 
-// Explore, the first part of Meals: finding a dish. One meal at a time, the one of this hour first: a few dishes that fit
-// what is left of today, others every day, then those with the most protein or the fewest calories, then kinds of dish.
-// "All" opens the whole list, and the box at the top searches by dish or ingredient. Every list is in the order it says, by
-// the numbers on its rows, and the + on a dish logs it to the meal that was chosen.
+// Meals: finding a dish. One meal at a time, the one of this hour first: a few dishes that fit what is left of today, one large and the others as tiles
+// (src/views/dishstage.ts), others every day; then those with the most protein or the fewest calories, then kinds of dish. "All" opens the whole list, and
+// the round button at the top searches by dish or ingredient. Every list is in the order it says, by the numbers on its rows, and the + on a dish adds it to
+// the meal that was chosen.
 
-/** `meal`: the one chosen (none yet: the meal of this time of day). `q`: what is typed. `n`: how many are shown. */
-const E = { meal: null as Slot | null, by: 'protein' as DishSort, q: '', n: 20 };
+/** `meal`: the one chosen (none yet: the meal of this time of day). `find`: the search is open. `q`: what is typed. `n`: how many are shown. */
+const E = { meal: null as Slot | null, by: 'protein' as DishSort, find: false, q: '', n: 20 };
 /** The list that is open (`#dishes`): all dishes, those that fit today, with the most protein or the fewest calories, or of a kind ("k:paneer"), of one meal or of any. `fits`: what fitted when the list was opened, so that a dish logged from it leaves the rest where it is. */
 type Of = 'all' | 'fit' | DishSort | `k:${string}`;
 const L = { fits: null as Fits | null, of: 'all' as Of, meal: '' as Slot | '', sort: 'protein' as DishSort, n: 20 };
 const PAGE = 20;
-/** How far the dishes were swiped, and which row that was: drawn again, a row begins at its first plate. */
-let swiped = 0,
-  rowOf = '',
-  /** The dishes that fit when the row was first drawn. They stay while it is looked at: a dish logged from it must not swap the cards under the finger. */
+/** What the dishes on show were worked out for: another meal, another way of eating or a new day has other dishes. */
+let rowOf = '',
+  /** The dishes that fit when they were first drawn. They stay while they are looked through: one that was added must not swap the others under the finger. */
   fits: Fits | null = null;
-drawn.push(() => {
-  const row = swiped ? $('.xshelf') : null;
-  if (row) row.scrollLeft = swiped;
-});
 /** Back on Meals, what fits is worked out anew. */
 export const refit = () => (rowOf = '');
 export function resetExplore() {
-  swiped = 0;
+  resetStage();
   rowOf = '';
-  Object.assign(E, { meal: null, by: 'protein', q: '', n: PAGE });
+  Object.assign(E, { meal: null, by: 'protein', find: false, q: '', n: PAGE });
   Object.assign(L, { fits: null, of: 'all', meal: '', sort: 'protein', n: PAGE });
 }
-/** Whether a search is on the screen: Back empties it before it leaves Meals. */
+/** Whether what was typed is searched for. */
 export const searching = () => !!E.q.trim();
+/** Whether the search is open, with words in it or not: Back closes it before it leaves Meals. */
+export const finding = () => E.find || searching();
+export function closeSearch() {
+  E.find = false;
+  E.q = '';
+}
 
 const LIST = { all: 'All dishes', fit: 'Fits today', protein: 'High protein', kcal: 'Lighter' };
 const kindOf = (of: Of) => KINDS.find((x) => `k:${x.k}` === of);
 const listName = (of: Of) => kindOf(of)?.label ?? LIST[of as keyof typeof LIST];
 const ORDER: Record<DishSort, string> = { protein: 'Most protein first', kcal: 'Fewest calories first' };
-/** The meal that was chosen, or the one of this time of day: where the + logs to. */
-const chosen = () => E.meal ?? slotNow();
-const MANY: Record<Slot, string> = { b: 'breakfasts', l: 'lunches', s: 'snacks', d: 'dinners' };
+/** The meal that was chosen, or the one of this time of day: where every + of Meals adds to. */
+export const chosen = () => E.meal ?? slotNow();
+roomOf.meals = () => MEAL_ROOM[chosen()];
+roomOf.dishes = () => MEAL_ROOM[L.meal || chosen()];
+roomOf.eats = () => (tab === 'dishes' ? roomOf.dishes() : roomOf.meals());
+export const MANY: Record<Slot, string> = { b: 'breakfasts', l: 'lunches', s: 'snacks', d: 'dinners' };
 const ONE: Record<Slot, string> = { b: 'breakfast', l: 'lunch', s: 'snack', d: 'dinner' };
 const of = (s: Slot) => menu().filter((d) => d.slots.includes(s));
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -67,10 +74,6 @@ const tuneSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8H11M
 const amountOf = (d: MenuDish) => `${fmt(dishGrams(d))}&nbsp;g`;
 const meal = (s?: Slot) => (s ? ` data-s="${s}"` : '');
 const part = (d: MenuDish) => (d.n ? ` data-n="${d.n}"` : '');
-/** A dish to swipe to: its picture, its name, what comes with it, its numbers, and the + that logs it. */
-const card = (d: MenuDish, s: Slot) =>
-  `<div class="card xcard"><button class="xco" data-act="mdish" data-k="${esc(d.name)}"${meal(s)}${part(d)}>${picOf(d, 'ptop') || dishRing(d, 'big')}<b>${esc(d.title)}</b>${d.rest ? `<small>${esc(d.rest)}</small>` : ''}<small class="num"><b>${fmt(d.kcal)}&nbsp;kcal</b><br>${d.protein}&nbsp;g protein${d.n ? `<br>${amountOf(d)}` : ''}</small></button>${dishPlus(d, s)}</div>`;
-
 /** What was typed, in ink, where it stands in a name. */
 function marked(text: string, q: string): string {
   const ws = q.split(/\s+/).filter(Boolean).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
@@ -83,7 +86,7 @@ function marked(text: string, q: string): string {
 interface RowOpts { act?: string; slot?: Slot; q?: string; mixed?: boolean; over?: string; plus?: Slot }
 /**
  * A dish in a list. The number the list goes by stands large in a column of its own, so its order can be seen; the other
- * one is under the name, with the meal it is made for where a list mixes them. `plus`: the meal its + logs to.
+ * one is under the name, with the meal it is made for where a list mixes them. `plus`: the meal its + adds to.
  */
 export function dishRow(d: MenuDish, by: DishSort, o: RowOpts = {}) {
   const p = by === 'protein',
@@ -96,56 +99,47 @@ function rows(ds: readonly MenuDish[], by: DishSort, o: RowOpts = {}) {
   return `<ul class="xlist">${ds.map((d) => dishRow(d, by, { plus: o.slot ?? chosen(), ...o, over: t.get(d.name) })).join('')}</ul>`;
 }
 
-// ---------- Explore ----------
-/** A heading that is a choice: words of one size, the chosen one in ink, so nothing moves when another one is tapped. */
-const head = (a: string, items: [string, string][], on: string, name: string) =>
-  `<div class="xhead${items.length > 2 ? ' all' : ''}" role="group" aria-label="${name}">${items.map(([k, l]) => `<button data-act="${a}" data-k="${k}" aria-pressed="${k === on}">${l}</button>`).join('')}</div>`;
-/** The line under it: what is shown and in which order, and the way to all of them. */
-const sub = (says: string, k: string, all: string) => `<div class="xsub"><small>${says}</small><button class="xall" data-act="dishes" data-k="${k}"><span>All ${all}</span>${goSvg}</button></div>`;
-const counting = (n: number, name: string) => `${n}<span class="sr"> ${name}</span>`;
-
+// ---------- the page ----------
 /** Kinds of dish, each with a picture: the way to paneer or dosa without typing. */
 function kinds() {
-  const has = KINDS.map((x) => ({ ...x, n: ofKind(x.k).length })).filter((x) => x.n);
-  // Each with a dish of its kind, a plain one first: “Paneer curry”, not a chilla that has paneer in it.
-  const pic = (k: string) =>
-    [...ofKind(k)]
-      .sort((a, b) => a.title.length - b.title.length)
-      .map((d) => picOf(d, 'psm'))
-      .find(Boolean) ?? '';
+  const has = KINDS.map((x) => ({ ...x, ds: ofKind(x.k) })).filter((x) => x.ds.length);
+  // Each with a dish of its kind, a plain one: “Paneer curry”, not a chilla that has paneer in it.
+  const plain = (ds: readonly MenuDish[]) => ds.reduce((a, b) => (b.title.length < a.title.length ? b : a));
   return has.length
-    ? `<section class="xsec xkinds"><h2>Kinds of dish</h2><div class="kshelf" role="group" aria-label="Kinds of dish">${has.map((x) => `<button class="kind" data-act="dishes" data-k="k:${x.k}">${pic(x.k)}<span>${x.label}</span></button>`).join('')}</div></section>`
+    ? `<section class="xsec"><h2>Kinds of dish</h2><div class="xkinds" role="group" aria-label="Kinds of dish">${has.map((x) => `<button class="fthing" data-act="dishes" data-k="k:${x.k}">${faceOf(plain(x.ds), 'psm')}<b>${x.label}</b></button>`).join('')}</div></section>`
     : '';
+}
+/** How someone eats and what they leave out, in words, and the way to change it. */
+function eatsRow() {
+  const out = canLeaveOut().filter((o) => S.prefs.out?.includes(o.k)).map((o) => o.label.replace(/^\w/, (c) => c.toLowerCase())),
+    without = out.length > 3 ? `${out.length} foods` : joinNames(out);
+  return `<button type="button" class="xeats" data-act="exeats" aria-haspopup="dialog"><span><b>How you eat</b><small>${dietLabel()}${without ? `, without ${without}` : ''}</small></span>${goSvg}</button>`;
 }
 function landing() {
   const on = chosen(),
     all = of(on),
     row = `${on} ${dietLabel()} ${S.prefs.out ?? ''} ${today()}`;
-  // Another meal, another way of eating or a new day is another row, and it is seen from its beginning.
+  // Another meal, another way of eating or a new day has other dishes, and they are seen from the first one on.
   if (row !== rowOf) {
-    swiped = 0;
+    resetStage();
     fits = fitting(on);
   } else if (room(on).left > fits!.left + 0.5) fits = fitting(on); // a food was taken out of the day, so more fits
   rowOf = row;
-  // Once something was logged from here the line would not be true any more, and says no more than it knows.
+  // Once something was added from here fewer fit, and the last tile leads to all of them.
   const shelf = fits!.list.length ? fits!.list : all,
     fit = shelf !== all && room(on).left >= fits!.left,
     of5 = (by: DishSort) => bestOf(by, on, shelf === all ? undefined : shelf),
     best = of5(E.by),
-    // No dish twice on the screen: what stands in the list below, whichever of the two is open, is not in the row above it.
+    // No dish twice on the screen: what stands in the list below, whichever of the two is open, is not among those to look through.
     below = new Set([...of5('protein'), ...of5('kcal')].map((d) => d.name)),
     others = shelf.filter((d) => !below.has(d.name));
-  const top = `<section class="xsec"><h2 class="sr">${SLOT_NAME[on]}</h2>${head('exmeal', SLOTS.map((s): [string, string] => [s, SLOT_NAME[s]]), on, 'Meal')}`;
   // Leaving out milk, curd, nuts and a few more takes every breakfast or snack there is.
-  if (!all.length) return `${top}<div class="xnone"><p>Every ${ONE[on]} here has a food you leave out.</p><div class="row"><button class="ghost" data-act="exeats">Change what you leave out</button></div></div></section>${kinds()}${healthNote}`;
-  const cards = ofTheDay(others.length < 4 ? shelf : others, today(), 8).map((d) => card(d, on)).join('');
-  return `${top}
-  ${fit ? sub(`Fits today, up to ${fmt(fits!.upTo)}&nbsp;kcal`, `fit ${on}`, counting(fits!.list.length, `${MANY[on]} that fit today`)) : sub('Today’s picks', `all ${on}`, counting(all.length, MANY[on]))}
-  <div class="xshelf" role="group" aria-label="${cap(MANY[on])} to look at">${cards}</div>${cards.includes('"dring') ? ringKey() : ''}</section>
-  <section class="xsec"><h2 class="sr">${LIST[E.by]}</h2>${head('exby', [['protein', LIST.protein], ['kcal', LIST.kcal]], E.by, 'By what they give')}
-  ${sub(cap(bound(E.by, best)), `all ${on} ${E.by}`, MANY[on])}
+  if (!all.length) return `<div class="xnone"><p>Every ${ONE[on]} here has a food you leave out.</p><div class="row"><button class="ghost" data-act="exeats">Change what you leave out</button></div></div>${kinds()}${healthNote}`;
+  return `${stageHtml(ofTheDay(others.length < 4 ? shelf : others, today(), 8), on, `${cap(MANY[on])} to look at`, fit ? { k: `fit ${on}`, n: fits!.list.length, of: `${MANY[on]} that fit today` } : { k: `all ${on}`, n: all.length, of: MANY[on] })}
+  <section class="xsec"><h2 class="sr">${LIST[E.by]}</h2>${seg('exby', [['protein', LIST.protein], ['kcal', LIST.kcal]], E.by, 'By what they give')}
+  <div class="xsub"><small>${cap(bound(E.by, best))}</small><button class="xmore" data-act="dishes" data-k="all ${on} ${E.by}"><span>All ${MANY[on]}</span>${goSvg}</button></div>
   ${rows(best, E.by, { slot: on })}</section>
-  ${kinds()}${healthNote}`;
+  ${kinds()}${eatsRow()}${healthNote}`;
 }
 /** Under every page of dishes the app proposes. */
 export const healthNote = '<p class="note endnote">General meal ideas, not medical advice. Talk to a doctor or dietitian if you have a medical condition, or if hunger or tiredness gets severe.</p>';
@@ -162,13 +156,21 @@ function results() {
     // What is called that, then what only comes with it.
     [first, then] = [found.named.slice(0, E.n), found.more.slice(0, Math.max(0, E.n - found.named.length))].map((ds) => (ds.length ? rows(ds, 'protein', { q, mixed: true, slot: chosen() }) : ''));
   if (!n) return none(`No dish with “${said}”. It may be among all foods, to log by itself.`);
-  return `<section class="xsec"><div class="sec"><h2>${counted(n)} with ${said}</h2></div><p class="xsaid">${ORDER.protein}, + logs to ${SLOT_NAME[chosen()].toLowerCase()}</p>${first}${first && then ? `<h3 class="xthen">More with ${said}</h3>` : ''}${then}${more(n, E.n, 'exmore')}</section>`;
+  return `<section class="xsec"><h2>${counted(n)} with ${said}</h2><p class="xsaid">${ORDER.protein}</p>${first}${first && then ? `<h3 class="xthen">More with ${said}</h3>` : ''}${then}${more(n, E.n, 'exmore')}</section>`;
 }
 const counted = (n: number) => `${n} ${n === 1 ? 'dish' : 'dishes'}`;
 const more = (total: number, n: number, a: string) => (total > n ? `<button class="ghost wide dmore" data-act="${a}">Show ${Math.min(PAGE, total - n)} more</button>` : '');
 
-export const exploreHtml = () =>
-  `<div class="xfind" role="search"><input id="exq" type="search" enterkeyhint="search" autocomplete="off" maxlength="60" placeholder="Dish or ingredient" aria-label="Search dishes and ingredients" value="${esc(E.q)}"><button class="chip xdiet" data-act="exeats" aria-haspopup="dialog"><span class="sr">How you eat and what you leave out: </span><span>${dietLabel()}</span>${tuneSvg}</button></div><p class="sr" role="status" id="exsaid"></p><div id="exres">${searching() ? results() : landing()}</div>`;
+/** The four meals, and beside them the round button that opens the search and closes it. */
+export const mealsTop = (side = '') => `<div class="xtop">${mealTabs('exmeal', chosen())}${side}</div>`;
+export function exploreHtml() {
+  const open = finding();
+  return `${mealsTop(`<button type="button" class="x" data-act="exfind" aria-label="${open ? 'Close the search' : 'Search dishes and ingredients'}">${open ? xSvg : searchSvg}</button>`)}${
+    open
+      ? `<div class="xfind" role="search"><input id="exq" type="search" enterkeyhint="search" autocomplete="off" maxlength="60" placeholder="Dish or ingredient" aria-label="Search dishes and ingredients" value="${esc(E.q)}"><button class="chip xdiet" data-act="exeats" aria-haspopup="dialog"><span class="sr">How you eat and what you leave out: </span><span>${dietLabel()}</span>${tuneSvg}</button></div>`
+      : ''
+  }<p class="sr" role="status" id="exsaid"></p><div id="exres">${searching() ? results() : landing()}</div>`;
+}
 
 /** Shows what was typed. Only the part under the box is drawn: with the cursor in it, the screen itself waits. */
 export function setSearch(q: string) {
@@ -202,7 +204,7 @@ export function vDishes() {
   const ds = listed(),
     lists: [string, string][] = [...Object.entries(LIST), ...KINDS.filter((x) => L.of === `k:${x.k}` || ofKind(x.k).length).map((x): [string, string] => [`k:${x.k}`, x.label])];
   return `<section class="wrap meals"><h2 class="sr">Dishes</h2><div class="xpicks">${pickPill('dxmeal', 'Meal', [['', 'Any meal'], ...SLOTS.map((s): [string, string] => [s, SLOT_NAME[s]])], L.meal)}${pickPill('dxof', 'Which dishes', lists, L.of)}${pickPill('dxsort', 'Order', [['protein', 'Most protein'], ['kcal', 'Fewest calories']], L.sort)}</div>
-  ${rows(ds.slice(0, L.n), L.sort, { slot: L.meal || undefined, mixed: !L.meal })}${ds.length ? '' : `<div class="xnone"><p>${L.of === 'fit' ? 'No dish is small enough for what is left of today.' : 'No dish here with what you eat and leave out.'}</p><div class="row"><button class="ghost" data-act="dishes" data-k="${L.of === 'fit' ? `kcal ${L.meal}` : 'all'}">${L.of === 'fit' ? 'See lighter dishes' : 'See all dishes'}</button></div></div>`}${more(ds.length, L.n, 'dxmore')}${healthNote}</section>`;
+  ${rows(ds.slice(0, L.n), L.sort, { slot: L.meal || undefined, mixed: !L.meal })}${ds.length ? '' : `<div class="xnone"><p>${L.of === 'fit' ? 'No dish is small enough for what is left of today.' : 'No dish here with what you eat and leave out.'}</p><div class="row"><button class="ghost" data-act="dishes" data-k="${L.of === 'fit' ? `kcal ${L.meal}` : 'all'}">${L.of === 'fit' ? 'See lighter dishes' : 'See all dishes'}</button></div></div>`}${more(ds.length, L.n, 'dxmore')}${eatsRow()}${healthNote}</section>`;
 }
 /** The list's name and one line that is true of every dish in it, whatever is chosen above it. */
 export function dishesHead() {
@@ -210,7 +212,7 @@ export function dishesHead() {
     n = ds.length;
   const many = (m: Slot) => (n === 1 ? ONE : MANY)[m];
   const line = !n || L.of === 'all' || (kindOf(L.of) && !L.meal) ? counted(n) : L.of === 'fit' ? `${n} ${many(L.meal || 'd')} up to ${fmt(L.fits!.upTo)}\u00a0kcal` : L.of !== 'protein' && L.of !== 'kcal' ? `${n} ${many(L.meal as Slot)}` : L.meal ? `${n} ${MANY[L.meal]} with ${bound(L.of, ds).replace(/&nbsp;/g, '\u00a0')}` : `${counted(n)}, the ${L.of === 'protein' ? 'top' : 'lightest'} quarter of each meal`;
-  return { title: L.of === 'all' && L.meal ? SLOT_NAME[L.meal] : listName(L.of), sub: line, extra: `<a class="pill glass back" href="#meals">${backSvg}<span class="sr">Back to </span>Meals</a>` };
+  return { title: L.of === 'all' && L.meal ? SLOT_NAME[L.meal] : listName(L.of), sub: line, extra: `<a class="pill back" href="#meals">${backSvg}<span class="sr">Back to </span>Meals</a>` };
 }
 view('dishes', vDishes, undefined, dishesHead);
 /** One of the three choices over a list was made. */
@@ -242,18 +244,9 @@ if (typeof document !== 'undefined') {
     pickList(t.id, t.value);
     document.getElementById(t.id)?.focus({ preventScroll: true });
   });
-  // Scrolling is not passed on from the row to the page, so it is heard on its way down.
-  document.addEventListener(
-    'scroll',
-    (e) => {
-      const t = e.target as Element;
-      if (t.classList?.contains('xshelf')) swiped = t.scrollLeft;
-    },
-    { capture: true, passive: true },
-  );
 }
 
-// How someone eats, reached from the pill beside the search. It changes the dishes on this tab and never the targets.
+// How someone eats, reached from the last line of the page and from the pill beside the search. It changes the dishes on this tab and never the targets.
 sheetView('eats', () => ({
   title: 'How you eat',
   sub: 'Changes which dishes you see, not your targets',
@@ -277,8 +270,19 @@ act({
     renderSheet();
   },
   exmeal(k) {
+    const was = chosen();
     E.meal = SLOTS.find((s) => s === k) ?? null;
     render(true);
+    if (chosen() !== was) putDown($('.xdish.on .xpic'));
+  },
+  /** Opens the search with the cursor in it, in the same tap, or iPhones keep the keyboard shut. Open already, it is emptied and closed. */
+  exfind() {
+    const open = !finding();
+    closeSearch();
+    E.find = open;
+    E.n = PAGE;
+    render(true);
+    if (open) $('#exq')?.focus();
   },
   exby(k) {
     E.by = k === 'kcal' ? 'kcal' : 'protein';

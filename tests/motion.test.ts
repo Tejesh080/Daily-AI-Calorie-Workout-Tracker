@@ -262,9 +262,9 @@ describe('controls that glide', () => {
     expect([s.put[0].gone, ...s.segCls]).toEqual([true]);
     vi.unstubAllGlobals();
   });
-  it('lies on the days of the week and the four meals too, and sees an open meal as the chosen one', () => {
+  it('lies on the days of the week, the four meals and the tiles of the dishes too, and sees an open meal as the chosen one', () => {
     const src = readFileSync('src/motion.ts', 'utf8');
-    expect(src).toContain("const GROUPS = '.seg,.wk,.mealp';");
+    expect(src).toContain("const GROUPS = '.seg,.wk,.mealp,.xpick';");
     expect(src).toMatch(/aria-pressed'\) === 'true' \|\| b\.getAttribute\('aria-expanded'\) === 'true'/);
   });
   it('slides nothing across two rows, for the answer that is chosen already, or for someone who asked for less motion', async () => {

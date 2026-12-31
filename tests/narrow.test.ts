@@ -338,7 +338,7 @@ describe('a number and its unit', () => {
   });
   it('also in the lines a day is full of', () => {
     // "about 1,470 calories and 92 / g protein left"
-    for (const [file, line] of [['menudish', 'export const dishFacts'], ['saved', 'const facts'], ['settings', 'calories and ${t.protein}']]) {
+    for (const [file, line] of [['menudish', 'export const dishFacts'], ['favrow', 'const facts'], ['settings', 'calories and ${t.protein}']]) {
       const l = src(`views/${file}.ts`).split('\n').find((x) => x.includes(line))!;
       expect(l, line).toMatch(/&nbsp;g(?: |&nbsp;)protein/);
       expect(l, line).not.toMatch(/\} g protein/);
@@ -347,7 +347,7 @@ describe('a number and its unit', () => {
   });
   it("also in the targets of the three dials, a favourite and the finisher", () => {
     expect(src('views/todaybits.ts')).toContain('">of ${max}&nbsp;g</span></span>');
-    expect(src('views/favrow.ts')).toContain('<small>&nbsp;kcal</small>');
+    expect(src('views/favrow.ts')).toContain('&nbsp;kcal</b>');
     expect(src('views/train.ts')).toContain('about 5&nbsp;km/h');
   });
   it('and in the sentences around the targets', () => {

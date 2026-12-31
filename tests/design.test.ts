@@ -138,7 +138,10 @@ describe('large text', () => {
   });
   it('wraps every fixed chip row that used to scroll choices out of sight (audit WRAP)', () => {
     const src = (f: string) => readFileSync(`src/views/${f}.ts`, 'utf8');
-    expect(src('menudish')).toContain('class="chips wrapc dslots" role="group" aria-label="Meal"');
+    // The meal of an opened dish is the switch of the four meals, which goes two by two at large text (31 December 2026).
+    expect(src('menudish')).toContain("mealTabs('dslot', D.slot, ' in')");
+    expect(css).toContain('.bigtext .fmeals.in{flex-wrap:wrap}');
+    expect(css).toMatch(/\.bigtext \.xtop \.fmeals button\{flex:1 1 40%/);
     expect(src('train')).toContain('class="chips wrapc" role="group" aria-labelledby="actq"');
     expect(src('food')).toMatch(/class="chips wrapc[^"]*" role="group"[^>]* aria-label="Portions"/);
     expect(src('edit')).toContain('class="chips wrapc" role="group" aria-label="Portions"');
@@ -425,10 +428,11 @@ describe('the other screens', () => {
   it('keeps shadows to what floats, to glass and metal, and to the lines round what can be tapped', () => {
     const SWITCH = ['fday', 'wrapc[aria-label="Meal"]', 'wrapc[aria-label="Day"]', 'fsort'].map((g) => `.chips.${g}`);
     const FLOATS = ['.tabs', '.tabs .add', '.rest', '.toast', '.sheet-p', '.aishot .ghost.aire', '.fxfood', '.btn', '.switch i::after', '.ti'],
-      GLASS = ['.sgl', '.fcell::before', '.tabs .ind', '.chip[aria-pressed=true],.chip.on', SWITCH.map((g) => `${g}>.chip[aria-pressed=true]`).join(','), ['.seg button[aria-pressed=true]', '.wk button[aria-pressed=true]', '.mealp button[aria-expanded=true]'].map((x) => `${x}:not(.wasoff),${x.replace(/\[.*/, '')}.wason`).join(',')],
+      GLASS = ['.sgl', '.fcell::before', '.tabs .ind', '.chip[aria-pressed=true],.chip.on', SWITCH.map((g) => `${g}>.chip[aria-pressed=true]`).join(','), ['.seg button[aria-pressed=true]', '.wk button[aria-pressed=true]', '.mealp button[aria-expanded=true]', '.xpick button[aria-pressed=true]'].map((x) => `${x}:not(.wasoff),${x.replace(/\[.*/, '')}.wason`).join(',')],
         // A meter is a glass tube with a liquid in it (31 December 2026): the shadow of the tube, the light the liquid throws, the line of the target.
         TUBE = ['.tube', '.tube>i', '.tube>u'],
-      LINES = ['button.card,a.card', SWITCH.join(','), '.seg', '.seg.open button', '.switch i', '.card.ediscard', '.fcell', '.planopt.on', 'input:focus,select:focus,textarea:focus', 'input[aria-invalid=true],textarea[aria-invalid=true]', 'input[aria-invalid=true]:focus,textarea[aria-invalid=true]:focus'];
+      // .xpick and .xall: the plates of the tiles under the large dish (31 December 2026).
+      LINES = ['.xpick button::before,.xall::before', 'button.card,a.card', SWITCH.join(','), '.seg', '.seg.open button', '.switch i', '.card.ediscard', '.fcell', '.planopt.on', 'input:focus,select:focus,textarea:focus', 'input[aria-invalid=true],textarea[aria-invalid=true]', 'input[aria-invalid=true]:focus,textarea[aria-invalid=true]:focus'];
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
     const shadowed = [...bare.matchAll(/(?:^|\})\s*([^{}@]+)\{[^}]*box-shadow:(?!none)[^;}]+/g)].map((m) => m[1].trim());
     expect(shadowed.filter((s) => ![...FLOATS, ...GLASS, ...TUBE, ...LINES].includes(s))).toEqual([]);
@@ -623,7 +627,9 @@ describe('headings', () => {
     expect(rule('.sheet-h h2')).toContain('font-size:23.5px');
     // No heading goes its own way in a rule of its own, and none is set in a template.
     const sizes = [...css.matchAll(/([^{}\n]*\bh[1-3](?:\.[a-z.]+)?)\{([^}]*)\}/g)].filter(([, , d]) => /font-size|font-weight|font-family/.test(d)).map(([, s]) => s.trim());
-    expect(sizes.sort()).toEqual(['.card.nextup h2', '.sec h2', '.sheet-h h2', '.sheet-h h2.long', '.sttl h2', '.ttl h1', '.ttl h1', 'h2.wzt.big']);
+    // A part of the dishes ("Kinds of dish") heads a group of cards, and has that size.
+    expect(rule('.xsec>h2').match(/font-size:[^;}]+/)![0]).toBe(rule('.sec h2').match(/font-size:[^;}]+/)![0]);
+    expect(sizes.sort()).toEqual(['.card.nextup h2', '.sec h2', '.sheet-h h2', '.sheet-h h2.long', '.sttl h2', '.ttl h1', '.ttl h1', '.xsec>h2', 'h2.wzt.big']);
     for (const f of readdirSync('src/views')) expect(readFileSync(`src/views/${f}`, 'utf8'), f).not.toMatch(/<h[1-6][^>]*style="[^"]*font/);
   });
   it('drops a card title that only repeats its label, and the reading cards nobody opens', async () => {

@@ -71,9 +71,12 @@ describe('what Chrome 80 draws differently without a word', () => {
     expect(value('.ntbars', 'height')).toEqual(['var(--h)']);
     expect(value('.ntb>span', 'height')).toEqual(['var(--h)']);
   });
-  it('a dish to swipe to leaves the space beside it to old.js: with margin:0 every card touched the next', () => {
-    expect(css).toMatch(/\.card\.xcard\{[^}]*margin-top:0;margin-bottom:0;/);
-    expect(css).not.toMatch(/\.card\.xcard\{[^}]*margin:0[;}]/);
+  it('a dish to swipe to brings its own space, and the tiles under it leave theirs to old.js: with margin:0 they touched', () => {
+    // The large dishes are a row without a gap, each with its own room at the sides.
+    expect(value('.xstage', 'gap')).toEqual([]);
+    expect(value('.xdish', 'padding')).toEqual(['6px var(--er) 0 var(--el)']);
+    expect(value('.xpick', 'gap')).toEqual(['8px']);
+    for (const sel of ['.xpick button', '.xpick button,.xall']) expect(value(sel, 'margin'), sel).toEqual([]);
   });
   it('a heading in a row leaves the space beside it to the row ("Lunch1:15 pm")', () => {
     expect(value('.dmh>h3', 'margin')).toEqual([]);

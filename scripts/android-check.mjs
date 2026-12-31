@@ -601,6 +601,10 @@ async function workoutEditor(name) {
   await back();
   if (await page.locator('#sheet .sheet-p').count()) throw new Error('Back did not close the workout editor');
 }
+// Meals is left on Saved when that was used last: its back button leads to the dishes.
+async function dishesPart() {
+  if (await page.locator('[data-act=msec][data-k=explore]').count()) await page.click('[data-act=msec][data-k=explore]');
+}
 // Every part of Meals and every sheet of it: with one part on the screen, a word broken in two in the other went unseen.
 async function mealsParts(name) {
   const look = async (what) => {
@@ -608,29 +612,31 @@ async function mealsParts(name) {
     await shot(`${name}-${what}`);
     await whole(`${name} ${what}`);
   };
-  const part = (k) => page.click(`[data-act=msec][data-k=${k}]`);
   await go('meals');
-  await part('explore');
-  await page.waitForSelector('.xcard', { timeout: 15000 });
+  await dishesPart();
+  await page.waitForSelector('.xlook', { timeout: 15000 });
   await look('explore');
-  // The + of a dish logs it with one tap of a real finger, stands as a tick, and Undo takes it back.
-  const foods = () => page.evaluate(() => document.querySelectorAll('.xcard .radd.ok').length);
-  const had = await foods();
-  await tap('.xcard .radd:not(.ok)');
+  // The button under the dish on show adds it with one tap of a real finger, says so, and Undo takes it back. A tile
+  // brings another dish on show until one is found that is not added yet.
+  for (let i = 1; !(await page.locator('#xadd [data-act=dadd]').count()) && i < 8; i++) {
+    await page.click(`.xpick [data-act=exdish][data-k="${i}"]`);
+    await sleep(500);
+  }
+  await tap('#xadd [data-act=dadd]');
   await sleep(500);
-  if ((await foods()) !== had + 1) throw new Error('The + on a dish did not log it');
+  if (!(await page.locator('#xadd .xdone').count())) throw new Error('Add under a dish did not add it');
   await page.click('.toast-undo');
   await sleep(500);
-  if ((await foods()) !== had) throw new Error('Undo did not take the dish back');
+  if (!(await page.locator('#xadd [data-act=dadd]').count())) throw new Error('Undo did not take the dish back');
   await page.click('[data-act=exeats]');
   await look('how-you-eat');
   await back();
   await bottom();
   await look('explore-bottom');
   await page.evaluate(() => window.scrollTo(0, 0));
-  await page.click('#view .xcard .xco >> nth=0');
+  await page.click('#view .xdish.on');
   await page.waitForSelector('#sheet .dgives', { timeout: 15000 });
-  // A dish that is logged has no box for the amount until "Log again" is tapped.
+  // A dish that is logged has no box for the amount until "Add again" is tapped.
   if (await page.locator('#sheet [data-act=dmore]').count()) {
     if (await page.locator('#sheet #dg').count()) throw new Error('A logged dish has a box for the amount beside Edit');
     await look('dish-logged');
@@ -640,19 +646,22 @@ async function mealsParts(name) {
   await look('dish');
   await page.click('#sheet [data-act=dsave]'); // for Saved below
   await back();
+  await tap('[data-act=exfind]');
   await tap('#exq');
   await page.keyboard.type('paneer');
   await sleep(900);
   await shot(`${name}-dish-search-keyboard`);
   await hideKeyboard();
   await look('dish-search');
-  await back(); // empties the search, and does not leave Meals
-  if (!(await page.locator('.xshelf').count())) throw new Error('Back did not go from the search to all dishes');
+  await back(); // closes the search, and does not leave Meals
+  if (!(await page.locator('.xlook').count())) throw new Error('Back did not go from the search to all dishes');
   await page.click('[data-act=dishes] >> nth=0');
   await look('dishes');
   await back();
-  await part('saved');
+  await page.click('[data-act=msec][data-k=saved]');
   await look('saved');
+  await back(); // goes to the dishes, and does not leave Meals
+  if (!(await page.locator('.xlook').count())) throw new Error('Back did not go from Saved to the dishes');
 }
 // The four parts of Progress and the sheet for measurements, logged once and taken out again.
 async function progressParts(name) {
@@ -814,17 +823,17 @@ await seen('light onboarding, search, quick add');
 
 // ---------- 4. Seed a realistic 6 weeks of history ----------
 await step('seed', async () => {
-  // A dish for each of the four meals is logged with its + on Meals. The first tap comes
+  // A dish for each of the four meals is added with the button under it on Meals. The first tap comes
   // straight after the welcome, while the app still reads its food list: on a very slow emulator the page took longer than
   // the 2.5 s the other taps get (Android 36 at large text, 22 December), and no meal was logged at all.
   const t0 = Date.now();
   await go('meals');
-  await page.waitForSelector('.xcard .radd', { timeout: 20000 });
+  await page.waitForSelector('#xadd button', { timeout: 20000 });
   for (const k of ['b', 'l', 's', 'd']) {
     // Not one of them may be missing: a button that logs nothing was once hidden by a copy of the first meal.
     await page.click(`[data-act=exmeal][data-k=${k}]`, { timeout: 12000 });
-    await page.click('.xcard .radd:not(.ok) >> nth=0', { timeout: 12000 });
-    await page.waitForSelector('.xcard .radd.ok', { timeout: 8000 });
+    await page.click('#xadd [data-act=dadd]', { timeout: 12000 });
+    await page.waitForSelector('#xadd .xdone', { timeout: 8000 });
     if (k === 'b') note(`first dish logged after ${Date.now() - t0} ms`);
   }
   await go('today');
@@ -1275,7 +1284,7 @@ await step('back button', async () => {
     if (now !== hash) throw new Error(`Back ${after} went to ${now}, not to ${hash}`);
   };
   await go('meals');
-  await page.click('[data-act=msec][data-k=explore]');
+  await dishesPart();
   await page.click('[data-act=dishes] >> nth=0');
   await sleep(700);
   await at('#meals', 'from a list of dishes');

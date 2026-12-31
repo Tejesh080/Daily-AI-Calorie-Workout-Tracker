@@ -156,7 +156,7 @@ let tapped: { key: string; at: DOMRect; round: string } | null = null;
 export function noteTap(el: Element | null | undefined) {
   tapped = null;
   if (!el || reduced()) return;
-  const img = el.querySelector?.('img') ?? el.closest('li,.xcard')?.querySelector('img');
+  const img = el.querySelector?.('img') ?? el.closest('.xlook')?.querySelector<HTMLImageElement>('.xdish.on img') ?? el.closest('li')?.querySelector('img');
   if (!img?.getAttribute('src')) return;
   tapped = { key: picKey(img.src), at: img.getBoundingClientRect(), round: getComputedStyle(img).borderRadius };
 }
@@ -191,8 +191,8 @@ export function flyIn(sheet: HTMLElement | null): boolean {
   return true;
 }
 
-/** Groups of buttons with one that is chosen: glass lies on it. A switch of two or three, the days of the week, the four meals. */
-const GROUPS = '.seg,.wk,.mealp';
+/** Groups of buttons with one that is chosen: glass lies on it. A switch of two or three, the days of the week, the four meals, the dishes to look at. */
+const GROUPS = '.seg,.wk,.mealp,.xpick';
 /** Whether a button of a group is the chosen one: it is pressed, or what it opens is open. */
 const chosen = (b: HTMLElement) => b.getAttribute('aria-pressed') === 'true' || b.getAttribute('aria-expanded') === 'true';
 /** Where a button of a group lies in it. */
@@ -228,6 +228,17 @@ function slidePill(on: HTMLElement, from: ReturnType<typeof placeIn> | null) {
   const move = pill.animate([start, { opacity: 1, transform: 'none' }], { duration: MAX_MS, easing: 'cubic-bezier(.3,.9,.25,1)' });
   move.onfinish = move.oncancel = done;
   setTimeout(done, MAX_MS + 80); // a tab in the background never tells
+}
+
+/** A button of a group is chosen though no finger was on it (a dish was pushed aside, and the next one is on show): it is pressed, and the glass glides over to it. */
+export function pressIn(on: HTMLElement) {
+  const group = on.closest(GROUPS),
+    was = group?.querySelector<HTMLElement>('[aria-pressed=true]');
+  if (!group || was === on) return;
+  const from = was && !reduced() ? placeIn(was, group) : null;
+  was?.setAttribute('aria-pressed', 'false');
+  on.setAttribute('aria-pressed', 'true');
+  if (!reduced()) slidePill(on, from);
 }
 
 /**

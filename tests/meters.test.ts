@@ -66,10 +66,14 @@ describe('an opened dish', () => {
     openDish(menu().find((d) => d.title === 'Moong dal chilla')!.name);
     const h = page.html(),
       at = (s: string) => (expect(h, s).toContain(s), h.indexOf(s));
-    const order = ['class="dpic pcover"', 'id="sheet-t"', 'class="dkc"', 'class="dial"', 'id="dg"', 'data-act="dslot"', 'data-act="dlog"', 'What goes in', 'Micronutrients'].map(at);
+    const order = ['class="dpic pcover"', 'id="sheet-t"', 'class="hnum num"', 'class="akmacl num"', 'class="tube', 'id="dg"', 'data-act="dslot"', 'What goes in', 'Micronutrients'].map(at);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(h).not.toContain('class="card hero');
-    // The target of each dial is there for who cannot see how full it is.
-    expect(h.match(/<span class="sr">of \d+&nbsp;g<\/span>/g)).toHaveLength(3);
+    // Its three round meters are gone (owner, 31 December 2026, on the look with it: "Yes this looks good"): the three are words in one line, and the tube of
+    // the day says in words what is left. The button stands in the sheet's foot.
+    expect(h).not.toContain('class="dial"');
+    expect(h.split('class="akmacl num">')[1].split('</p>')[0].replace(/&nbsp;/g, ' ')).toMatch(/protein.*carbs.*fat/i);
+    expect(h).toMatch(/Leaves [\d,]+ calories for today/);
+    expect(h).toMatch(/<div class="fput"><button class="btn wide" data-act="dlog">Add to lunch</);
   });
 });

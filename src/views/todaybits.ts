@@ -1,10 +1,10 @@
 import { S } from '../app';
 import { mealName } from '../dish';
 import { entryName } from '../foods';
-import { dayTotals, firstDay, peekDay, planDayFor } from '../logic';
+import { dayKcal, dayTotals, firstDay, peekDay, planDayFor } from '../logic';
 import { val, type NKey } from '../nutrients';
 import { SLOTS, type Entry, type Slot } from '../state';
-import { DAYN, DAYS, MON, addDays, clamp, dowOf, fmt, grams, nice, parseDate } from '../util';
+import { DAYN, DAYS, MON, addDays, clamp, dowOf, fmt, grams, nice, parseDate, today } from '../util';
 import { dial, tube } from './things';
 
 // Today's building blocks that need no page, kept apart from the view so tests can run them.
@@ -27,6 +27,21 @@ const NARROWEST = 430;
 export function headDate(d: string, width: number): string {
   const dt = parseDate(d);
   return `${(width > NARROW ? DAYN : DAYS)[dowOf(d)]}, ${dt.getDate()}\u00a0${(width > NARROWEST ? MON_LONG : MON)[dt.getMonth()]}`;
+}
+
+/**
+ * A day once something of `kcal` calories is in it: how full its tube is then, how much of that was eaten before, and what that leaves. Over the target the
+ * tube is full and `mark` is the part of it where the target was.
+ */
+export function dayAfter(kcal: number, d: string) {
+  const when = d === today() ? 'today' : 'that day',
+    T = S.targets.kcal || 1,
+    before = val(dayTotals(d), 'kcal'),
+    left = T - dayKcal(d, kcal),
+    over = left < 0,
+    all = before + kcal,
+    whole = over ? all : T;
+  return { over, part: over ? 1 : all / T, was: before / whole, mark: over ? T / all : 0, text: over ? `Puts ${when} ${fmt(-left)} calories over target` : `Leaves ${fmt(left)} calories for ${when}` };
 }
 
 /** "Good morning" before noon, "Good afternoon" until 5 pm, then "Good evening". */

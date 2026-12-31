@@ -26,7 +26,7 @@ export function noteFood(el: Element | null | undefined) {
   if (!el || reduced() || typeof el.getBoundingClientRect !== 'function') return;
   const page = el.closest?.('.sheet-p'),
     laid = page && el.closest('.sheet-f') ? [...page.querySelectorAll<HTMLImageElement>('.laid:not(.off) img')] : [];
-  const near = el.querySelector?.('img') ?? el.closest?.('li,.xcard,.mfood')?.querySelector('img') ?? page?.querySelector<HTMLImageElement>('.sheet-b img:not(.thp)');
+  const near = el.querySelector?.('img') ?? el.closest?.('.xlook')?.querySelector<HTMLImageElement>('.xdish.on img') ?? el.closest?.('li,.mfood')?.querySelector('img') ?? page?.querySelector<HTMLImageElement>('.sheet-b img:not(.thp)');
   const seen = (img: HTMLImageElement) => {
     const at = img.getBoundingClientRect();
     return at.width > 0 && at.bottom > 0 && at.top < innerHeight ? [{ src: img.currentSrc || img.src || '', at }] : [];
@@ -264,6 +264,22 @@ export function burst(el: Element | null | undefined, color = 'var(--pro)') {
   if (!can(el)) return;
   const r = el.getBoundingClientRect();
   if (r.width) ripple(mid(r), r.width / 2 + 3, color);
+}
+
+// ---------- Meals ----------
+/** The dish of the meal that was chosen is put down: it comes from a little above. */
+export const putDown = (el: Element | null | undefined) =>
+  void (can(el) && el.animate([{ opacity: 0, transform: 'translateY(-54px) scale(1.05)' }, { opacity: 1, offset: 0.35 }, { opacity: 1, transform: 'none' }], { duration: 420, easing: OUT }));
+/**
+ * Another dish was chosen by its tile, however far down the row: the one that was on show is pushed off to one side and the new one comes in from the
+ * other, as if they lay next to each other. `gap` is how far apart they lie, `wide` how wide one is. What is in them moves, not they themselves: the row
+ * snaps to where they are.
+ */
+export function pushAside(old: Element | undefined, now: Element | undefined, gap: number, wide: number) {
+  const by = Math.sign(gap) * wide,
+    go = (box: Element | undefined, a: number, b: number) => [...(box?.children ?? [])].forEach((el) => can(el) && el.animate([{ transform: `translateX(${a}px)` }, { transform: `translateX(${b}px)` }], { duration: 420, easing: OUT }));
+  go(old, gap, gap - by);
+  go(now, by, 0);
 }
 
 // ---------- Train ----------

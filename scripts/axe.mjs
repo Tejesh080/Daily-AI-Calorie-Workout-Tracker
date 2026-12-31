@@ -23,8 +23,10 @@ const seed = {
   prefs: { crash: false }, // asked and answered: the question about error reports would lie over the first screen
 };
 
-/** Shows one of the three parts of Meals. */
-const part = (k) => async (p) => { await p.click(`[data-act="msec"][data-k="${k}"]`); await p.waitForTimeout(400); };
+/** Shows the dishes of Meals or what is saved. There is a button only to the one that is not on show. */
+const part = (k) => async (p) => { const b = p.locator(`[data-act="msec"][data-k="${k}"]`); if (await b.count()) await b.click(); await p.waitForTimeout(400); };
+/** Types into the search of Meals, which a round button opens. */
+const find = (q) => async (p) => { if (!(await p.locator('#exq').count())) await p.click('[data-act="exfind"]'); await p.fill('#exq', q); await p.waitForTimeout(600); };
 /** Each step opens one screen or sheet; `close` says how to leave it again. */
 const STEPS = [
   { name: 'today', go: '#today' },
@@ -43,12 +45,12 @@ const STEPS = [
   { name: 'steps sheet', go: '#today', open: '[data-act="stopen"]', close: true },
   { name: 'today, meal closed', go: '#today', prep: async (p) => { await p.click('.mealp [data-act="mealopen"] >> nth=0'); await p.waitForTimeout(300); } },
   { name: 'explore', go: '#meals', prep: part('explore') },
-  { name: 'a dish', go: '#meals', open: '.xcard .xco >> nth=0', then: async (p) => { await p.click('#sheet [data-act="dsave"]'); await p.waitForTimeout(400); }, close: true },
+  { name: 'a dish', go: '#meals', open: '.xdish.on', then: async (p) => { await p.click('#sheet [data-act="dsave"]'); await p.waitForTimeout(400); }, close: true },
   { name: 'how you eat sheet', go: '#meals', open: '[data-act="exeats"]', close: true },
-  { name: 'dish search', go: '#meals', prep: async (p) => { await p.fill('#exq', 'paneer'); await p.waitForTimeout(600); } },
-  { name: 'dish search, left out', go: '#meals', prep: async (p) => { await p.fill('#exq', 'egg'); await p.waitForTimeout(600); } },
-  { name: 'dish search, nothing found', go: '#meals', prep: async (p) => { await p.fill('#exq', 'paratha'); await p.waitForTimeout(600); } },
-  { name: 'a list of dishes', go: '#meals', prep: async (p) => { await p.fill('#exq', ''); await p.waitForTimeout(500); await p.click('[data-act="dishes"] >> nth=0'); await p.waitForTimeout(600); } },
+  { name: 'dish search', go: '#meals', prep: find('paneer') },
+  { name: 'dish search, left out', go: '#meals', prep: find('egg') },
+  { name: 'dish search, nothing found', go: '#meals', prep: find('paratha') },
+  { name: 'a list of dishes', go: '#meals', prep: async (p) => { await find('')(p); await p.click('[data-act="dishes"] >> nth=0'); await p.waitForTimeout(600); } },
   { name: 'saved', go: '#meals', prep: part('saved') },
   { name: 'a saved dish', go: '#meals', open: '[data-act="ownopen"] >> nth=0', close: true },
   { name: 'train', go: '#train' },

@@ -4,7 +4,7 @@ import { AiError, NO_ANSWER, aiRow, askAi, carryOver, countOf, fitSaid, kindRow,
 import { nameDish, titleFrom } from '../dish';
 import { joinNames } from '../names';
 import { dbReady, loadDB, stepAmount } from '../foods';
-import { NIGHT_ENDS, dayKcal, dayLog, dayTotals, logFood, logTime, night, pickNight } from '../logic';
+import { NIGHT_ENDS, dayLog, logFood, logTime, night, pickNight } from '../logic';
 import { I, add, macroIssue, scale, val, zero, type NKey, type NVec, wholeKcal } from '../nutrients';
 import { DISH_NAME, type Slot } from '../state';
 import { $, addDays, camSvg, esc, fmt, minusSvg, num, plusSvg, today, uid } from '../util';
@@ -19,6 +19,7 @@ import { barcodeWay, mealTabs, nightChip, openLog, openScan, searchFoods } from 
 import { WORDS_ONLY } from './pro';
 import { thaliHtml } from './thali';
 import { tube } from './things';
+import { dayAfter } from './todaybits';
 import { dayAndTime } from './when';
 import { afterOthers, clockOf, stampOf } from '../entryedit';
 
@@ -160,21 +161,6 @@ const totals = () => (kept().length ? kept().map((r) => wholeKcal(savedVec(r))).
 /** What the meal is called when the AI gave it no name: from its foods. */
 const madeTitle = () => titleFrom(kept().map((r) => ({ name: r.name.trim() || r.it.name, kcal: val(rowVec(r), 'kcal') })));
 
-/**
- * The day once this meal is in, on the day it goes to: how full its tube is then, how much of that was eaten before, and what that leaves. Over the target
- * the tube is full and `mark` is the part of it where the target was.
- */
-function dayAfter(kcal: number) {
-  const d = dayOf(),
-    when = d === today() ? 'today' : 'that day',
-    T = S.targets.kcal || 1,
-    before = val(dayTotals(d), 'kcal'),
-    left = T - dayKcal(d, kcal),
-    over = left < 0,
-    all = before + kcal,
-    whole = over ? all : T;
-  return { over, part: over ? 1 : all / T, was: before / whole, mark: over ? T / all : 0, text: over ? `Puts ${when} ${fmt(-left)} calories over target` : `Leaves ${fmt(left)} calories for ${when}` };
-}
 /** Whether the meal is one food: then its name, amount and every number stand open below its calories, as in Edit food. */
 const single = () => A.rows.length === 1;
 
@@ -182,7 +168,7 @@ const single = () => A.rows.length === 1;
 function sumHtml() {
   const t = totals(),
     kcal = val(t, 'kcal'),
-    day = dayAfter(kcal);
+    day = dayAfter(kcal, dayOf());
   return `<p class="hnum num"><span class="big">${fmt(kcal)}</span><small> kcal</small></p>
   <p class="akmacl num">${macrosHtml(t)}</p>
   ${tube('aiday', day.part, 'eat', day)}

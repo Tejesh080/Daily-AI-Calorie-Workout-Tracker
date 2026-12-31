@@ -6,16 +6,15 @@ import type { Fav } from '../state';
 import { amountOn, kcalOf, keyOf, numberOn, type Laid } from '../thali';
 import { lastGrams } from '../usage';
 import { calories, esc, fmt, minusSvg } from '../util';
-import { faceImg, largeOf } from './dishpic';
+import { BOWL, faceImg, largeOf } from './dishpic';
 import { starSvg } from './swipe';
 
 // The thali of the log sheet and the foods under it, as tiles (owner, 31 December 2026, on the look with both: "Yes this looks good"). A tap
 // on a tile lays the food on the thali, one more tap is one piece more. Nothing is drawn again for that: the tile, the thali and the button are
 // brought up to date where they stand, so the food can glide and the finger keeps its place.
 
-const PICS: Record<string, string> = import.meta.glob('../objects/{thali,katori}.webp', { eager: true, query: '?url', import: 'default' });
-/** A covered steel bowl, for a food there is no picture of. A wrong picture is worse than none. */
-const BOWL = `<img src="${PICS['../objects/katori.webp']}" alt="" draggable="false">`;
+const PICS: Record<string, string> = import.meta.glob('../objects/thali.webp', { eager: true, query: '?url', import: 'default' });
+const bowl = `<img src="${BOWL}" alt="" draggable="false">`;
 
 export type Thing = Food | Fav;
 const own = (x: Thing) => ('es' in x ? undefined : S.myFoods.find((m) => m.id === x.id)?.recipe);
@@ -85,8 +84,8 @@ const thing = (l: Laid): Thing => l.fav ?? l.f;
 const said = (l: Laid) => [fullName(thing(l)), amountOn(l)].filter(Boolean).join(', ');
 const laid = (l: Laid, at: { x: number; y: number; s: number }, act = 'famount') =>
   act
-    ? `<button class="laid" data-act="${act}" data-k="${esc(l.k)}" aria-label="${esc(said(l))}" style="${lie(at)}">${face(thing(l)) || BOWL}</button>`
-    : `<span class="laid" style="${lie(at)}">${face(thing(l)) || BOWL}</span>`;
+    ? `<button class="laid" data-act="${act}" data-k="${esc(l.k)}" aria-label="${esc(said(l))}" style="${lie(at)}">${face(thing(l)) || bowl}</button>`
+    : `<span class="laid" style="${lie(at)}">${face(thing(l)) || bowl}</span>`;
 
 /** The thali with what lies on it, each food a button that does `act`. With '' for that it is only to look at. */
 export function thaliHtml(on: readonly Laid[], act = 'famount', label = act && 'On your thali'): string {

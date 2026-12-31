@@ -4,7 +4,6 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { setDB } from '../src/foods';
-import { val } from '../src/nutrients';
 import { defaultState } from '../src/state';
 import { standIn } from './page';
 
@@ -23,28 +22,14 @@ beforeAll(async () => {
   for (const f of ['today', 'train', 'progress', 'water', 'steps', 'settings']) await import(`../src/views/${f}.ts`);
 });
 
-const parts = (svg: string) => [...svg.matchAll(/stroke="var\(--(\w+)\)"[^>]*stroke-dasharray="([\d.]+) ([\d.]+)"/g)].map((m) => ({ c: m[1], on: +m[2], off: +m[3] }));
-
-describe('the ring of a dish', () => {
-  it('shows protein, carbs and fat by the calories they give, once round and never over', () => {
-    const all = 2 * Math.PI * 17.5;
-    for (const d of menu.menu().slice(0, 60)) {
-      const p = parts(em.dishRing(d));
-      expect(p.length, d.title).toBeGreaterThan(0);
-      for (const x of p) expect(x.on + x.off, d.title).toBeCloseTo(all, 1);
-      expect(p.reduce((a, x) => a + x.on, 0), d.title).toBeLessThanOrEqual(all);
-    }
-  });
-  it('gives the most of the ring to what gives the most calories', () => {
-    const [d] = menu.menu();
-    const v = d.meal.v,
-      top = ([['pro', val(v, 'protein') * 4], ['carb', val(v, 'carbs') * 4], ['fat', val(v, 'fat') * 9]] as const).slice().sort((a, b) => b[1] - a[1])[0][0];
-    expect(parts(em.dishRing(d)).sort((a, b) => b.on - a.on)[0].c).toBe(top);
-  });
-  it('is a drawing, not food, is silent, and steps aside for the picture of the dish', () => {
-    expect(em.dishRing(menu.menu()[0])).toContain('aria-hidden="true"');
-    expect(readFileSync('src/views/dishpic.ts', 'utf8')).toContain('picOf(d, cls) || dishRing(d)');
-    expect(em.ringKey()).toMatch(/Protein.*Carbs.*Fat/s);
+// The ring of what a dish is made of went with the new look of Meals (owner, 31 December 2026, on the look with it: "Yes this looks good").
+describe('a dish without a picture', () => {
+  it('shows the covered bowl in its place, which is silent', async () => {
+    const { BOWL, faceOf } = await import('../src/views/dishpic');
+    const face = faceOf({ title: 'Something nobody drew' }, 'psm');
+    expect(BOWL).toContain('katori');
+    expect(face).toContain(`src="${BOWL}" alt=""`);
+    for (const d of menu.menu()) expect(faceOf(d, 'psm'), d.title).toContain('<img class="dpic psm"');
   });
 });
 

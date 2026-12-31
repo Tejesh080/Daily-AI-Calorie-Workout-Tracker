@@ -552,178 +552,159 @@ details.card>summary{margin:-4px 0}
 /* The star in the corner of an edit sheet's card. */
 .favb{position:relative;float:right;display:flex;align-items:center;gap:6px;min-height:40px;margin:-6px -6px 0 10px;padding:0 14px 0 11px;border:1.5px solid var(--line);border-radius:var(--rp);background:none;color:var(--ink);font:inherit;font-size:var(--fs-note);font-weight:var(--wm);cursor:pointer}
 .favb svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round}
-/* A favourite: its row is a food row, with the same round button at its end. */
+/* A line of the food log, to be pulled. */
 .res>.swp+.swp{border-top:1px solid var(--rule)}
 .swp .ri{border-bottom:0}
 .res>.swp>.swi{display:flex;align-items:center;gap:8px}
 .res>.swp>.swi>.ri{flex:1 1 0;width:auto;min-width:0}
-/* At the largest text a favourite's number goes under its name, and its two buttons under both. */
-.hugetext .res>.swp>.swi>.ri,.favs .ri{grid-template-columns:minmax(0,1fr)}
-.hugetext .res>.swp>.swi>.ri .num{grid-row:auto;grid-column:1;text-align:left}
-.hugetext .favs>.swp>.swi{flex-wrap:wrap;padding-bottom:10px}
-.hugetext .favs>.swp>.swi>.ri{flex-basis:calc(100% - 60px)}
-.favs small b{font-size:inherit;font-weight:var(--wm);color:var(--ink)}
 .favx{position:relative;flex:none;margin:0;display:grid;place-items:center;width:40px;height:48px;border:0;background:none;color:var(--ink);cursor:pointer}
 .favx svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round}
 .nightc{margin:8px 0 0}
 .mpl{display:block;width:100%;max-height:calc(var(--vh) * .75);object-fit:contain;border-radius:var(--rm)}
 .mpk{margin-top:16px}
 .mpk~.eacts{margin-top:18px}
-/* ---------- Meals: Explore and Saved ---------- */
-.meals>.seg,.pg>.seg{margin-bottom:16px}
-/* The picture of a dish (src/views/dishpic.ts), where there is one: over a card, before a name in a list, over an opened dish.
-   Its box has its height before the file is there, so nothing moves. */
+/* ---------- Meals (src/views/explore.ts, dishstage.ts and saved.ts) ---------- */
+.pg>.seg{margin-bottom:16px}
+/* The picture of a dish (src/views/dishpic.ts). Its box has its height before the file is there, so nothing moves. */
 .dpic{display:block;flex:none;object-fit:contain}
-.psm{width:64px;height:64px;border-radius:var(--rm)}
-.ptop{width:calc(100% + 32px);height:148px;margin:-16px -16px 14px;border-radius:var(--r) var(--r) 0 0}
-/* Never a flat strip: taller where the page is wide, and narrower on a phone held sideways. */
-/* An opened dish: its picture fills the top of the sheet, the whole plate in sight, and all that is said about it stands under it on the sheet itself. */
-.pcover{display:block;width:calc(100% + 32px);max-width:none;height:min(100vw,640px,calc(var(--vh) * .4));margin:0 -16px;border-radius:0}
-.dishes.pics>.dsh>.dsht:first-child,.dishes.pics>.dsh>.dsho>.dsht:first-child{padding-left:76px}
-.bigtext .dishes.pics>.dsh>.dsht:first-child,.bigtext .dishes.pics>.dsh>.dsho>.dsht:first-child{padding-left:0}
-.pxs{width:44px;height:44px;border-radius:var(--ri)}
-.ptop.tall{object-position:50% 12%}
-/* What a dish is made of, as a ring in the place of its picture until there is one. */
-.dring{display:block;flex:none;width:48px;height:48px}
-.dring.big{width:54px;height:54px;margin:0 0 12px -2px}
-/* At the largest text a row needs its whole width for the words, and the words say what the ring shows. */
-.hugetext .dring:not(.big){display:none}
-.dring svg{display:block;width:100%;height:100%;transform:rotate(-90deg)}
-.dring circle{fill:none;stroke-linecap:round}
+.psm{width:60px;height:60px}
+.pxs{width:44px;height:44px}
 .rkey{display:flex;flex-wrap:wrap;gap:4px 16px;margin:2px 0 0;font-size:var(--fs-label);color:var(--mute)}
 .rkey>span{display:inline-flex;align-items:center;gap:7px}
 .rkey i{display:block;width:9px;height:9px;border-radius:50%;background:var(--c)}
 .rkey i.dash{width:14px;height:0;border-radius:0;background:none;border-top:1.5px dashed var(--mute)}
+/* The four meals, and the round button that opens the search. */
+.xtop{display:flex;align-items:center;gap:8px}
+.xtop .fmeals button{min-height:48px;padding:2px 1px;font-size:calc(min(var(--fs-body) * var(--ts,1), 4.1vw) / var(--ts,1));white-space:nowrap}
+.xtop .x{width:56px;height:56px}
+.xtop .x svg{display:block;width:24px;height:24px;margin:auto;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.bigtext .xtop .fmeals button{flex:1 1 40%;font-size:calc(min(var(--fs-note) * var(--ts,1), 5.9vw) / var(--ts,1))}
+@media(max-width:340px){.xtop .x{width:50px;height:50px}.xtop .fmeals button{font-size:calc(min(var(--fs-body) * var(--ts,1), 3.95vw) / var(--ts,1))}}
 /* The search, and how they eat beside it. */
-.xfind{display:flex;gap:8px}
+.xfind{display:flex;gap:8px;margin-top:12px}
 .xfind input{flex:1;min-width:0;padding-right:4px}
 .bigtext .xfind{flex-wrap:wrap}
 .bigtext .xfind input{flex-basis:100%}
-.xdiet{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:50px;padding:0 14px 0 16px}
-.xdiet svg,.pickp svg{flex:none;width:14px;height:14px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.xdiet svg{width:18px;height:18px;stroke-width:2}
-/* A heading that is a choice: words of one size, the chosen one in ink. The four meals run from edge to edge, in the order
-   of the day, so nothing moves when another one is tapped. At large text they are two and two. */
-.xsec{margin-top:16px}
-.xhead{display:flex;flex-wrap:wrap;align-items:center;gap:0 clamp(16px,4.9vw,22px)}
-.xhead.all{justify-content:space-between;gap:0 6px}
-.xhead button{position:relative;min-height:48px;padding:0;border:0;background:none;color:var(--mute);font-family:var(--ui);font-size:calc(min(var(--fs-head) * var(--ts,1), 5.3vw) / var(--ts,1));font-weight:var(--wb);line-height:1.25;letter-spacing:-.02em;overflow-wrap:normal;cursor:pointer;transition:color 160ms var(--out)}
-.xhead button[aria-pressed=true]{color:var(--ink)}
-.bigtext .xhead button{font-size:calc(min(var(--fs-head) * var(--ts,1), 10.4vw) / var(--ts,1))}
-.bigtext .xhead.all{display:grid;grid-template-columns:repeat(2,minmax(min-content,max-content));justify-content:start;justify-items:start;gap:0 24px}
-.xsub{display:flex;align-items:center;justify-content:space-between;gap:4px 12px;margin:-8px 0 4px}
-.bigtext .xsub{margin-top:0}
-.xsub small{line-height:1.4}
-.xall{position:relative;display:inline-flex;align-items:center;gap:2px;flex:none;min-height:48px;padding:0;border:0;background:none;color:var(--ink);font:inherit;font-size:var(--fs-note);font-weight:var(--wm);cursor:pointer}
-.xall svg{flex:none;width:16px;height:16px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-/* A few dishes to swipe through, to the edges of the screen. */
-.xshelf{--el:max(calc(16px + var(--safe-l)),calc(50vw - 344px));--er:max(calc(16px + var(--safe-r)),calc(50vw - 344px));display:flex;gap:12px;margin:0 calc(-1 * var(--er)) 0 calc(-1 * var(--el));padding:4px var(--er) 14px var(--el);overflow-x:auto;scroll-snap-type:x proximity;scroll-padding:0 var(--el);scrollbar-width:none;overscroll-behavior-x:contain}
-.xshelf::-webkit-scrollbar{display:none}
-/* The + stands beside the numbers, at the same place on every card, so it can be tapped without reading where it is. */
-.card.xcard{display:flex;flex:none;width:calc(min(58vw,250px) * min(var(--ts,1),1.4));margin-top:0;margin-bottom:0;padding:0;scroll-snap-align:start}
-.xco{display:flex;flex-direction:column;width:100%;padding:16px;border:0;border-radius:inherit;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
-.xco:active{transform:scale(var(--press-l))}
-.xco>b{font-size:var(--fs-title);font-weight:var(--wm);line-height:1.25;overflow-wrap:break-word}
-.xco>small{margin-top:3px;margin-bottom:12px;line-height:1.4}
-/* The numbers stand on one line across the row, however long the names are. */
-.xco>.num{margin-top:auto;margin-bottom:0;padding-right:48px}
-.xco>.num b,.xrn>.num b{color:var(--ink)}
-.xcard>.radd{position:absolute;z-index:1;right:12px;bottom:14px}
-.xrk b{color:var(--ink);font-family:var(--disp);font-size:var(--fs-num);font-weight:var(--wn);line-height:1.1;letter-spacing:-.02em;font-variant-numeric:proportional-nums}
-/* A list by its number: the number it goes by in a column on the right, so the order can be seen. */
-.xlist{list-style:none;margin:0;padding:0}
-.xlist>li{display:flex;align-items:center;gap:12px}
-.xlist>li+li{border-top:1px solid var(--rule)}
-.xrow{display:flex;align-items:center;gap:14px;flex:1;width:100%;min-width:0;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:opacity 160ms var(--out)}
-.xrow:active{opacity:.6}
-.xrt{display:flex;align-items:center;gap:6px 12px;flex:1;min-width:0;min-height:88px;padding:12px 0}
+.xdiet{display:inline-flex;align-items:center;gap:8px;flex:none;min-height:58px;padding:0 16px 0 18px}
+.xdiet svg,.pickp svg{flex:none;width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.xdiet svg{width:21px;height:21px;stroke-width:2.1}
+/* The dishes of a meal to look through, to the edges of the screen, one at a time and as large as the screen has room for: the header, the meals, the
+   words, the tiles, the button and the bar take about 500 px. */
+.xlook{--el:max(calc(16px + var(--safe-l)),calc(50vw - 344px));--er:max(calc(16px + var(--safe-r)),calc(50vw - 344px));--xst:clamp(150px,calc(var(--vh) - 500px - var(--safe-t) - var(--safe-b)),min(66vw,300px))}
+.xstage{display:flex;margin:0 calc(-1 * var(--er)) 0 calc(-1 * var(--el));overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.xstage::-webkit-scrollbar,.xstrip::-webkit-scrollbar{display:none}
+.xdish{flex:0 0 100%;display:flex;flex-direction:column;min-width:0;padding:6px var(--er) 0 var(--el);border:0;background:none;color:var(--ink);font:inherit;text-align:left;scroll-snap-align:start;scroll-snap-stop:always;cursor:pointer}
+.xdish:focus-visible{outline-offset:-4px;border-radius:var(--r)}
+.xpic{flex:1 0 auto;display:flex;align-items:center;justify-content:center}
+.xbig{width:var(--xst);height:var(--xst);margin:0 auto;transition:transform 160ms var(--out)}
+.xdish:active .xbig{transform:scale(var(--press-l))}
+/* What a dish gives stands at the same height for all of them, however long their names are. */
+.xsay{display:block;overflow-wrap:break-word}
+.xsay b{display:block;margin-bottom:5px;font-size:var(--fs-head);font-weight:var(--wb);letter-spacing:-.03em;line-height:1.1}
+.xsay small{display:block;color:var(--ink);font-size:var(--fs-body);font-weight:var(--ws);line-height:1.4}
+/* The same dishes as tiles, with glass on the one on show, and the way to all of them at the end. */
+.xrail{display:flex;gap:8px;margin-top:13px}
+.xstrip{flex:1;min-width:0;margin:-12px -4px;padding:12px 4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain}
+.xpick{position:relative;isolation:isolate;display:flex;gap:8px}
+.xpick button,.xall{position:relative;height:68px;padding:0;border:4px solid transparent;border-radius:var(--r);background:none;color:var(--ink);cursor:pointer;transition:transform 160ms var(--out)}
+.xpick button{flex:0 0 calc((100% - 24px) / 4)}
+.xpick button:active,.xall:active{transform:scale(var(--press))}
+/* The plate of a tile lies under the glass, which is a thing of its own while it glides. */
+.xpick button::before,.xall::before{content:"";position:absolute;z-index:-2;top:-4px;right:-4px;bottom:-4px;left:-4px;border-radius:inherit;background:var(--plate);box-shadow:inset 0 0 0 1.5px var(--line)}
+.xtile{width:100%;height:54px;margin:0 auto}
+.xall{isolation:isolate;flex:none;min-width:72px;font:inherit;font-size:calc(min(var(--fs-body) * var(--ts,1), 4.4vw) / var(--ts,1));font-weight:var(--wb);letter-spacing:-.02em;white-space:nowrap}
+.xall::before{z-index:-1}
+@media(max-width:340px){.xall{min-width:62px}}
+@media(min-width:600px){.xpick button{flex-basis:calc((100% - 56px) / 8)}}
+.bigtext .xrail{flex-wrap:wrap}
+.bigtext .xstrip{flex-basis:100%}
+.bigtext .xall{flex:1 0 100%;font-size:var(--fs-body)}
+#xadd{margin-top:14px}
+#xadd>button{min-height:62px}
+.xdone>span{display:flex;align-items:center;justify-content:center;gap:10px}
+.xdone svg:not(.go){flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+/* Under them: a few with the most protein or the fewest calories, and the kinds of dish. */
+.xsec{margin-top:26px}
+.xsec>h2{margin:0 0 12px;font-size:var(--fs-head);letter-spacing:-.03em}
+.xsec>.sec{margin-top:0}
+.xsub{display:flex;align-items:center;justify-content:space-between;gap:4px 12px;margin:4px 0}
+.xsub small{font-size:var(--fs-note);line-height:1.4}
+.xmore{position:relative;display:inline-flex;align-items:center;gap:4px;flex:none;min-height:48px;padding:0;border:0;background:none;color:var(--ink);font:inherit;font-size:var(--fs-note);font-weight:var(--wb);cursor:pointer}
+.xmore svg{width:17px;height:17px}
+/* A list: the number it goes by stands in a column on the right, so the order can be seen, and the + at the end adds the dish. */
+.xlist{list-style:none;margin:0;padding:0 8px 0 12px;border-radius:var(--r);background:var(--card)}
+.xlist>li,.xlist .swi{display:flex;align-items:center;gap:8px;padding:0}
+.xlist>li+li,.xlist>.swp+.swp{border-top:1px solid var(--rule)}
+.xlist .radd{width:48px;height:48px;margin:0;border:0;background:none}
+.xlist .radd svg{width:25px;height:25px;stroke-width:3;stroke-linejoin:round}
+.xrow{display:flex;align-items:center;gap:12px;flex:1;width:100%;min-width:0;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left}
+button.xrow{cursor:pointer;transition:opacity 160ms var(--out)}
+button.xrow:active{opacity:.6}
+.xrt{display:flex;align-items:center;gap:6px 10px;flex:1;min-width:0;min-height:84px;padding:12px 0}
 .xrn{display:flex;flex-direction:column;gap:1px;flex:1 1 auto;width:min-content;min-width:0;overflow-wrap:break-word}
-.xrn b{font-weight:var(--wm);line-height:1.25}
-.xrn small{line-height:1.4}
-.xrn>.num{margin-top:2px}
-.xrn mark{background:none;color:var(--ink);font-weight:var(--wm)}
+.xrn b{font-weight:var(--wb);line-height:1.25}
+.xrn small{font-size:var(--fs-note);line-height:1.4}
+.xrn>.num b{color:var(--ink);font-weight:var(--wm)}
+.xrn mark{background:none;color:var(--ink);font-weight:var(--wb)}
 .xrn .xov{color:var(--good)}
 .xrk{display:flex;flex-direction:column;align-items:flex-end;flex:none;text-align:right}
-.xrk b{white-space:nowrap}
+.xrk b{color:var(--ink);font-family:var(--disp);font-size:var(--fs-num);font-weight:var(--wn);line-height:1.1;letter-spacing:-.02em;font-variant-numeric:proportional-nums;white-space:nowrap}
 .xrk b small{margin-left:2px;font-family:var(--ui);font-size:var(--fs-label);font-weight:var(--wt);letter-spacing:0}
 .xrk>small{font-size:var(--fs-label);line-height:1.25}
+.xlist .mpic{width:60px;height:60px}
+.xlist .mpic:not(.ofrow){width:52px;height:52px;margin:0 4px}
 .bigtext .xlist>li,.bigtext .xrow{align-items:flex-start}
 .bigtext .xlist .radd{margin-top:14px}
-.bigtext .xrow>.dpic{margin-top:14px}
+.bigtext .xrow>.dpic,.bigtext .xlist .mpic{margin-top:14px}
 .bigtext .xrt{display:block}
 .bigtext .xrn{width:auto}
 .bigtext .xrk{display:flex;flex-flow:row wrap;align-items:baseline;gap:0 8px;margin-top:4px;text-align:left}
 .dmore{margin-top:14px}
-.xthen{margin:24px 0 0}
-.xsaid{margin:2px 0 4px;font-size:var(--fs-note);color:var(--mute)}
+.xthen{margin:24px 0 10px}
+.xsaid{margin:-6px 0 12px;font-size:var(--fs-note)}
 .xnone{padding:36px 0 20px;text-align:center}
-.xnone p{margin:0 0 16px;line-height:1.5;color:var(--mute)}
+.xnone p{margin:0 0 16px;line-height:1.5}
 .xnone .row{justify-content:center}
-/* The three choices over a list: a pill that shows what is chosen, with the phone's own list of choices laid over it. */
-/* Kinds of dish: round pictures in a row to swipe through, the next one always half in sight. */
-.kshelf{--el:max(calc(16px + var(--safe-l)),calc(50vw - 344px));--er:max(calc(16px + var(--safe-r)),calc(50vw - 344px));display:flex;gap:14px;margin:10px calc(-1*var(--er)) 0 calc(-1*var(--el));padding:4px var(--er) 6px var(--el);align-items:flex-start;overflow-x:auto;scrollbar-width:none}
-.kshelf::-webkit-scrollbar{display:none}
-.kind{flex:none;width:78px;padding:0;border:0;background:none;color:var(--ink);font:inherit;font-size:var(--fs-label);line-height:1.25;text-align:center;cursor:pointer;transition:transform 160ms var(--out)}
-.kind:active{transform:scale(var(--press))}
-.kind .dpic{display:block;width:78px;height:78px;margin:0 0 8px;border-radius:50%}
-.kind span{display:block;overflow-wrap:break-word}
+.xkinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.xkinds .fthing{justify-content:flex-start;height:auto;min-height:118px;padding-top:12px}
+.xkinds .dpic{width:64px;height:64px}
+@media(min-width:600px){.xkinds{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.bigtext .xkinds{grid-template-columns:minmax(0,1fr)}
+.bigtext .xkinds .fthing{min-height:84px;padding:8px 18px}
+.bigtext .xkinds .fthing b{flex:1;min-width:0;text-align:left}
+.bigtext .xsub{flex-wrap:wrap}
+.bigtext .xsub small{flex:1 0 100%}
+/* How someone eats, as the last line of the page. */
+.xeats{display:flex;align-items:center;gap:12px;width:100%;min-height:72px;margin-top:26px;padding:12px 18px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--plate);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
+.xeats:active{transform:scale(var(--press-l))}
+.xeats>span{flex:1;min-width:0}
+.xeats b,.xeats small{display:block;line-height:1.25}
+.xeats b{font-weight:var(--wb)}
+.xeats small{margin-top:3px;font-size:var(--fs-note)}
 .eh+.chips,.eh+#tlday{margin-top:8px}
-.xpicks{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+/* The three choices over a list: a pill that shows what is chosen, with the phone's own list of choices laid over it. */
+.xpicks{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.xpicks .chip.pickp{padding:0 10px}
 .chip.pickp{position:relative;display:inline-flex;align-items:center;gap:5px;padding:0 12px}
 .pickp select{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;font-size:var(--fs-input);cursor:pointer}
 .pickp:focus-within{outline:2px solid var(--ink);outline-offset:2px}
-/* One of their own meals as a row: its picture, its name, its numbers, and what can be done with it. */
-.dishes{list-style:none;margin:0;padding:0}
-/* The button beside a dish goes under it when both do not fit: at large text, and on a narrow page. */
-.dsh{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px}
-.dishes>li+li{border-top:1px solid var(--rule)}
-.dsho{display:flex;align-items:center;gap:14px;width:100%;padding:14px 0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:opacity 160ms var(--out)}
-.dsho:active{opacity:.6}
-.dsht{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0;overflow-wrap:break-word}
-.dsh>.dsho,.dsh>.dsht{flex:999 1 auto;width:min-content;min-width:min-content}
-/* At the largest text the picture stands over the name, which gets the whole row. */
-.hugetext .dsh>.dsho,.hugetext .dsh>.dsht{flex-basis:100%;min-width:0}
-.hugetext .dsho{flex-wrap:wrap}
-.hugetext .dsho>.dsht{flex-basis:calc(100% - 40px)}
-.hugetext .dsh>button:not(.dsho),.hugetext .dsh>.islog{margin-bottom:14px}
-.hugetext .dsh>.islog{align-items:flex-start}
-.dsht>b{font-size:var(--fs-title);font-weight:var(--wm);line-height:1.25}
-.dsht>.with{font-size:var(--fs-note);line-height:1.4;color:var(--mute)}
-.dsht>.num{margin-top:3px}
-.dsht>.num b{color:var(--ink)}
-.dsh.none{gap:14px;padding:14px 0}
-.dsh>.dsht{padding:14px 0}
-.dsh.none>.dsht{padding:0}
-.dsho>svg.go{flex:none;width:18px;height:18px;fill:none;stroke:var(--mute);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.btn.sm{min-height:38px;padding:0 16px;font-size:var(--fs-note)}
-.dsh>button:not(.dsho),.dsh>.islog{flex:1 0 auto}
-.islog{display:flex;flex-direction:column;align-items:flex-end;gap:2px;margin:0;font-size:var(--fs-note);font-weight:var(--wm);color:var(--good);white-space:nowrap}
-.islog>span{display:flex;align-items:center;gap:6px}
-.islog svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.islog small{color:var(--mute);font-weight:var(--ws)}
+/* What is in the log, said with a tick. */
+.islog{display:flex;flex-direction:column;align-items:flex-end;gap:2px;margin:0;font-weight:var(--wm);color:var(--good);white-space:nowrap}
+.islog>span{display:flex;align-items:center;gap:8px}
+.islog svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
 .wk button.wkpick{min-height:0;padding:0;align-self:end;justify-content:center;border-radius:50%;border-color:var(--line);color:var(--ink)}
 .wkpick>svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
-/* An opened dish: the calorie card of Today, with what the dish gives of the day. */
-.dgives{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,calc(62px * min(var(--ts,1),1.15)));gap:0 10px;align-items:start;margin:14px 0 18px}
-.dkc{margin:0;align-self:center;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 5px}
-.dkc b{font-family:var(--disp);font-size:calc(min(var(--fs-hero), 21.5vw / var(--w,1.89)) / var(--ts,1));font-weight:var(--wn);font-variant-numeric:proportional-nums;letter-spacing:-.03em;line-height:1}
-.dkc small{font-size:var(--fs-note);font-weight:var(--wm)}
-.dgives .dial{width:100%}
-.dgives .dial b{font-size:calc(var(--fs-title) * min(var(--ts,1), 1.15) / var(--ts,1))}
-.dgives .dial b small{margin-left:1px;font-family:var(--ui);font-size:calc(var(--fs-label) * min(var(--ts,1), 1.15) / var(--ts,1));font-weight:var(--wt);letter-spacing:0;color:var(--mute)}
-.dgives em{font-size:var(--fs-label);color:var(--mute)}
-.dleft{grid-column:1/-1;margin:12px 0 0;font-size:var(--fs-note);line-height:1.25;color:var(--mute)}
-.bigtext .dgives{grid-template-columns:repeat(3,minmax(0,1fr))}
-.bigtext .dkc{grid-column:1/-1;margin-bottom:12px}
-.bigtext .dgives .dial{width:calc(78px * min(var(--ts,1),1.15))}
-.hugetext .dgives{grid-template-columns:minmax(0,1fr);row-gap:10px}
-.hugetext .dgives .mc em{grid-row:1/3;align-self:center}
-/* How many servings, beside the amounts it changes. */
+/* An opened dish: large on the wall, the whole plate in sight, and all that is said about it stands under it. */
+.pcover{height:min(66vw,320px,calc(var(--vh) * .34));width:100%;margin:10px auto 0}
+.covered:not([data-room=train]) .sheet-h .x{border-color:var(--line);background:var(--deep);color:var(--ink)}
+.dgives{margin:12px 0 0}
+.dgives .hnum{margin:0}
+.dgives .akmacl{margin:2px 0 12px}
 /* The amount in one row with its name; at large text under it. */
-.damt{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding-top:14px;border-top:1px solid var(--rule)}
+.damt{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px 0 0}
 .damt>label{display:block;margin:0;font-size:var(--fs-body);font-weight:var(--wm);color:var(--ink)}
-.damt .estep{flex:0 1 210px}
+.damt .estep{flex:0 1 230px}
 .damt .estep input{min-width:0}
 .bigtext .damt{flex-direction:column;align-items:stretch}.bigtext .damt .estep{flex:none}
 .goes{list-style:none;margin:4px 0 14px;padding:0}
@@ -733,8 +714,12 @@ details.card>summary{margin:-4px 0}
 .goes small{display:block}
 .goes .num small{display:inline}
 .goes .num{flex:none;font-weight:var(--wm)}
-.there{margin:0 0 10px}
-/* The main button stays at the foot of the sheet while the rest scrolls under it. */
+.there{margin:10px 0 0}
+.dgives~.islog{align-items:flex-start;margin:20px 0 12px;white-space:normal}
+.dless{justify-content:center;gap:4px 22px;margin:8px 0 0}
+.keep svg{width:23px;height:23px;stroke-width:2.2}
+.keep[aria-pressed=true] svg{fill:currentColor}
+.savadd{justify-content:center;margin-top:4px}
 /* The targets in Settings, on a slab of their own inside the card. */
 #wprot:empty{display:none}
 .tslab{padding:18px;border-radius:var(--rm)}
@@ -744,18 +729,11 @@ details.card>summary{margin:-4px 0}
 .tslab .big{white-space:nowrap}
 .tslab .stb{padding-left:10px}
 .tslab .sbg{margin:12px 0 0}
+/* The main button stays at the foot of the sheet while the rest scrolls under it. */
 .dfoot{position:sticky;bottom:calc(-20px - var(--safe-b));z-index:2;margin:6px -16px 0;padding:12px 16px calc(10px + var(--safe-b));background:none}
-.dfoot .islog{align-items:center;margin:4px 0 10px}
+.dfoot~.eh{padding-top:22px}
 .row.two>*{flex:1 1 0;min-width:max-content}
 .hugetext .row.two>*{flex-basis:100%;min-width:0}
-.dless{justify-content:center;gap:4px 22px;margin:6px 0}
-.dfoot~.eh{padding-top:22px}
-.dslots{margin:0 0 6px}
-.keep svg{width:20px;height:20px}
-.keep[aria-pressed=true]{color:var(--bad)}
-.keep[aria-pressed=true] svg{fill:currentColor}
-.note.where{margin:0 0 -8px}
-.savadd{justify-content:center;margin-top:4px}
 
 /* One line that opens something: the vitamins and minerals, and the week's suggestion under them. */
 .nfoot,.wkline{display:flex;align-items:center;gap:9px;width:100%;min-height:48px;border:0;background:none;font:inherit;font-size:var(--fs-note);line-height:1.25;color:var(--ink);text-align:left;cursor:pointer;transition:opacity 160ms var(--out)}
@@ -1193,7 +1171,7 @@ input[type=date]{padding:10px 12px;font-size:var(--fs-input);line-height:1.25}
 .hgt .hcm,.hgt .hfi{margin-top:4px}
 .hgt .hfi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr));gap:10px}
 .hgt [hidden]{display:none}
-.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason,.wk button[aria-pressed=true]:not(.wasoff),.wk button.wason,.mealp button[aria-expanded=true]:not(.wasoff),.mealp button.wason{background:var(--gl);box-shadow:var(--gl-sh)}
+.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason,.wk button[aria-pressed=true]:not(.wasoff),.wk button.wason,.mealp button[aria-expanded=true]:not(.wasoff),.mealp button.wason,.xpick button[aria-pressed=true]:not(.wasoff),.xpick button.wason{background:var(--gl);box-shadow:var(--gl-sh)}
 .seg button[aria-pressed=true]:not(.wasoff),.seg button.wason{font-weight:var(--wb)}
 /* For one frame after a tap the new button shows its old look with no transition, then glides (glideFrom() in src/motion.ts). */
 .wason,.wasoff,.still button{transition:none}
