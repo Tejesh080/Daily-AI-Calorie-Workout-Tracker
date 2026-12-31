@@ -610,8 +610,9 @@ button.xrow:active{opacity:.6}
 .bigtext .xrk{display:flex;flex-flow:row wrap;align-items:baseline;gap:0 8px;margin-top:4px;text-align:left}
 /* The longest words of a dish (pomegranate, chickpeas) stay whole beside the picture: the number goes under them on a narrow phone too. */
 .hugetext .xrn small{font-size:calc(min(var(--fs-note) * var(--ts,1), 6.4vw) / var(--ts,1))}
-/* A saved meal has a star and a plus beside its name, which left it 96 px with large text: “Pane er”. */
-@media(max-width:380px){.bigtext .xsv>li,.bigtext .xsv .swi{flex-wrap:wrap;justify-content:flex-end}.bigtext .xsv .xrow{flex-basis:calc(100% - 68px)}.hugetext .xsv .xrow{flex-basis:100%}.hugetext .xsv .mpic.ofrow,.hugetext .xsv .dpic{display:none}}
+/* A saved meal has a star and a plus beside its name, which left it 96 px with large text: “Pane er”. With the largest text that goes for every phone; only a narrow one gives up the picture for it. */
+@media(max-width:480px){.hugetext .xsv>li,.hugetext .xsv .swi{flex-wrap:wrap;justify-content:flex-end}.hugetext .xsv .xrow{flex-basis:100%}.hugetext .xsv .swi>.mpic,.hugetext .xsv .swi>.dpic{display:none}}
+@media(max-width:380px){.bigtext .xsv>li,.bigtext .xsv .swi{flex-wrap:wrap;justify-content:flex-end}.bigtext:not(.hugetext) .xsv .xrow{flex-basis:calc(100% - 68px)}.hugetext .xsv .mpic.ofrow,.hugetext .xsv .dpic{display:none}}
 @media(max-width:349px){.xrt{display:block}.xrn{width:auto}.xrk{display:flex;flex-flow:row wrap;align-items:baseline;gap:0 8px;margin-top:4px;text-align:left}}
 .dmore{margin-top:14px}
 .xthen{margin:24px 0 10px}

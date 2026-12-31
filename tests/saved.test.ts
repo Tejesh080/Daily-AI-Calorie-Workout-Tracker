@@ -190,7 +190,7 @@ describe('what is eaten often', () => {
     expect(eaten().sort()).toEqual(['Chai', 'Poha']);
     expect(page.message()).toContain('Poha added to breakfast'); // the chai was there
     expect(savedHtml()).not.toContain('data-act="uslog"');
-    expect(savedHtml()).toContain('<span class="radd ok" role="img" aria-label="Added to breakfast: Poha and chai">');
+    expect(savedHtml()).toContain(`<span class="radd ok" role="img" tabindex="-1" data-k="${key}" aria-label="Added to breakfast: Poha and chai">`);
     tap('uslog', key); // from a keyboard or a second finger
     expect(eaten()).toHaveLength(2);
     app.runUndo();
@@ -229,7 +229,29 @@ describe('on a narrow phone with large text', () => {
     expect(html).toContain('<ul class="xlist xsv">');
     const css = (await import('node:fs')).readFileSync('src/styles.css', 'utf8');
     expect(css).toContain('.bigtext .xsv>li,.bigtext .xsv .swi{flex-wrap:wrap;');
-    expect(css).toContain('.hugetext .xsv .xrow{flex-basis:100%}');
+    expect(css).toMatch(/@media\(max-width:480px\)\{\.hugetext \.xsv>li,\.hugetext \.xsv \.swi\{flex-wrap:wrap;[^}]*\}\.hugetext \.xsv \.xrow\{flex-basis:100%\}/);
+  });
+});
+
+describe('the + of a row in Saved', () => {
+  it('leaves a keyboard on the tick it becomes, for one of their own meals and for a usual one', () => {
+    app.S.myFoods = [own('u-1', 'Dal my way')];
+    for (const back of [2, 4]) app.S.days[addDays(T, -back)] = { e: [at(addDays(T, -back), 'b', 'Poha', 180), at(addDays(T, -back), 'b', 'Chai', 55)] } as never;
+    const html = savedHtml(),
+      often = /data-act="uslog" data-k="([^"]+)"/.exec(html)![1];
+    expect(html).toContain('data-act="ownlog" data-k="u-1"');
+    for (const [name, k] of [['ownlog', 'u-1'], ['uslog', often]] as const) {
+      const focus = vi.fn(),
+        el = {},
+        was = page.doc.querySelector.bind(page.doc),
+        spy = vi.spyOn(page.doc, 'querySelector').mockImplementation((q: string) => (q === `#view .xsv .radd.ok[data-k="${k}"]` ? ({ focus } as never) : was(q)));
+      page.doc.activeElement = el;
+      app.ACT[name](k, el as never, {} as never);
+      expect(focus, name).toHaveBeenCalledOnce();
+      spy.mockRestore();
+      page.doc.activeElement = null;
+    }
+    expect(savedHtml()).toMatch(/<span class="radd ok" role="img" tabindex="-1" data-k="[^"]+ [bldms]+" aria-label="Added to/);
   });
 });
 

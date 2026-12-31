@@ -51,7 +51,7 @@ const kept = (f: Food) => (f.recipe?.dish ? menuDish(f.recipe.dish) : undefined)
 const end = (act: string, k: string, name: string, on: boolean, open = '') => {
   const to = SLOT_NAME[chosen()].toLowerCase(),
     said = `${on ? 'Added' : 'Add'} to ${to}: ${esc(name)}`;
-  return on && !open ? `<span class="radd ok" role="img" aria-label="${said}">${tickSvg}</span>` : `<button class="radd${on ? ' ok' : ''}" data-act="${on ? open : act}" data-k="${esc(k)}" aria-label="${said}">${on ? tickSvg : plusSvg}</button>`;
+  return on && !open ? `<span class="radd ok" role="img" tabindex="-1" data-k="${esc(k)}" aria-label="${said}">${tickSvg}</span>` : `<button class="radd${on ? ' ok' : ''}" data-act="${on ? open : act}" data-k="${esc(k)}" aria-label="${said}">${on ? tickSvg : plusSvg}</button>`;
 };
 
 /** Whether one of their meals is in the chosen meal of today, as itself or as the dish it is a copy of. */
@@ -104,6 +104,13 @@ export function savedHtml() {
   return `${mealsTop()}${all.length || fav.length ? '' : empty}${favourites}${fav.length && !all.length ? `<div class="row savadd">${add}</div>` : ''}${mine.length ? part('Your recipes and meals', add, mine.map(ownRow).join('')) : ''}${dishes.length ? part('Dishes you saved', mine.length ? '' : add, dishes.map(ownRow).join('')) : ''}${more}${usual.length ? part(`Your usual ${MANY[chosen()]}`, '', usual.map(oftenRow).join('')) : ''}`;
 }
 
+/** Draws the page again after the + of a row. It is a tick now, which is another element: a keyboard or a screen reader stays on it and does not fall to the top. */
+function ticked(k: string, el?: HTMLElement) {
+  const held = typeof document !== 'undefined' && !!el && document.activeElement === el;
+  render(true);
+  if (held) document.querySelector<HTMLElement>(`#view .xsv .radd.ok[data-k="${CSS.escape(k)}"]`)?.focus({ preventScroll: true });
+}
+
 act({
   newrecipe: () => newRecipe('saved'),
   /** Adds a favourite to the chosen meal of today. */
@@ -133,7 +140,7 @@ act({
     startLog(chosen());
     showFood(f);
   },
-  ownlog(k) {
+  ownlog(k, el) {
     const f = S.myFoods.find((m) => String(m.id) === k),
       date = today(),
       slot = chosen();
@@ -141,9 +148,9 @@ act({
     if (!f || inIt(f)) return;
     logged(date, () => logFood(date, slot, f, lastGrams(S.used, f)), `${f.name} added to ${whereLabel(slot, date, date)}`, { undo: true });
     save();
-    render(true);
+    ticked(k, el);
   },
-  uslog(k) {
+  uslog(k, el) {
     const [from, slot] = k.split(' ') as [string, Slot],
       m = often().find((x) => x.date === from && x.slot === slot),
       es = m ? left(m) : [];
@@ -152,6 +159,6 @@ act({
     undoable(date, () => copyEntries(from, date, slot, Date.now(), new Set(es.map((e) => e.id))), `${mealName(es)} added to ${SLOT_NAME[slot].toLowerCase()}`);
     haptic('success');
     save();
-    render(true);
+    ticked(k, el);
   },
 });
