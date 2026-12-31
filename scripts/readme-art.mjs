@@ -29,8 +29,8 @@ function page([left, right]) {
   h1{font:700 68px/1 Figures;letter-spacing:-.04em;margin-left:-4px;white-space:nowrap}
   .say{font-size:26px;line-height:1.4;margin-top:24px;text-wrap:balance}
   .more{margin-top:18px}
-  .ph{position:absolute;width:296px;height:592px;border-radius:46px;background:#15161A;padding:8px;box-shadow:0 50px 80px -30px rgba(60,10,0,.6),0 0 0 1px rgba(255,255,255,.2)}
-  .ph img{display:block;width:100%;height:100%;object-fit:cover;object-position:top;border-radius:38px}
+  .ph{position:absolute;width:296px;height:592px;border-radius:34px;background:#15161A;padding:8px;box-shadow:0 50px 80px -30px rgba(60,10,0,.6),0 0 0 1px rgba(255,255,255,.2)}
+  .ph img{display:block;width:100%;height:100%;object-fit:cover;object-position:top;border-radius:26px}
   </style></head><body>
   <div class="l">${mark}
     <h1>Cals and Reps</h1>

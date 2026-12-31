@@ -27,7 +27,7 @@ body{width:1024px;height:500px;background:${room('orange')}}
 .l svg{width:64px;height:64px;border-radius:16px;margin-bottom:24px}
 h1{font:700 60px/1 Figures;letter-spacing:-.04em;margin-left:-3px;white-space:nowrap}
 p{font-size:25px;line-height:1.35;margin-top:18px;text-wrap:balance}
-.ph{width:236px;height:472px;border-radius:36px;padding:7px}.ph img{border-radius:30px}</style>
+.ph{width:236px;height:472px;border-radius:27px;padding:7px}.ph img{border-radius:20px}</style>
 <div class="l">${readFileSync('public/icons/favicon.svg', 'utf8')}<h1>Cals and Reps</h1><p>Daily AI calories and workouts tracker</p></div>
 <div class="ph" style="left:548px;top:56px"><img src="${shot('01-today')}"></div><div class="ph" style="left:806px;top:-34px"><img src="${shot('08-meals')}"></div>`;
 
@@ -35,7 +35,7 @@ p{font-size:25px;line-height:1.35;margin-top:18px;text-wrap:balance}
 const phone = (says, file, wall) => `<style>${css}
 body{width:1080px;height:1920px;background:${room(wall)}}
 h1{position:absolute;left:84px;right:84px;top:92px;font:700 78px/1.1 Figures;letter-spacing:-.035em;text-wrap:balance}
-.ph{left:150px;top:326px;width:780px;height:1546px;border-radius:104px;padding:16px}.ph img{border-radius:88px}</style>
+.ph{left:150px;top:326px;width:780px;height:1546px;border-radius:86px;padding:16px}.ph img{border-radius:70px}</style>
 <h1>${says}</h1><div class="ph"><img src="${shot(file)}"></div>`;
 
 const JOBS = [

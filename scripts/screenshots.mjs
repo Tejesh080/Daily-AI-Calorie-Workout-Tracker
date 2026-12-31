@@ -40,8 +40,16 @@ async function sheet(p, sel) {
 }
 async function workout(p) {
   await go(p, '#train');
+  // The athlete in 3D takes the place of the two still pictures. On a computer without a graphics chip he is slow, and the app would go back
+  // to the pictures as it does on such a phone, so each frame says that it came in time.
+  await p.evaluate(() => {
+    const frame = window.requestAnimationFrame.bind(window);
+    let at = 0;
+    window.requestAnimationFrame = (f) => frame(() => f((at += 16)));
+  });
   await sheet(p, '#view [data-act="wkstart"]');
-  await pause(p, 6000); // the athlete in 3D takes the place of the two still pictures
+  await p.waitForSelector('#view .manbox.on canvas', { timeout: 15000 });
+  await pause(p, 5000);
 }
 async function log(p) {
   await go(p, '#today');
