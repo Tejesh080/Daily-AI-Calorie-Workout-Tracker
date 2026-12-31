@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { standIn } from './page';
 import type { AiItem, AiResult, Found } from '../src/ai';
+import { NKEYS } from '../src/nutrients';
 import { defaultState } from '../src/state';
 import { withPage, type Page } from '../supabase/functions/ai-food/sanitize';
 
@@ -17,6 +18,7 @@ const ai = await import('../src/ai');
 const foods = await import('../src/foods');
 const view = await import('../src/views/ai');
 const { openWeight } = await import('../src/views/weight');
+const { openLog, foodSheet } = await import('../src/views/food');
 
 type Ask = { text?: string; image?: string };
 const FOODS = readFileSync(new URL('../public/foods.json', import.meta.url), 'utf8');
@@ -593,6 +595,48 @@ describe('with the food database read', () => {
       act('aisearch');
       app.closeSheet();
       expect(page.message()).toBe('');
+    });
+  });
+
+  // The log sheet comes back over what lies on its thali. "Open again" then asked "Leave without adding?" in place of the
+  // meal, and Undo found a sheet open and left the meal nowhere (31 December 2026).
+  describe('asked from the log sheet with food on the thali', () => {
+    const undo = () => app.ACT.undo('', {} as HTMLElement, {} as Event);
+    const fromThali = async () => {
+      app.S.myFoods = [{ id: 'u-oats', name: 'Oats', src: 'u', v: NKEYS.map(() => 1), portions: [] }];
+      openLog('l');
+      act('ftake', 'f:u-oats');
+      await meal('3 rotis', () => answer([item()]));
+    };
+    const leave = () => {
+      app.closeSheet();
+      act('ediscard');
+    };
+    const onThali = () => foodSheet().foot!.includes('data-act="fput"') && !foodSheet().foot!.includes('fput none');
+    it('brings the meal back over the thali, which is there again after it', async () => {
+      await fromThali();
+      app.closeSheet();
+      await settle();
+      expect(app.sheet).toBe('food');
+      undo();
+      expect(title()).toBe('Check your meal');
+      app.closeSheet();
+      await settle();
+      expect(app.sheet).toBe('food');
+      expect(onThali()).toBe(true);
+      leave();
+    });
+    it('has Undo bring the added meal back to the check screen', async () => {
+      await fromThali();
+      act('aisave');
+      await settle();
+      expect(app.sheet).toBe('food');
+      undo();
+      expect(logged()).toEqual([]);
+      expect(title()).toBe('Check your meal');
+      act('aisave');
+      await settle();
+      leave();
     });
   });
 

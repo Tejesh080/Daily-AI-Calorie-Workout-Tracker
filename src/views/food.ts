@@ -110,6 +110,15 @@ sheetClosers.push((closed) => {
   // The AI's sheet, a recipe or water took the place of the log sheet for a moment: the thali is still as it was.
   else if (F.taken.length) setTimeout(() => !sheet && F.taken.length && backToSearch());
 });
+/**
+ * Whether the log sheet is open with food on its thali, which no log holds yet. Another sheet may then open straight over it: closing it would
+ * only ask "Leave without adding?", and the thali comes back when the other sheet closes.
+ */
+export function thaliWaits(): boolean {
+  if (sheet !== 'food' || !F.taken.length) return false;
+  stopScan();
+  return true;
+}
 const focusSoon = (sel: string) => setTimeout(() => $<HTMLInputElement>(sel)?.focus(), 60);
 /** A food of this search was taken with its +: what is typed next is another search, so the words of this one are marked and go with the first letter. */
 let searched = false;

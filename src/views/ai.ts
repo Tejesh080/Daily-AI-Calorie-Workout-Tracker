@@ -15,7 +15,7 @@ import { flashLater, scrollBehavior, settle } from '../motion';
 import { saysGrams, withoutLabelHint } from '../../supabase/functions/ai-food/sanitize';
 import { isBigText, isTight } from '../textscale';
 import type { Laid } from '../thali';
-import { barcodeWay, mealTabs, nightChip, openLog, openScan, searchFoods } from './food';
+import { barcodeWay, mealTabs, nightChip, openLog, openScan, searchFoods, thaliWaits } from './food';
 import { WORDS_ONLY } from './pro';
 import { thaliHtml } from './thali';
 import { tube } from './things';
@@ -701,7 +701,7 @@ act({
         undo: true,
         // The meal is back on the check screen, as before Add: reading it took a while, and one of today's AI logs.
         onUndo() {
-          if (sheet) return; // something else was opened meanwhile
+          if (sheet && !thaliWaits()) return; // something else was opened meanwhile
           Object.assign(A, was, { left: A.left, leftOn: A.leftOn, reading: -1, opening: false, web: new Set() });
           openSheet('ai');
         },
@@ -717,9 +717,11 @@ act({
 /** The way back to a meal whose sheet was closed. Another sheet may be open by then: with something unsaved in it, it asks first and stays. */
 function offerAgain() {
   const undo = () => {
-    closeSheet();
-    if (sheet) offerAgain();
-    else openSheet('ai');
+    if (!thaliWaits()) {
+      closeSheet();
+      if (sheet) return offerAgain();
+    }
+    openSheet('ai');
   };
   toast('Your meal was not added', { undo, button: 'Open again' });
 }
