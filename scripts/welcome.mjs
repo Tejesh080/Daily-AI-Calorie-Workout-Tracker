@@ -30,6 +30,7 @@ export async function answerQuestions(p, answers = {}, see = async () => {}) {
     await see(k);
     if (k === 9) break;
     await ANSWER[k](p, a);
+    await p.waitForTimeout(450); // no faster than a person: a second tap on the same spot within 0.4 s is dropped, or a double tap on Continue would skip a question
     await p.click(`${FORM} [data-act=wstep][data-k="${k + 1}"]:visible`);
   }
   await p.getByRole('button', { name: 'Start', exact: true }).click();
