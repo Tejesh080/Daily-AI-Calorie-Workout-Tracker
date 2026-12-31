@@ -1,4 +1,4 @@
-import { aiReady } from '../ai';
+import { AI_DEMO, aiReady } from '../ai';
 import { anyPhoto, deletePhotos } from '../photos';
 import { remindCard, remindersOn, switchRow } from './remind';
 import { SET_ICON } from './seticons';
@@ -742,6 +742,8 @@ act({
   async signinok() {
     const had = !!S.profile;
     closeSheet();
+    // Google does not know the address of a preview, so there the questions begin at once (scripts/example.mjs). No other build has this line.
+    if (AI_DEMO) return had ? refuse('Nobody can sign in on a preview') : wizardStep($('form[data-form="welcome"]')!, 1);
     if (!sayHello('Opening Google')) toast('Opening Google');
     const r = await account()
       .then((m) => m.signIn(signedIn))

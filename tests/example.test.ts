@@ -1,4 +1,5 @@
 // The example log of a preview (scripts/example.mjs): there to look at a branch on a phone, and nowhere else.
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { migrate } from '../src/state';
 // @ts-expect-error a plain script
@@ -19,7 +20,7 @@ afterEach(() => vi.unstubAllEnvs());
 
 describe('the example log', () => {
   it('is only in a preview of the website', async () => {
-    expect(await added({ VERCEL_ENV: 'preview' })).toEqual({ files: ['example.html', 'example.js'], ai: '1' });
+    expect(await added({ VERCEL_ENV: 'preview' })).toEqual({ files: ['example.html', 'example.js', 'new.html', 'new.js'], ai: '1' });
     const others: Record<string, string>[] = [{ VERCEL_ENV: 'production' }, { APP_ENV: 'production' }, { APP_ENV: 'test-app' }, { APP_ENV: 'preview' }, {}];
     for (const vars of others) expect(await added(vars)).toEqual({ files: [], ai: '' });
   });
@@ -42,5 +43,15 @@ describe('the example log', () => {
     expect(f['example.js']).toMatch(/^function moved\(/);
     expect(f['example.js']).toMatch(/\nfunction start\(/);
     expect(f['example.js']).not.toMatch(/\b(?:import|export|sampleAccount)\b/);
+  });
+
+  it('has beside it a page that starts as a new person, whose button leads to the questions: Google does not know the address of a preview', async () => {
+    const f = examplePage();
+    expect(f['new.html']).toContain('<script src="./new.js"></script>');
+    expect(f['new.js']).toMatch(/^function afresh\([\s\S]*\nafresh\('\.\/'\);\n$/);
+    expect(f['new.js']).not.toMatch(/\b(?:import|export|sampleAccount)\b/);
+    // The way past Google is in no other build: its flag is set for a preview alone (the first test here), and off everywhere else.
+    expect((await import('../src/ai')).AI_DEMO).toBe(false);
+    expect(readFileSync('src/views/settings.ts', 'utf8')).toContain("if (AI_DEMO) return had ? refuse('Nobody can sign in on a preview') : wizardStep(");
   });
 });

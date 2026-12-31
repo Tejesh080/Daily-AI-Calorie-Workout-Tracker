@@ -39,7 +39,7 @@ const nameTheBuild: Plugin = {
   transformIndexHtml: (_html, { server, path }) => (server || !path.endsWith('/index.html') ? [] : [{ tag: 'meta', attrs: { name: 'build', content: [release, stage, env.APP_BUILD].filter(Boolean).join(' ') }, injectTo: 'head' }]),
 };
 
-/** Nobody can sign in at the address of a preview: there the website has a page that puts an example log in place, and AI logging gives sample answers. */
+/** Nobody can sign in at the address of a preview: there the website has a page that puts an example log in place and one that starts afresh, and AI logging gives sample answers. */
 const triable = stage === 'preview' && !!env.VERCEL_ENV;
 if (triable) env.VITE_AI_DEMO = '1';
 const exampleLog: Plugin = {

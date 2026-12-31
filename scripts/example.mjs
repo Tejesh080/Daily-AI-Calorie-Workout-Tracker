@@ -1,6 +1,8 @@
-// The example log of a preview. A preview of the website has an address of its own, where nobody can sign in, so it also has
-// a page, example.html, that puts the sample account (scripts/sample.mjs) in place and opens the app. For looking at a branch
-// on a phone. The website itself and the app never have it (vite.config.ts, tests/example.test.ts).
+// The two pages of a preview. A preview of the website has an address of its own, where nobody can sign in, so it also has
+// a page, example.html, that puts the sample account (scripts/sample.mjs) in place and opens the app, and one, new.html, that
+// opens it as a new person finds it: the opening, the first page and, after its button, the questions (`signinok` in
+// src/views/settings.ts). For looking at a branch on a phone. The website itself and the app never have them (vite.config.ts,
+// tests/example.test.ts).
 import { sampleAccount } from './sample.mjs';
 
 /**
@@ -25,35 +27,48 @@ export function moved(json, from, now) {
   return state;
 }
 
-/** Puts the log where the first versions of the app kept theirs, from where the app takes it over. What was tried here before is gone. */
-function start(json, from) {
+/** Takes away what was tried here before, and opens the app at `at`. */
+function afresh(at, before = () => {}) {
   const gone = (name) => new Promise((ok) => Object.assign(indexedDB.deleteDatabase(name), { onsuccess: ok, onerror: ok, onblocked: ok }));
   Promise.all([gone('cutto90'), gone('cutto90-photos')])
     .catch(() => {})
     .then(() => {
       localStorage.clear();
-      localStorage.setItem('cutto90.state', JSON.stringify(moved(json, from, new Date())));
-      localStorage.setItem('cutto90.home', String(Date.now() + 365 * 864e5));
-      location.replace('./#today');
+      sessionStorage.clear(); // so the opening plays
+      before();
+      location.replace(at);
     });
 }
 
-/** The files of the page, by name. */
-export function examplePage() {
-  const { state, today } = sampleAccount('india');
-  return {
-    'example.html': `<!doctype html>
+/** Puts the log where the first versions of the app kept theirs, from where the app takes it over. */
+function start(json, from) {
+  afresh('./#today', () => {
+    localStorage.setItem('cutto90.state', JSON.stringify(moved(json, from, new Date())));
+    localStorage.setItem('cutto90.home', String(Date.now() + 365 * 864e5));
+  });
+}
+
+/** The page's own rules allow no code inside of it, so its script is a file. */
+const page = (as, script) => `<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Cals and Reps with an example log</title>
+<title>Cals and Reps ${as}</title>
 <body style="margin:0;padding:24px;background:#3b3a78;color:#fff;font:17px/1.4 sans-serif">
-<p>Opening Cals and Reps with an example log…</p>
-<script src="./example.js"></script>
+<p>Opening Cals and Reps ${as}…</p>
+<script src="./${script}"></script>
 </body>
 </html>
-`,
-    'example.js': `${moved}\n${start}\nstart(${JSON.stringify(JSON.stringify(state))}, '${today}');\n`,
+`;
+
+/** The files of the two pages, by name. */
+export function examplePage() {
+  const { state, today } = sampleAccount('india');
+  return {
+    'example.html': page('with an example log', 'example.js'),
+    'example.js': `${moved}\n${afresh}\n${start}\nstart(${JSON.stringify(JSON.stringify(state))}, '${today}');\n`,
+    'new.html': page('as a new person', 'new.js'),
+    'new.js': `${afresh}\nafresh('./');\n`,
   };
 }
