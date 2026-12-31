@@ -55,7 +55,7 @@ describe('the opening', () => {
     expect([p.shown(), seen.mock.calls.length]).toEqual([false, 1]);
   });
   it('never makes anybody wait: not with less motion, not a second time, not on the way back from Google', async () => {
-    for (const o of [{ less: true }, { before: true }, { url: 'https://localhost/?code=abc' }]) expect((await phone(o)).asked(), JSON.stringify(o)).toBe(false);
+    for (const o of [{ less: true }, { before: true }, { url: 'https://localhost/?code=abc' }, { url: 'https://localhost/#state=abc&id_token=xyz' }]) expect((await phone(o)).asked(), JSON.stringify(o)).toBe(false);
   });
   it('stays away when its picture is late, and what waited for it goes on', async () => {
     const p = await phone(),

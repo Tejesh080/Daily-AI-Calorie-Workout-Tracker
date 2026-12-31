@@ -100,7 +100,7 @@ function begin() {
   } catch {
     return;
   }
-  if (reduced() || document.hidden || /[?&#](code|error|access_token)=/.test(location.href)) return;
+  if (reduced() || document.hidden || /[?&#](code|error|access_token|id_token)=/.test(location.href)) return;
   const pic = new Image(),
     canvas = document.createElement('canvas'),
     c = canvas.getContext('2d');
