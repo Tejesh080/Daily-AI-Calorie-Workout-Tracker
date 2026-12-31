@@ -257,7 +257,10 @@ export function fitRoom(el = $('#view .setw:not(.send)')) {
   const typing = document.body.classList.contains('kbd') || document.activeElement?.tagName === 'INPUT';
   if (!typing || foot.wide !== innerWidth) foot = { wide: innerWidth, y: document.documentElement.clientHeight - (parseFloat(getComputedStyle(go).bottom) || 0) };
   const set = (at: HTMLElement, k: string, px: number) => at.style.setProperty(k, `${Math.round(px)}px`),
-    left = () => foot.y - go.offsetHeight - NEAR - tabs.getBoundingClientRect().bottom - scrollY + stage.offsetHeight,
+    // A screen that is still coming in is drawn up to 12 px lower than it will stand (body.enter), and a rect says where it is drawn now. Arriving from
+    // Settings the coach got that much less, and on a phone with little room the page took smaller rows and kept them.
+    low = () => parseFloat(getComputedStyle(el).transform?.split(',')[5] ?? '') || 0,
+    left = () => foot.y - go.offsetHeight - NEAR - tabs.getBoundingClientRect().bottom + low() - scrollY + stage.offsetHeight,
     ex = fitsNow(el.id),
     screen = `${foot.wide} ${foot.y}`,
     from = fits.ex === ex && fits.screen === screen ? WAYS.indexOf(fits.way) : 0;

@@ -172,9 +172,9 @@ describe('a set that was just ticked', () => {
 // “Set 1 done” lay over the wheel and the tabs of the sets as a workout opened: on a phone 568 px high, and on one of 720 px whose own bars take 72 of
 // them, which a media query counted as room (31 December 2026). So the page measures.
 describe('a workout on every phone', () => {
-  type Row = { screen: number; bars?: [number, number]; said?: number; name?: number; man?: boolean; plates?: boolean };
+  type Row = { screen: number; bars?: [number, number]; said?: number; name?: number; man?: boolean; plates?: boolean; coming?: number };
   /** A page of a set as tall as the styles make it, on a screen so high, whose own bars lie over it. Gives how it fits, and where things then stand. */
-  const page = ({ screen, bars = [0, 0], said = 52, name = 1, man = true, plates = true }: Row, was = new Set<string>()) => {
+  const page = ({ screen, bars = [0, 0], said = 52, name = 1, man = true, plates = true, coming = 0 }: Row, was = new Set<string>()) => {
     const box = () => {
         const style = new Map<string, string>(),
           cls = new Set<string>();
@@ -191,12 +191,12 @@ describe('a workout on every phone', () => {
     const parts: Record<string, unknown> = {
       '.exstage': Object.assign(stage, { get offsetHeight() { return high(); } }),
       '.ssay': Object.assign(say, { get offsetHeight() { return words(); } }),
-      '.stabs': { offsetHeight: 56, getBoundingClientRect: () => ({ bottom: sets() }) },
+      '.stabs': { offsetHeight: 56, getBoundingClientRect: () => ({ bottom: sets() + coming }) },
       '.sgo': { offsetHeight: 62 },
       '.barrow': plates && {},
     }; // prettier-ignore
     // Over the bar of a rest the button stands higher (body.resting .sgo).
-    Object.assign(globalThis, { getComputedStyle: () => ({ bottom: `${94 + bars[1] + (document.body.classList.contains('resting') ? 92 : 0)}px` }), innerWidth: 360, scrollY: 0 });
+    Object.assign(globalThis, { getComputedStyle: () => ({ bottom: `${94 + bars[1] + (document.body.classList.contains('resting') ? 92 : 0)}px`, transform: coming ? `matrix(1, 0, 0, 1, 0, ${coming})` : 'none' }), innerWidth: 360, scrollY: 0 });
     Object.assign(document.documentElement, { clientHeight: screen });
     fitRoom({ ...el, id: `ex-${JSON.stringify([name, man, plates])}`, querySelector: (q: string) => parts[q] || null } as never);
     return { way: none() ? 'lowest' : low() ? 'lower' : '', coach: none() ? 0 : high(), numbers: top() + high() + words(), sets: sets(), free: screen - 94 - bars[1] - 62 - sets(), small: stage.cls.has('low'), cls: el.cls };
@@ -241,6 +241,13 @@ describe('a workout on every phone', () => {
     const was = page({ screen: 780 });
     document.body.classList.add('resting');
     expect(page({ screen: 780 })).toEqual(was);
+  });
+  // Arriving from Settings the screen rises into place, and was measured 12 px low: a smaller coach, and on some phones smaller rows that then stayed.
+  it('is laid out as it will stand while the screen is still coming in', () => {
+    for (const phone of PHONES) {
+      const there = page(phone), coming = page({ ...phone, coming: 12 });
+      expect([coming.way, coming.coach], JSON.stringify(phone)).toEqual([there.way, there.coach]);
+    } // prettier-ignore
   });
   it('puts the rest where the small pictures are when there is no coach to stand beside', () => {
     expect(css).toContain('.lowest .manbox{display:none}');
