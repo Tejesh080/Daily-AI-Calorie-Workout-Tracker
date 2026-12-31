@@ -27,7 +27,7 @@ import { cookiesCome } from './homecard';
 import { followMove, inProgress, planForMove } from '../logic';
 import { healthHere, healthLine, healthPage } from './healthconnect';
 import { KG_BOX, avg7, kgIssue, wEntries } from '../trend';
-import { accountsHere, onOtherLog, onSyncStatus, savedUser, signedInHere, statusLine, syncEmail, syncNow, syncRunning, syncStatus } from '../sync/hook';
+import { NO_NET, accountsHere, onOtherLog, onSyncStatus, savedUser, signedInHere, statusLine, syncEmail, syncNow, syncRunning, syncStatus } from '../sync/hook';
 import { asideWaits } from '../sync/aside';
 import { noteThen, takeThen } from '../comeback';
 import { openAi, wanted } from './pro';
@@ -745,7 +745,12 @@ act({
     if (!sayHello('Opening Google')) toast('Opening Google');
     const r = await account()
       .then((m) => m.signIn(signedIn))
-      .catch((e: unknown) => (reportError(e), 'Couldn’t sign in with Google. Try again.'));
+      .catch((e: unknown) => {
+        // The website fetches the account's code at this first tap: without a connection nothing failed in the app.
+        if (navigator.onLine === false) return NO_NET;
+        reportError(e);
+        return 'Couldn’t sign in with Google. Try again.';
+      });
     if (r === 'redirect') return;
     if (r !== 'ok') return takeThen(), notSignedIn(r);
     caughtUp(had);

@@ -15,7 +15,7 @@ import { dropAside, loadAside, loadBackup, loadMeta, saveAside, saveBackup, save
 import { followAi } from '../aiaccount';
 import { goesDirect, sha256Hex, toGoogle, type Back } from './google';
 import { dropCode, leaveCode, leavesCode } from './handover';
-import { AUTH_KEY, accountFull, forgetSession, savedUser, setSync, setSyncStatus, signedInHere, wentElsewhere, whoseLog } from './hook';
+import { AUTH_KEY, NO_NET, accountFull, forgetSession, savedUser, setSync, setSyncStatus, signedInHere, wentElsewhere, whoseLog } from './hook';
 
 // Google sign-in, backup and sync (design: docs/superpowers/specs/2026-11-25-sign-in-and-sync-design.md). Loaded
 // with import() only when the person signs in or is already signed in, so the free offline app never loads the
@@ -103,7 +103,7 @@ async function onceMore(e: unknown): Promise<boolean> {
 export async function signIn(begun = () => {}): Promise<string> {
   if (!GOOGLE_WEB_CLIENT_ID) return 'Google sign-in is not set up yet';
   // Without a connection the website would leave for a page that does not come.
-  if (navigator.onLine === false) return 'You’re offline. Connect to the internet to sign in.';
+  if (navigator.onLine === false) return NO_NET;
   if (!Capacitor.isNativePlatform()) {
     await flushSave();
     freshTries();
