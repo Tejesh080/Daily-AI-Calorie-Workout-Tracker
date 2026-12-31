@@ -594,6 +594,19 @@ export function openSheet(k: string, back = false) {
   const b = other && !fresh ? $('.sheet-b') : null;
   if (b) b.scrollTop = back ? (scrolled[k] ?? 0) : 0;
 }
+/** Told before the open sheet is drawn again. */
+export const redrawing: (() => void)[] = [];
+/** Draws the foot of the open sheet again and nothing else: a box being typed in keeps its cursor, and the keyboard stays. */
+export function drawFoot() {
+  const p = $('#sheet .sheet-p');
+  if (!sheet || !p) return;
+  const html = sheets[sheet]().foot;
+  let f = p.querySelector('.sheet-f');
+  p.classList.toggle('foot', !!html);
+  if (!html) return f?.remove();
+  if (!f) p.append((f = Object.assign(document.createElement('div'), { className: 'sheet-f' })));
+  f.innerHTML = html;
+}
 /** A sheet title with more letters than this (a food's full name) is drawn at the size of a card's title. */
 const LONG_TITLE = 26;
 /** Draws the open sheet. `fresh` plays the slide-up; a re-render of an open sheet must not replay it. */
@@ -606,6 +619,7 @@ export function renderSheet(fresh = false) {
     return;
   }
   tell();
+  redrawing.forEach((f) => f());
   let s: ReturnType<SheetFn>;
   try {
     s = sheets[sheet]();

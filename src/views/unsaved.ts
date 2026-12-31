@@ -1,4 +1,4 @@
-import { act, closeSheet, openSheet, renderSheet, setCloseGuard } from '../app';
+import { act, closeSheet, drawFoot, openSheet, redrawing, renderSheet, setCloseGuard } from '../app';
 import { $ } from '../util';
 
 // "Leave without saving?": Edit food and Edit meal save nothing until their button is tapped, and what lies on the thali is in no log yet, so closing
@@ -12,17 +12,40 @@ let asking = false;
 let wanted = false;
 /** What had focus when it was asked, to go back to. */
 let wasFocus = '';
+/** The sheet is being drawn for the question itself. */
+let drawing = false;
 
 /** Draws the sheet with the question or without it. Its body stays the one that was there, so every box keeps what is typed in it. */
 function redraw() {
   const body = $('#sheet .sheet-b'),
     at = body?.scrollTop ?? 0;
+  drawing = true;
   renderSheet();
+  drawing = false;
   const now = $('#sheet .sheet-b');
   if (!body || !now || now === body) return;
   now.replaceWith(body);
   body.scrollTop = at;
 }
+
+// The question is about what stood there when it was asked. Once the sheet shows anything else, or something was done in it, it
+// is gone and the sheet's button is back (31 December 2026: it stood over an empty thali, and over food added with Enter). Every
+// screen of a sheet is drawn by renderSheet(), and what changes where it stands begins with a tap, a letter or Enter.
+redrawing.push(() => void (drawing || (asking = wanted = false)));
+/** The taps that answer the question, or close the sheet, which answers it too. */
+const ANSWERS = ['ekeep', 'ediscard', 'closesheet', 'sheetbg'];
+function movedOn(e: Event) {
+  const at = e.target as HTMLElement;
+  if (!asking || !at.closest?.('#sheet')) return;
+  const tapped = e.type === 'click' ? at.closest<HTMLElement>('[data-act]')?.dataset.act : '';
+  if (e.type === 'click' && (!tapped || ANSWERS.includes(tapped))) return;
+  // Enter as it is let go: with the button back while it goes down, the browser would press it.
+  if (e.type === 'keyup' && !((e as KeyboardEvent).key === 'Enter' && /^(INPUT|SELECT)$/.test(at.tagName))) return;
+  asking = wanted = false;
+  drawFoot();
+}
+// Before the tap or the letter is handled, which may bring the sheet's button up to date.
+if (typeof document !== 'undefined') for (const type of ['click', 'input', 'change', 'submit', 'keyup']) document.addEventListener(type, movedOn, true);
 
 /** Opens a sheet that asks before it closes while `changed()` says that something in it is not saved. */
 export function openAsking(k: string, changed: () => boolean, leave: () => void) {
