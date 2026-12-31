@@ -66,6 +66,27 @@ describe('a number the app filled in', () => {
   });
 });
 
+// “Change this exercise” stands under the workout: the page stayed down there, and the one swapped in was above the screen.
+describe('an exercise swapped or removed from the foot of the page', () => {
+  it('is on show: the page goes back to its head', () => {
+    const scrolled = vi.fn();
+    Object.assign(globalThis, { scrollTo: scrolled });
+    tap('exchg', 'bench');
+    tap('exto', 'squat');
+    expect(now().plan!.map((x) => x[0])).toEqual(['squat']);
+    expect(scrolled).toHaveBeenLastCalledWith({ top: 0 });
+    tap('exadd');
+    tap('exto', 'bench');
+    app.closeSheet();
+    scrolled.mockClear();
+    tap('exchg', 'squat');
+    tap('exdrop');
+    expect(now().plan!.map((x) => x[0])).toEqual(['bench']);
+    expect(scrolled).toHaveBeenLastCalledWith({ top: 0 });
+    delete (globalThis as { scrollTo?: unknown }).scrollTo;
+  });
+});
+
 describe('the look of a set', () => {
   it('is grey for a proposal, the grey number of the reps too, and white and bold on the wall once it is done', () => {
     expect(css).toContain('.set:not(.done) input.sug,.set:not(.done) input:placeholder-shown{color:#68655C;font-weight:var(--wt)}');

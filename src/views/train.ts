@@ -832,9 +832,11 @@ function putIn(s: Session, k: string): boolean {
   nameOwn(s);
   return true;
 }
+/** One exercise at a time stands at the head of the page. What changes it is at the foot, and left the new one above the screen. */
+const toStage = () => globalThis.scrollTo?.({ top: 0 });
 const toExercise = (k: string) => {
   const s = cur();
-  if (s && staged(s)) return lookAt(s, k), render(true);
+  if (s && staged(s)) return lookAt(s, k), render(true), toStage();
   setTimeout(() => document.getElementById(exDomId(k))?.scrollIntoView({ block: 'center', behavior: scrollBehavior() }), 120);
 };
 
@@ -1359,6 +1361,7 @@ act({
     save();
     closeSheet();
     render(true);
+    if (staged(s)) toStage();
     toast(`${name} removed from this workout`);
   },
   start(k) {
