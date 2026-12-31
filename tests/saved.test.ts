@@ -219,3 +219,16 @@ describe('with nothing saved', () => {
     expect(now()).toBe(T);
   });
 });
+
+describe('on a narrow phone with large text', () => {
+  it('gives the name of a saved meal the whole row, with the star and the plus under it', async () => {
+    app.S.myFoods = [own('u-1', 'Grandmother style moong dal')];
+    app.S.favs = [{ id: 'f1', name: 'Paneer palak', t: 1, es: [at(T, 'b', 'Paneer', 300)] }];
+    const html = savedHtml();
+    expect(html).toContain('<div class="xlist xsv">');
+    expect(html).toContain('<ul class="xlist xsv">');
+    const css = (await import('node:fs')).readFileSync('src/styles.css', 'utf8');
+    expect(css).toContain('.bigtext .xsv>li,.bigtext .xsv .swi{flex-wrap:wrap;');
+    expect(css).toContain('.hugetext .xsv .xrow{flex-basis:100%}');
+  });
+});
