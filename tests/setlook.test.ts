@@ -132,3 +132,11 @@ describe('the tabs of the sets', () => {
     expect(every()).toContain('<small class="num"><span>102.5 </span><span>× 5</span></small>');
   });
 });
+
+// At the largest text the answer “3+” broke into a 3 with its plus under it (31 December 2026).
+describe('the answers under a set', () => {
+  it('stay on one line each, and grow with the text', () => {
+    expect(css).toContain('.ssay .rirq .chip{flex:none;min-width:50px;font-weight:var(--wb);white-space:nowrap}');
+    expect(css).toContain('.ssay .rirq .chip{min-width:48px}}');
+  });
+});

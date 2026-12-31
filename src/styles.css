@@ -2248,7 +2248,7 @@ details>summary::after{margin-left:12px}
 .ssay .lastl{color:var(--ink)}
 .ssay .rirq{display:flex;gap:6px;padding:0;background:none;color:var(--ink);line-height:1.25}
 .ssay .rirq>span{flex:1}
-.ssay .rirq .chip{flex:none;width:50px;font-weight:var(--wb)}
+.ssay .rirq .chip{flex:none;min-width:50px;font-weight:var(--wb);white-space:nowrap}
 /* A number to turn or to type: the line under it says that it is a box. */
 label.sbox{display:inline-flex;flex-direction:row;align-items:baseline;gap:8px;margin:0;cursor:text}
 .sbox input{flex:none;width:calc(var(--w,1) * var(--ts,1) * 1em + 10px);min-height:0;padding:0;border:0;border-bottom:2px solid var(--line);border-radius:0;background:none;color:var(--ink);caret-color:var(--ink);font-family:var(--disp);font-weight:var(--wn);font-variant-numeric:proportional-nums;letter-spacing:-.04em;line-height:1;text-align:center;transition:none}
@@ -2313,7 +2313,7 @@ body.kbd .sgo,body.kbd .tngo{position:static}
 /* A short screen: the plates of a bar come after the button. */
 @media(max-height:700px){.setw{--mh:clamp(106px,calc(var(--vh) - 556px),440px)}.ssay{min-height:46px}.stabs{margin-top:8px}.stabs .seg button{min-height:52px}.tls button{flex-basis:50px;height:50px}.tls .exthumb{width:42px;height:42px}.setw .barrow{order:1;margin-top:12px}.setw>.warm,.setw>.wload{order:2}.snum>.sbox input{height:52px;font-size:calc(min(var(--fs-hero) * min(var(--ts,1), 1.2), 14vw, var(--roomy)) / var(--ts,1))}.snum{min-height:56px}}
 @media(max-width:340px){.tstep{width:54px;height:54px}.sreps .tstep{width:48px;height:48px}.turn{gap:8px}.snum>.sbox input{font-size:calc(min(var(--fs-hero) * min(var(--ts,1), 1.2), 13.5vw, var(--roomy)) / var(--ts,1))}}
-@media(max-width:380px){.ssay .rirq,.ssay .hint{font-size:var(--fs-label);gap:4px}.ssay .rirq .chip{width:48px}}
+@media(max-width:380px){.ssay .rirq,.ssay .hint{font-size:var(--fs-label);gap:4px}.ssay .rirq .chip{min-width:48px}}
 .bigtext .ssay .hint,.bigtext .ssay .rirq{flex-wrap:wrap}
 .bigtext .ssay .rirq>span,.bigtext .ssay .hint>span:first-child{flex-basis:100%}
 .bigtext .snum{flex-wrap:wrap;justify-content:center}
