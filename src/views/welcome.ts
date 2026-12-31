@@ -13,7 +13,7 @@ import { coverUrl } from '../kinds';
 import { reduced, rollDigits, settle } from '../motion';
 import { comeFrom, putDown, settleIn } from '../effects';
 import { haptic } from '../native';
-import { refuse, waiting } from '../feedback';
+import { refuse, unsay, waiting } from '../feedback';
 import { letCrashReports } from '../crash';
 import { $, addDays, backSvg, clamp, esc, fmt, nice, num, sum, today, withUnits } from '../util';
 import { picUrl, smallUrl } from './dishpic';
@@ -268,6 +268,7 @@ onTurn('welcome', (k, dir) => {
     was = inches ? (num($<HTMLInputElement>('#hft', f)!.value) ?? 0) * 12 + (num(b.value) ?? 0) : (num(b.value) ?? low),
     now = clamp(dir > 0 ? Math.floor(was / by) * by + by : Math.ceil(was / by) * by - by, low, high);
   if (now === was || (dir > 0 ? now < was : now > was)) return false;
+  unsay(); // what was wrong with the number is being put right, also where the wheel turns the other box (inches)
   if (inches) tall(f, now);
   else b.value = String(now);
   b.dispatchEvent(new Event('input', { bubbles: true }));

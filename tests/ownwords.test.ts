@@ -198,6 +198,18 @@ describe('why a form cannot be sent', () => {
     expect(order()).toEqual(['age', 'kg', 'goal', 'button']);
     expect(goal.at).toEqual({});
   });
+  it('stands under the whole answer of a question whose number lies on glass, never inside the glass', () => {
+    const age = input('age', [120, 200, 60, 60]),
+      glass = part('div', [100, 190, 120, 90], [part('label', [120, 200, 90, 60], [age])]),
+      answer = part('askn', [0, 100, 360, 250], [glass]),
+      step = part('div', [0, 100, 360, 400], [answer, part('turn', [0, 380, 360, 60])]);
+    const own = age.closest as (q: string) => unknown;
+    age.closest = (q: string) => (q === '.askn,.askw' ? answer : own(q));
+    refuse('Enter your age', age as never);
+    expect(step.kids.map((k) => (k.id === 'berr' ? 'line' : k.tag))).toEqual(['askn', 'line', 'turn']);
+    expect(glass.kids).toHaveLength(1);
+    expect(readFileSync('src/styles.css', 'utf8')).toContain('.askn+.berr,.askw+.berr{flex:none;');
+  });
   it('is a message at the top of the screen where there is no box, never over a button', () => {
     refuse('Tick the sets you did first');
     expect(page.message()).toContain('class="toast no"');

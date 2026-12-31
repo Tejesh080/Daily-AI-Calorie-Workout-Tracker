@@ -2148,6 +2148,7 @@ details>summary::after{margin-left:12px}
 .wscale.hinted .lcd{opacity:.5}
 .wnum{display:flex;flex-direction:column;align-items:center}
 .wnum>.berr{text-align:center}
+.askn+.berr,.askw+.berr{flex:none;margin:6px 0 10px;text-align:center}
 .wnum .sbox input{height:64px;min-width:96px;font-size:calc(min(var(--fs-hero) * min(var(--ts,1), 1.2), 19vw) / var(--ts,1));-webkit-appearance:none;-moz-appearance:textfield;appearance:textfield}
 .wnum .sbox input::-webkit-inner-spin-button{-webkit-appearance:none}
 .wlog .turn{margin:0}

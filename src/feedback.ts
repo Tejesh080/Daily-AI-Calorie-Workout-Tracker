@@ -74,7 +74,8 @@ let said: { at: HTMLElement; line: HTMLElement; was: string | null; msg: string;
 /** Puts the reason under a box, under the whole row it stands in. Null where there is no page to put it in. */
 function sayUnder(at: HTMLElement, msg: string): HTMLElement | null {
   unsay();
-  const cell = at.closest?.('label') ?? at,
+  // A question of the welcome that lies on glass: the line comes under the whole answer. Inside the glass it lay over the number.
+  const cell = at.closest?.('.askn,.askw') ?? at.closest?.('label') ?? at,
     row = cell.parentElement;
   if (!row) return null;
   const line = document.createElement('p'),

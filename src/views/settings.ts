@@ -22,7 +22,7 @@ import { $, DAYS, addDays, backSvg, esc, fmt, mail, nice, num, today, withUnits,
 import { statBlock, statGrid } from './statblock';
 import { shoe, waterPic } from './things';
 import { goSvg } from './menudish';
-import { refuse, wrongBox } from '../feedback';
+import { refuse, unsay, wrongBox } from '../feedback';
 import { cookiesCome } from './homecard';
 import { followMove, inProgress, planForMove } from '../logic';
 import { healthHere, healthLine, healthPage } from './healthconnect';
@@ -792,6 +792,7 @@ act({
     const ftin = k === 'ftin';
     const f = el.closest('form')!;
     pressOnly(el, k);
+    unsay(); // a reason about the boxes of the other unit
     S.prefs.heightUnit = ftin ? 'ftin' : 'cm';
     save();
     const cm = f.querySelector<HTMLInputElement>('input[name=height]')!;
