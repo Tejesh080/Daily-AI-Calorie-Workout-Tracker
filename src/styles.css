@@ -2238,6 +2238,10 @@ details>summary::after{margin-left:12px}
 .ssay .hint,.ssay .hint>.row{display:flex;align-items:center;justify-content:space-between;gap:6px 12px}
 .ssay .hint>span:first-child{flex:1;min-width:0}
 .ssay .hint .chip{flex:none;margin:0}
+/* Where the words have no room beside the chips, the chips go under them: “Set 1 is done.” stood one letter to a line on a narrow phone. */
+.ssay .hint{flex-wrap:wrap}
+.ssay .hint>span:first-child{flex-basis:5em}
+.ssay .hint>.row{margin-left:auto}
 .ssay .lastl,.ssay .aim{display:block}
 .ssay .lastl{color:var(--ink)}
 .ssay .rirq{display:flex;gap:6px;padding:0;background:none;color:var(--ink);line-height:1.25}
