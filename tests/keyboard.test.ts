@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { boxToTop, keyboardGap, keyboardOpen, scrollNeeded } from '../src/keyboard';
+import { describe, expect, it, vi } from 'vitest';
+import { boxToTop, initKeyboard, keyboardGap, keyboardOpen, scrollNeeded } from '../src/keyboard';
 
 describe('keyboard detection', () => {
   it('is open when the visible height shrinks a lot', () => {
@@ -52,5 +52,57 @@ describe('typing in a search box', () => {
   it('does nothing without a box, or outside a sheet', () => {
     boxToTop(null);
     boxToTop({ getBoundingClientRect: () => ({ top: 10 }), closest: () => null } as never);
+  });
+});
+
+// In a workout the button that logs a set is stuck above the keyboard (styles.css), so a box over it has less room than the screen shows.
+describe('a box typed in while a button is stuck above the keyboard', () => {
+  it('is scrolled clear of the button, and no further than the edge where the box stands after it or the button is not stuck', () => {
+    vi.useFakeTimers();
+    let scrolled = 0;
+    let position = 'sticky';
+    let after = true; // the button comes after the box in the page
+    class Box {
+      type = 'text';
+      parentElement = null;
+      getBoundingClientRect = () => ({ top: 300, bottom: 340 });
+      compareDocumentPosition = () => (after ? 4 : 2);
+    }
+    const box = new Box(),
+      go = { offsetHeight: 56 },
+      heard: Record<string, (e: unknown) => void> = {};
+    vi.stubGlobal('HTMLInputElement', Box);
+    vi.stubGlobal('HTMLTextAreaElement', class {});
+    vi.stubGlobal('Node', { DOCUMENT_POSITION_FOLLOWING: 4 });
+    vi.stubGlobal('getComputedStyle', () => ({ position }));
+    vi.stubGlobal('window', { visualViewport: { height: 380, offsetTop: 0, addEventListener: () => {} }, addEventListener: () => {}, scrollBy: (o: { top: number }) => (scrolled += o.top), matchMedia: () => ({ matches: false }) });
+    vi.stubGlobal('innerHeight', 800);
+    vi.stubGlobal('innerWidth', 400);
+    vi.stubGlobal('addEventListener', () => {});
+    vi.stubGlobal('document', {
+      activeElement: box,
+      documentElement: { style: { setProperty: () => {} } },
+      body: { classList: { toggle: () => {} } },
+      querySelector: (q: string) => (q === '.sgo' ? go : null),
+      addEventListener: (type: string, f: (e: unknown) => void) => (heard[type] = f),
+    });
+    initKeyboard();
+    // The keyboard comes up once, at the first look: what is scrolled then is counted.
+    const focused = () => {
+      scrolled = 0;
+      heard.focusin({ target: box });
+      vi.advanceTimersByTime(80);
+      return scrolled;
+    };
+    focused();
+    // The box ends at 340 of 380 px: 12 are kept free under it, and 56 of the button with 12 more over that.
+    expect(focused()).toBe(340 - (380 - (56 + 12) - 12));
+    after = false;
+    expect(focused()).toBe(0);
+    after = true;
+    position = 'static';
+    expect(focused()).toBe(0);
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 });

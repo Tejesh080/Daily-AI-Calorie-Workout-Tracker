@@ -112,7 +112,7 @@ describe('the workout on a narrow phone', () => {
   });
   it('keeps the button that logs a set above the keyboard, where there is room over it for the boxes', () => {
     expect(css).toContain('@media(min-height:320px){body.kbd .sgo{position:sticky;bottom:calc(var(--kb,0px) + 8px)}}');
-    expect(readFileSync('src/keyboard.ts', 'utf8')).toContain("document.querySelector<HTMLElement>('.sgo')"); // and the box typed in is not left under it
+    // That the box typed in is not left under it: tests/keyboard.test.ts.
   });
 });
 
