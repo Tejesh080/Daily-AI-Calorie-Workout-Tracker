@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { bounced } from '../src/bounce';
 
@@ -8,21 +8,35 @@ const button = (act: string, k = '', o: { f?: string; tag?: string; href?: strin
   const el = { dataset: { act, k, ...(o.f ? { f: o.f } : {}) } as Record<string, string | undefined>, tagName: o.tag ?? 'BUTTON', id: '', isConnected: true, out: false, getAttribute: () => o.href ?? null } as Record<string, unknown>;
   if (!act) el.dataset = {};
   el.closest = (q: string) => (q === '.out' ? (el.out ? el : null) : el);
+  el.contains = (x: unknown) => x === el;
   return el;
 };
 let clock = 0;
 const click = (el: unknown, o: Partial<{ x: number; y: number; after: number; detail: number }> = {}) => bounced({ target: el, detail: o.detail ?? 1, clientX: o.x ?? 100, clientY: o.y ?? 100, timeStamp: (clock += o.after ?? 180) } as unknown as MouseEvent);
 beforeEach(() => void (clock += 5000));
+afterEach(() => void vi.unstubAllGlobals());
 
 describe('a tap that bounced', () => {
   it('does not press the different button that came under the finger', () => {
-    const plus = button('fquick', '0', { f: 'poha' });
+    const plus = button('ftake', '0', { f: 'poha' });
     expect(click(plus)).toBe(false);
     plus.isConnected = false; // the list was drawn again
-    const other = button('fquick', '0', { f: 'chai' });
+    const other = button('ftake', '0', { f: 'chai' });
     expect(click(other)).toBe(true);
     expect(click(other, { after: 100 })).toBe(true); // a third bounce of the same finger
     expect(click(other, { after: 500 })).toBe(false); // now it is meant
+  });
+  // The Add button of the log sheet slides up over the last row of foods with the first one taken: a double tap on a tile
+  // there logged the meal and closed the sheet (31 December 2026).
+  it('does not press a button that came up over the one that was tapped', () => {
+    const tile = button('ftake', 'f:chai'),
+      add = button('fput');
+    let top: unknown = tile;
+    vi.stubGlobal('document', { elementFromPoint: () => top });
+    expect(click(tile)).toBe(false);
+    top = add;
+    expect(click(add)).toBe(true);
+    expect(click(add, { after: 500 })).toBe(false); // seen by now, so meant
   });
   it('does not reach the page behind a sheet that is closing', () => {
     const x = button('closesheet');

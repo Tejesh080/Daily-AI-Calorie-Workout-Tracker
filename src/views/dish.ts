@@ -2,7 +2,7 @@ import { act, arm, closeSheet, disarm, drawSheet, forms, isArmed, keepFocus, ope
 import { isMade, nameDish } from '../dish';
 import { againFrom, applyDraft, clockOf, draftOf, moveMeal, sameClock, scaleDraft, slotClock, type Draft } from '../entryedit';
 import { factLine, gramsIssue, kcalIssue, macroFacts, movedLabel, pickedDay, typedGrams } from '../foodlog';
-import { stepAmount } from '../foods';
+import { entryName, stepAmount } from '../foods';
 import { findDish, removeEntry, totals } from '../logic';
 import { haptic } from '../native';
 import { refuse } from '../feedback';
@@ -10,12 +10,15 @@ import { reduced } from '../motion';
 import { lower } from '../names';
 import { I, val } from '../nutrients';
 import { DISH_NAME, SLOT_NAME, type Dish, type Entry, type Slot } from '../state';
-import { clock12, dayWord, esc, fmt, grams, sum, today } from '../util';
+import { clock12, dayWord, esc, fmt, minusSvg, plusSvg, sum, today } from '../util';
 import { openMealMove } from './mealmove';
 import { linePic } from './dishpic';
 import { favButton, favTap, swipeLine } from './swipe';
 import { whenHtml } from './when';
-import { openAsking, unsavedHtml } from './unsaved';
+import { openAsking, saveFoot } from './unsaved';
+import { photoImg } from '../photos';
+import { isBigText } from '../textscale';
+import { thaliHtml } from './thali';
 
 // A meal of several foods in the lists (src/dish.ts): one row with its name that opens to its foods, and the sheet that
 // changes the meal as a whole, the way Edit food changes one food.
@@ -92,11 +95,13 @@ const tooMuch = (ds: readonly Draft[]) =>
 const logged = (es: readonly Entry[]) => sum(es, (e) => e.g ?? 0);
 /** What the meal comes to with the amount on screen. */
 function sumHtml(date: string, es: readonly Entry[]) {
-  const ds = drafts(date, es),
-    v = totals(ds),
-    g = sum(ds, (d) => d.g ?? 0);
-  return `<small class="num">${esc([`${ds.length} foods`, g ? grams(g) : '', dayWord(date, today())].filter(Boolean).join(', '))}</small><p class="hnum num"><span class="big">${fmt(val(v, 'kcal'))}</span><small> kcal</small></p><p class="akmacl num">${factLine(macroFacts(v))}</p>`;
+  const v = totals(drafts(date, es));
+  return `<p class="hnum num"><span class="big">${fmt(val(v, 'kcal'))}</span><small> kcal</small></p><p class="akmacl num">${factLine(macroFacts(v))}</p>`;
 }
+
+/** What the meal looked like: the person's photo of it, or its foods on a thali. With large text a thali has no room. */
+const plate = (es: readonly Entry[]) =>
+  photoImg(es, 'aipic') || (isBigText() ? '' : thaliHtml(es.map((e) => ({ k: e.id, fav: { id: e.id, name: entryName(e), t: e.t, es: [e] }, n: 1 })), ''));
 
 sheetView('dish', () => {
   const hit = findDish(D.id);
@@ -106,14 +111,15 @@ sheetView('dish', () => {
     dish = line.dish!;
   return {
     title: 'Edit meal',
-    sub: `${SLOT_NAME[slot]}, ${clock12(line.es[0].t)}`,
-    body: `${unsavedHtml('meal')}<form data-form="dishsave" class="ef" novalidate>
-  <div class="card aitot">${favButton(line.es, 'dishfav')}<div class="dsum">${sumHtml(date, line.es)}</div></div>
+    sub: `${SLOT_NAME[slot]}, ${dayWord(date, today())}, ${clock12(line.es[0].t)}`,
+    side: favButton(line.es, 'dishfav', true),
+    foot: saveFoot('dform', 'meal'),
+    body: `${plate(line.es)}<form id="dform" data-form="dishsave" class="ef" novalidate>
+  <div class="aisum dsum">${sumHtml(date, line.es)}</div>
   <label>Name<input id="dname" maxlength="${DISH_NAME}" autocomplete="off" value="${esc(D.name)}" placeholder="${esc(isMade(dish) ? dish.n : 'e.g. Rajma chawal')}"></label>
-  ${g ? `<label class="eamt" for="dall">Amount of everything (g)</label><div class="estep"><button type="button" data-act="dishscale" data-k="-1" aria-label="Less">−</button><input id="dall" type="number" inputmode="decimal" min="1" step="any" value="${D.empty ? '' : Math.round(g * D.f)}"><button type="button" data-act="dishscale" data-k="1" aria-label="More">+</button></div>` : ''}
+  ${g ? `<label class="eamt" for="dall">Amount of everything (g)</label><div class="estep"><button type="button" data-act="dishscale" data-k="-1" aria-label="Less">${minusSvg}</button><input id="dall" type="number" inputmode="decimal" min="1" step="any" value="${D.empty ? '' : Math.round(g * D.f)}"><button type="button" data-act="dishscale" data-k="1" aria-label="More">${plusSvg}</button></div>` : ''}
   <h3 class="eh">Meal</h3>
   ${whenHtml('dishslot', D.slot, D.date, D.time, D.from.date)}
-  <div class="esave"><button class="btn wide">Save changes</button></div>
   <div class="row eacts"><button type="button" class="ghost" data-act="dishagain">Log again today</button><button type="button" class="ghost" data-act="dishmove">Copy meal</button></div>
   <div class="row del"><button type="button" class="ghost danger" data-act="dishdel">${isArmed('dishdel') ? 'Tap again to delete' : 'Delete'}</button></div>
   </form>`,

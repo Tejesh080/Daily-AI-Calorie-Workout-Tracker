@@ -1,0 +1,27 @@
+/* Made by scripts/rooms.mjs: change a room there, not here. */
+[data-room=morning]{--room:url(./rooms/morning.webp);--wall:#0D5D6B;--deep:#093135;--pane:#196D7C;--lit:146,233,233;--top:#0B5467} /* 2790 bytes, #0A4C5D to #147677 */
+[data-room=day]{--room:url(./rooms/day.webp);--wall:#13568C;--deep:#0C2B3A;--pane:#20669F;--lit:148,202,233;--top:#125391} /* 2762 bytes, #0C4173 to #1D729C */
+[data-room=evening]{--room:url(./rooms/evening.webp);--wall:#543073;--deep:#2E203D;--pane:#643E85;--lit:213,172,233;--top:#472A6F} /* 3312 bytes, #422662 to #824A8A */
+[data-room=night]{--room:url(./rooms/night.webp);--wall:#282A7D;--deep:#1A1934;--pane:#36388F;--lit:174,167,233;--top:#272879} /* 3242 bytes, #1D1E60 to #383EA7 */
+[data-room=breakfast]{--room:url(./rooms/breakfast.webp);--wall:#0D5D6B;--deep:#093135;--pane:#196E7C;--lit:146,233,233;--top:#0B5669} /* 2800 bytes, #094B5B to #147677 */
+[data-room=lunch]{--room:url(./rooms/lunch.webp);--wall:#13568B;--deep:#0C2B3A;--pane:#20669E;--lit:148,202,233;--top:#115392} /* 2722 bytes, #0C4171 to #1D729C */
+[data-room=snack]{--room:url(./rooms/snack.webp);--wall:#79491C;--deep:#382811;--pane:#8B5929;--lit:255,197,140;--top:#73451B} /* 2830 bytes, #603816 to #935F25 */
+[data-room=dinner]{--room:url(./rooms/dinner.webp);--wall:#792746;--deep:#381928;--pane:#8C3555;--lit:255,163,187;--top:#692244} /* 3616 bytes, #5B1E39 to #A83E57 */
+[data-room=food]{--room:url(./rooms/food.webp);--wall:#285F36;--deep:#182F1D;--pane:#356F44;--lit:177,246,175;--top:#245F37} /* 2730 bytes, #1C4A2B to #3B7843 */
+[data-room=train]{--room:url(./rooms/train.webp);--wall:#672746;--deep:#381928;--pane:#793556;--lit:255,163,187;--top:#923B5F} /* 3580 bytes, #451931 to #A74A6E */
+[data-room=gym]{--room:url(./rooms/gym.webp);--wall:#712B4C;--deep:#381928;--pane:#82395C;--lit:255,163,187;--top:#762C4F} /* 3916 bytes, #451B32 to #AC466D */
+[data-room=rest]{--room:url(./rooms/rest.webp);--wall:#14517C;--deep:#0C2B3A;--pane:#21618E;--lit:148,202,233;--top:#0D3F6F} /* 3556 bytes, #0B3259 to #1D7396 */
+[data-room=done]{--room:url(./rooms/done.webp);--wall:#3B3286;--deep:#241F3F;--pane:#4A4199;--lit:185,168,233;--top:#322B7E} /* 3200 bytes, #272367 to #6F5DB3 */
+[data-room=weight]{--room:url(./rooms/weight.webp);--wall:#41378D;--deep:#241F3F;--pane:#5046A0;--lit:185,168,233;--top:#332C80} /* 2908 bytes, #2E2374 to #6D5DB0 */
+[data-room=plate]{--room:url(./rooms/plate.webp);--wall:#0E5F6F;--deep:#093135;--pane:#1B6F80;--lit:146,233,233;--top:#0B556B} /* 3028 bytes, #08495C to #157778 */
+[data-room=strength]{--room:url(./rooms/strength.webp);--wall:#742B4E;--deep:#381928;--pane:#86395E;--lit:255,163,187;--top:#622245} /* 2834 bytes, #561C3B to #AC466B */
+[data-room=scale]{--room:url(./rooms/scale.webp);--wall:#0D5D6D;--deep:#093135;--pane:#196D7F;--lit:146,233,233;--top:#0B586E} /* 3030 bytes, #0A4759 to #17767A */
+[data-room=quiet]{--room:url(./rooms/quiet.webp);--wall:#302F77;--deep:#1A1934;--pane:#3E3D89;--lit:174,167,233;--top:#222268} /* 2716 bytes, #1E1D5B to #5D57A8 */
+[data-room=orange]{--room:url(./rooms/orange.webp);--wall:#B23312;--deep:#4F210C;--pane:#BE3E1C;--lit:255,160,133;--top:#B23213} /* 2648 bytes, #9C2A0F to #BE3E15 */
+[data-room=sex]{--room:url(./rooms/sex.webp);--wall:#722B4D;--deep:#381928;--pane:#84395D;--lit:255,163,187;--top:#5F2143} /* 3776 bytes, #4D1B37 to #AC466B */
+[data-room=age]{--room:url(./rooms/age.webp);--wall:#3D3489;--deep:#241F3F;--pane:#4C439C;--lit:185,168,233;--top:#332C81} /* 2890 bytes, #2E266F to #6D5DB2 */
+[data-room=height]{--room:url(./rooms/height.webp);--wall:#144F7A;--deep:#0C2B3A;--pane:#205F8C;--lit:148,202,233;--top:#0D406F} /* 3696 bytes, #0B3259 to #207399 */
+[data-room=goal]{--room:url(./rooms/goal.webp);--wall:#275D36;--deep:#182F1D;--pane:#356E44;--lit:177,246,175;--top:#255D38} /* 2990 bytes, #1D462B to #3B7843 */
+[data-room=week]{--room:url(./rooms/week.webp);--wall:#5F3B18;--deep:#382811;--pane:#704A25;--lit:255,197,140;--top:#794D1E} /* 3420 bytes, #462A11 to #926126 */
+[data-room=diet]{--room:url(./rooms/diet.webp);--wall:#B33512;--deep:#4F210C;--pane:#BD3F1D;--lit:255,160,133;--top:#AD3213} /* 2584 bytes, #A32D10 to #BE3E15 */
+[data-room=target]{--room:url(./rooms/target.webp);--wall:#DFC9A6;--deep:#BBB3A3;--pane:#EFE4D2;--lit:255,239,212;--top:#E1CDAC} /* 3030 bytes, #B6A488 to #FFE8BC */

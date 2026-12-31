@@ -251,7 +251,16 @@ function place() {
   for (const img of document.querySelectorAll<HTMLImageElement>('img[data-pic]')) {
     const src = small.get(img.dataset.pic!);
     if (src && img.getAttribute('src') !== src) img.src = src;
-    else if (src === '') {
+    else if (src === '' && img.dataset.else != null) {
+      // The same on a tile or on the thali, where the photo is no button.
+      const { else: other } = img.dataset;
+      if (!other) img.remove();
+      else {
+        delete img.dataset.pic;
+        img.classList.remove('own');
+        img.src = other;
+      }
+    } else if (src === '') {
       // Taken on another phone, or gone: the app's picture of such a food takes its place, if there is one.
       const btn = img.closest('.mpic'),
         other = instead.get(img.dataset.pic!);
@@ -272,4 +281,12 @@ export function photoBtn(es: readonly { id?: string; pic?: string }[], name: str
     ask(id);
   }
   return `<button class="mpic" data-act="photo" data-k="${esc(k)}"><img${src ? ` src="${esc(src)}"` : ''} data-pic="${id}" alt="" decoding="async"><span class="sr">Photo of ${esc(name)}</span></button>`;
+}
+/** The small photo by itself, where it opens nothing: on a tile and on the thali. `other`: the address of the app's picture for when it is not on this phone. */
+export function photoImg(es: readonly { pic?: string }[], cls: string, other = ''): string {
+  const id = photoOf(es),
+    src = id && small.get(id);
+  if (!id || src === '') return '';
+  if (!src) ask(id);
+  return `<img class="${cls} own"${src ? ` src="${esc(src)}"` : ''} data-pic="${id}" data-else="${esc(other)}" alt="" decoding="async" draggable="false">`;
 }

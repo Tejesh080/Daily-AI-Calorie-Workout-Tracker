@@ -129,20 +129,20 @@ async function meal(c, key) {
     }), { profile: { sex: 'm', age: 30, heightCm: 178, startKg: 82, goalKg: 75, activity: 1.55, pace: 0.5, diet: 'nonveg' }, targets: { kcal: 2240, protein: 156, carbs: 264, fat: 62, fibre: 30 }, days: {}, prefs: { crash: false, move: 'gym', gymDays: [0, 2, 4] } });
     await p.goto(`${APP}/#today`);
     await p.waitForSelector('#view .hero');
-    await p.click('.diary [data-act=logslot] >> nth=1');
+    await p.click('.tabs .add');
     const file = c.image || c.wiki || c.file ? await photo(c) : null,
       viaButton = c.kind === 'label' && c.button;
     const t0 = Date.now();
     if (file && !viaButton) {
-      await p.click('#fai .qcam');
+      await p.click('#sheet [data-act=logsnap]');
       await p.setInputFiles('#aifpick', file);
       await p.waitForSelector('.aishot.has', { timeout: 20000 });
       if (c.text) await p.fill('#ait', c.text);
+      await p.click('[data-act=aiask]');
     } else {
-      await p.click('#fai .qask');
-      await p.fill('#ait', c.text ?? `1 serving of ${c.name}`);
+      await p.fill('#fq', c.text ?? `1 serving of ${c.name}`);
+      await p.click('[data-act=fask]');
     }
-    await p.click('[data-act=aiask]');
     await p.waitForSelector('#aiadd, .aierr, #sheet .warn', { timeout: 90000 });
     const s1 = (Date.now() - t0) / 1000;
     // The numbers of a product found online come a moment later: a person sees them arrive before they tap.
@@ -161,7 +161,7 @@ async function meal(c, key) {
     }
     let want = null;
     if (c.kind === 'fix') {
-      const kcal = async () => Number((await words('#aiadd')).match(/([\d,]+)\s*kcal/)[1].replace(/,/g, ''));
+      const kcal = async () => Number((await words('#aiadd')).match(/([\d,]+)\s*calorie/)[1].replace(/,/g, ''));
       const parts = extractJson((said.get(key) ?? []).findLast((x) => x.startsWith('AI ')).replace(/^AI \d+ ms: /, '')).items;
       let before = await kcal();
       if (c.chip) {
@@ -172,7 +172,7 @@ async function meal(c, key) {
         const t = Date.now();
         await p.fill('#aifix', c.say);
         await p.click('[data-act=aiagain]');
-        await p.waitForFunction((n) => !document.querySelector('.tpill') && document.querySelector('#aiadd') && !document.querySelector('#aifix')?.value && n, 1, { timeout: 90000 });
+        await p.waitForFunction((n) => !document.querySelector('.aithink') && document.querySelector('#aiadd') && !document.querySelector('#aifix')?.value && n, 1, { timeout: 90000 });
         await p.waitForFunction(() => !/Looking up/.test(document.querySelector('#sheet')?.textContent ?? ''), null, { timeout: 40000 });
         s2 = (Date.now() - t) / 1000;
       }
@@ -201,7 +201,7 @@ function judge(c, r) {
   if (r.told) why.push(r.told);
   const names = r.es.map((e) => e.name).join(', ');
   for (const n of [c.is, ...(c.needs ?? [])].filter(Boolean)) if (!n.test(names)) why.push(`no ${n.source}`);
-  const button = Number(/([\d,]+) ?kcal/.exec(r.shown.add)?.[1].replace(/,/g, ''));
+  const button = Number(/([\d,]+) ?calorie/.exec(r.shown.add)?.[1].replace(/,/g, ''));
   if (Math.abs(button - r.kcal) > 1.5) why.push(`the button said ${button}, the log has ${r.kcal.toFixed(0)}`);
   if (c.kind === 'label') {
     const e = r.es[0];

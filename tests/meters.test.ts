@@ -21,16 +21,17 @@ const at = (h: number) => (vi.setSystemTime(new Date(2026, 11, 27, h, 20)), SLOT
 
 describe('a meal with nothing in it', () => {
   it('says how it stands: over, now or still to come', () => {
-    expect(at(8)).toEqual(['Tap to log your breakfast', 'Still to come', 'Still to come', 'Still to come']);
-    expect(at(13)).toEqual(['Not logged yet', 'Tap to log your lunch', 'Still to come', 'Still to come']);
-    expect(at(16)).toEqual(['Not logged yet', 'Not logged yet', 'Tap to log a snack', 'Still to come']);
-    expect(at(20)).toEqual(['Not logged yet', 'Not logged yet', 'Not logged yet', 'Tap to log your dinner']);
+    // Short enough for four beside each other (31 December 2026); the + on the plate says the rest.
+    expect(at(8)).toEqual(['Tap to log', 'Later', 'Later', 'Later']);
+    expect(at(13)).toEqual(['Not logged', 'Tap to log', 'Later', 'Later']);
+    expect(at(16)).toEqual(['Not logged', 'Not logged', 'Tap to log', 'Later']);
+    expect(at(20)).toEqual(['Not logged', 'Not logged', 'Not logged', 'Tap to log']);
   });
   it('does not miss a breakfast at one in the morning', () => {
-    expect(at(1)).toEqual(['Still to come', 'Still to come', 'Tap to log a snack', 'Still to come']);
+    expect(at(1)).toEqual(['Later', 'Later', 'Tap to log', 'Later']);
   });
   it('asks for nothing on a day that is over', () => {
-    expect(SLOTS.map((s) => today.emptyWords(addDays(T, -1), s))).toEqual(Array(4).fill('Nothing logged'));
+    expect(SLOTS.map((s) => today.emptyWords(addDays(T, -1), s))).toEqual(Array(4).fill('Not logged'));
   });
   it('has a picture of its own, small enough to be there at once', () => {
     const pics = SLOTS.map((s) => mealMark(s).match(/src="([^"]+)"/)![1]);
@@ -52,7 +53,7 @@ describe('a round meter', () => {
   });
   it('is made of the same dark channel everywhere, ring and bar', () => {
     expect(css).toMatch(/\n\.well\{stroke:var\(--well\)/);
-    for (const c of ['track', 'prog']) expect(css).toMatch(new RegExp(`\\n\\.${c}\\{[^}]*var\\(--well\\)`));
+    for (const c of ['prog']) expect(css).toMatch(new RegExp(`\\n\\.${c}\\{[^}]*var\\(--well\\)`));
     expect(css).not.toContain('repeating-linear-gradient(135deg');
   });
 });
@@ -65,10 +66,14 @@ describe('an opened dish', () => {
     openDish(menu().find((d) => d.title === 'Moong dal chilla')!.name);
     const h = page.html(),
       at = (s: string) => (expect(h, s).toContain(s), h.indexOf(s));
-    const order = ['class="dpic pcover"', 'id="sheet-t"', 'class="dkc"', 'class="dial"', 'id="dg"', 'data-act="dslot"', 'data-act="dlog"', 'What goes in', 'Micronutrients'].map(at);
+    const order = ['class="dpic pcover"', 'id="sheet-t"', 'class="hnum num"', 'class="akmacl num"', 'class="tube', 'id="dg"', 'data-act="dslot"', 'What goes in', 'Micronutrients'].map(at);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(h).not.toContain('class="card hero');
-    // The target of each dial is there for who cannot see how full it is.
-    expect(h.match(/<span class="sr">of \d+&nbsp;g<\/span>/g)).toHaveLength(3);
+    // Its three round meters are gone (owner, 31 December 2026, on the look with it: "Yes this looks good"): the three are words in one line, and the tube of
+    // the day says in words what is left. The button stands in the sheet's foot.
+    expect(h).not.toContain('class="dial"');
+    expect(h.split('class="akmacl num">')[1].split('</p>')[0].replace(/&nbsp;/g, ' ')).toMatch(/protein.*carbs.*fat/i);
+    expect(h).toMatch(/Leaves [\d,]+ calories for today/);
+    expect(h).toMatch(/<div class="fput"><button class="btn wide" data-act="dlog">Add to lunch</);
   });
 });

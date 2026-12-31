@@ -124,7 +124,7 @@ describe('the numbers of Train', () => {
         const g = workouts(mons[7], t),
           left = 7 - ((new Date(`${t}T12:00`).getDay() + 6) % 7);
         expect(card, here).toContain(
-          ['This week', walker ? `${g} ${g === 1 ? 'workout' : 'workouts'}` : g <= 4 ? `${g} of 4 workouts` : `${g} workouts, 4 planned`, kg[7] ? `${comma(kg[7])} kg lifted in all` : '', walker || g >= 4 ? '' : `${left} ${left === 1 ? 'day' : 'days'} left`, meter('Sets', sets), meter('Workouts', took, ' min'), meter('Walk or sport', mins, ' min')].filter(Boolean).join(' '),
+          ['This week', walker ? `${g} ${g === 1 ? 'workout' : 'workouts'}` : g <= 4 ? `${g} of 4 workouts` : `${g} workouts, 4 planned`, walker ? '' : g >= 4 ? 'done' : `${left} ${left === 1 ? 'day' : 'days'} left`, kg[7] ? `${comma(kg[7])} kg lifted in all` : '', meter('Sets', sets), meter('Workouts', took, ' min'), meter('Walk or sport', mins, ' min')].filter(Boolean).join(' '),
         );
         if (sets.slice(0, 7).some(Boolean)) expect(card, here).toContain(`Sets in each of the last 8 weeks: ${sets.map(comma).join(', ')}.`);
         else expect(card, here).not.toContain('Sets a week');

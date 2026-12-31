@@ -31,6 +31,7 @@ vi.stubGlobal('removeEventListener', () => {});
 const app = await import('../src/app');
 const { defaultState, kvClear } = await import('../src/state');
 const settings = await import('../src/views/settings');
+const welcome = await import('../src/views/welcome');
 const { seeDiary, vToday } = await import('../src/views/today');
 const { setSync } = await import('../src/sync/hook');
 const profile = { sex: 'f' as const, age: 34, heightCm: 160, startKg: 72, goalKg: 62, activity: 1.375, pace: 0.5, diet: 'veg' as const };
@@ -98,13 +99,13 @@ describe('back from Google', () => {
     expect(app.tab).toBe('today');
     expect(said()).toBe('Everything in your account is now on this phone');
   });
-  it('on a new phone opens the meal eaten last, not every meal that came down', async () => {
+  it('on a new phone opens no meal for the food that came down: nothing was logged just now (31 December 2026)', async () => {
     web.session = priya;
     const d = new Date().toLocaleDateString('en-CA'),
       food = (id: string, slot: string, t: number, rev: number) => ({ kind: 'entry', id, rev, deleted: false, data: { id, slot, name: `Food ${id}`, fid: null, g: 100, v: [100], t, day: d } });
     web.rows = [{ kind: 'profile', id: 'profile', rev: 1, deleted: false, data: { value: profile } }, food('a', 'b', Date.now() - 2000, 2), food('b', 'l', Date.now() - 1000, 3)];
     await back('?code=once', false);
-    expect(vToday().match(/data-act="mealopen"[^>]*aria-expanded="\w+"/g)!.map((x) => /expanded="true"/.test(x))).toEqual([false, true]);
+    expect(vToday().match(/data-act="mealopen"[^>]*aria-expanded="\w+"/g)!.map((x) => /expanded="true"/.test(x))).toEqual([false, false]);
   });
   it('closes a sheet when everything was deleted on the other phone, and shows the welcome', async () => {
     web.session = priya;
@@ -170,20 +171,20 @@ describe('the welcome', () => {
     web.session = null;
     app.setState(defaultState());
     await back('?error=access_denied', true);
-    const out = settings.vWelcome();
+    const out = welcome.vWelcome();
     expect(out).toContain('<p class="warn" role="alert">Google closed without signing you in. Try again, or choose another Google account.</p>');
     expect(out).toContain('Continue with Google');
   });
   it('offers Google and nothing else, and says who is signed in once someone is', async () => {
     vi.stubGlobal('location', { hash: '', search: '', pathname: '/', origin: 'https://calsandreps.vercel.app', hostname: 'calsandreps.vercel.app' });
     app.setState(defaultState());
-    const out = settings.vWelcome();
+    const out = welcome.vWelcome();
     expect(out).toMatch(/data-act="signin"><svg class="glogo"[\s\S]*?<\/svg>Continue with Google<\/button>/);
     expect(out).not.toMatch(/without an account|unless you sign in|data-act="wstep" data-k="0"/);
     // A backup from before waits behind the sign-in, on the first of the questions.
     expect(out.indexOf('Restore a backup')).toBeGreaterThan(out.indexOf('data-act="psex"'));
     setSync({ changed: () => {}, now: async () => {} }, 'priya@example.com');
-    const inn = settings.vWelcome();
+    const inn = welcome.vWelcome();
     expect(inn).toMatch(/<span>Signed in as <b>priya@<wbr>example\.<wbr>com<\/b><\/span><span id="syncst">Starting<\/span><button type="button" class="link" data-act="wzout">Sign out<\/button>/);
     expect(inn).not.toContain('data-act="signin"');
   });

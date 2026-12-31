@@ -61,7 +61,10 @@ export function initKeyboard(): void {
     const r = el.getBoundingClientRect();
     const rest = document.querySelector<HTMLElement>('.rest');
     const reserved = rest ? Math.max(0, vv.offsetTop + vv.height - rest.getBoundingClientRect().top) : 0;
-    const d = scrollNeeded(r, { top: vv.offsetTop, bottom: vv.offsetTop + vv.height }, reserved);
+    // The button that logs a set is stuck above the keyboard: a box that stands before it in the page is kept clear of it.
+    const go = document.querySelector<HTMLElement>('.sgo');
+    const stuck = go && el.compareDocumentPosition(go) & Node.DOCUMENT_POSITION_FOLLOWING && getComputedStyle(go).position === 'sticky' ? go.offsetHeight + MARGIN : 0;
+    const d = scrollNeeded(r, { top: vv.offsetTop, bottom: vv.offsetTop + vv.height }, Math.max(reserved, stuck));
     if (!d) return;
     const sc = scroller(el);
     const before = sc ? sc.scrollTop : 0;

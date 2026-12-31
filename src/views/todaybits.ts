@@ -1,11 +1,11 @@
 import { S } from '../app';
 import { mealName } from '../dish';
 import { entryName } from '../foods';
-import { dayTotals, firstDay, peekDay, planDayFor } from '../logic';
+import { dayKcal, dayTotals, firstDay, peekDay, planDayFor } from '../logic';
 import { val, type NKey } from '../nutrients';
 import { SLOTS, type Entry, type Slot } from '../state';
-import { DAYN, DAYS, MON, addDays, clamp, dowOf, fmt, grams, nice, parseDate } from '../util';
-import { dial } from './things';
+import { DAYN, DAYS, MON, addDays, clamp, dowOf, fmt, grams, nice, parseDate, today } from '../util';
+import { dial, tube } from './things';
 
 // Today's building blocks that need no page, kept apart from the view so tests can run them.
 
@@ -29,40 +29,39 @@ export function headDate(d: string, width: number): string {
   return `${(width > NARROW ? DAYN : DAYS)[dowOf(d)]}, ${dt.getDate()}\u00a0${(width > NARROWEST ? MON_LONG : MON)[dt.getMonth()]}`;
 }
 
+/**
+ * A day once something of `kcal` calories is in it: how full its tube is then, how much of that was eaten before, and what that leaves. Over the target the
+ * tube is full and `mark` is the part of it where the target was.
+ */
+export function dayAfter(kcal: number, d: string) {
+  const when = d === today() ? 'today' : 'that day',
+    T = S.targets.kcal || 1,
+    before = val(dayTotals(d), 'kcal'),
+    left = T - dayKcal(d, kcal),
+    over = left < 0,
+    all = before + kcal,
+    whole = over ? all : T;
+  return { over, part: over ? 1 : all / T, was: before / whole, mark: over ? T / all : 0, text: over ? `Puts ${when} ${fmt(-left)} calories over target` : `Leaves ${fmt(left)} calories for ${when}` };
+}
+
 /** "Good morning" before noon, "Good afternoon" until 5 pm, then "Good evening". */
 export const greeting = (h = new Date().getHours()) => (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening');
 
 /** Ring offset for a circle of circumference `c` filled to `x / of`, clamped to empty and full. */
 export const ringOff = (c: number, x: number, of: number) => (c * (1 - clamp(of > 0 ? x / of : 0, 0, 1))).toFixed(2);
 
+/** How wide each sign of a number is in the typeface of the big figures (src/fonts/text.woff2 at width 112), in ems. */
+const WIDE: Record<string, number> = { '0': 0.693, '1': 0.415, '2': 0.603, '3': 0.633, '4': 0.678, '5': 0.642, '6': 0.667, '7': 0.599, '8': 0.644, '9': 0.667, ',': 0.225, '.': 0.218 };
+/** How much closer than drawn the signs of a big number stand, in ems (letter-spacing). */
+export const TIGHT = 0.04;
 /**
- * How wide a number is in the big figures of the app, in ems, letter-spacing included: a digit is at most .63 wide, a comma or
- * a point .22. The calorie card and the welcome make their number as large as this lets it be beside the ring.
+ * How wide a number is in the big figures of the app, in ems, letter-spacing included. The calorie card and the welcome make
+ * their number as large as this lets it be beside what stands next to it.
  */
-export const numEms = (n: string) => +[...n].reduce((w, c) => w + (c === ',' || c === '.' ? 0.22 : 0.63), 0).toFixed(2);
+export const numEms = (n: string) => +([...n].reduce((w, c) => w + (WIDE[c] ?? 0.7) - TIGHT, 0) + 0.04).toFixed(2);
 
-/** Circumference of the calorie card's ring (radius 46). */
+/** Circumference of the ring of the daily targets (radius 46). */
 export const CAL_C = +(2 * Math.PI * 46).toFixed(2);
-/**
- * The calorie card's ring: an eaten arc from the top, and the rest of the circle as what is left, stopping a
- * little short so the two read as separate pieces. Over the target, the eaten arc closes the circle, and `more` is a
- * second lap for what is over it: one tick of the 48 at least. `light` is how strongly the card glows red: half at
- * first, in full from a fifth over the target.
- */
-export function calArcs(eaten: number, target: number) {
-  const r = target > 0 ? clamp(eaten / target, 0, 1) : 0,
-    e = r * CAL_C,
-    l = Math.max(0, (1 - r) * CAL_C - 8),
-    over = target > 0 && eaten > target,
-    past = over ? eaten / target - 1 : 0;
-  return {
-    eaten: (CAL_C - e).toFixed(2),
-    left: (l > 0 ? CAL_C - e - l : CAL_C).toFixed(2),
-    over,
-    more: (CAL_C * (1 - (over ? clamp(past, 1 / 48, 1) : 0))).toFixed(2),
-    light: over ? String(+(0.5 + 0.5 * Math.min(1, past / 0.2)).toFixed(2)) : '0',
-  };
-}
 
 export interface WeekDay {
   date: string;
@@ -122,6 +121,15 @@ export function macroCol(label: string, key: NKey, x: number, max: number, c: st
     hit = key === 'protein' && max > 0 && Math.round(x) >= max,
     col = ov ? 'var(--over)' : c;
   return `<span class="mc"><em>${label}${hit ? '<svg class="ptick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="sr"> target reached</span>' : ''}</em> ${dial(id, (x || 0) / (max || 1), col, `<b class="num${ov ? ' ov' : ''}">${Number.isNaN(x) ? '–' : `${Math.round(x)}${brief ? '<small>g</small>' : ''}`}</b>`)} <span class="${brief ? 'sr' : 'of num'}">of ${max}&nbsp;g</span></span>`;
+}
+
+/** The liquid of each of the three. */
+const LIQUID: Partial<Record<NKey, string>> = { protein: 'pro', carbs: 'carb', fat: 'fat' };
+/** One of the three under the calories on Today: its tube, its name, and the grams of the day's target. `id`: it fills from where it was. */
+export function macroTube(label: string, key: NKey, x: number, max: number, id: string): string {
+  const over = macroOver(key, x, max),
+    hit = key === 'protein' && max > 0 && Math.round(x) >= max;
+  return `<span class="mtr">${tube(id, x / (max || 1), LIQUID[key]!, { over, mark: over ? max / x : 0 })}<span class="mtrn">${label}${hit ? '<svg class="ptick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="sr"> target reached</span>' : ''}</span> <span class="mtra num"><b>${Math.round(x)}</b> <span>of ${fmt(max)}&nbsp;g</span></span></span> `;
 }
 
 /** The most recent weigh-in on or before a day. */

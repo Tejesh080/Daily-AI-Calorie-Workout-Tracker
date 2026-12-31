@@ -4,8 +4,8 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { setDB } from '../src/foods';
-import { val } from '../src/nutrients';
 import { defaultState } from '../src/state';
+import { letters, pills } from '../src/views/pills';
 import { standIn } from './page';
 
 const css = readFileSync('src/styles.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -23,28 +23,14 @@ beforeAll(async () => {
   for (const f of ['today', 'train', 'progress', 'water', 'steps', 'settings']) await import(`../src/views/${f}.ts`);
 });
 
-const parts = (svg: string) => [...svg.matchAll(/stroke="var\(--(\w+)\)"[^>]*stroke-dasharray="([\d.]+) ([\d.]+)"/g)].map((m) => ({ c: m[1], on: +m[2], off: +m[3] }));
-
-describe('the ring of a dish', () => {
-  it('shows protein, carbs and fat by the calories they give, once round and never over', () => {
-    const all = 2 * Math.PI * 17.5;
-    for (const d of menu.menu().slice(0, 60)) {
-      const p = parts(em.dishRing(d));
-      expect(p.length, d.title).toBeGreaterThan(0);
-      for (const x of p) expect(x.on + x.off, d.title).toBeCloseTo(all, 1);
-      expect(p.reduce((a, x) => a + x.on, 0), d.title).toBeLessThanOrEqual(all);
-    }
-  });
-  it('gives the most of the ring to what gives the most calories', () => {
-    const [d] = menu.menu();
-    const v = d.meal.v,
-      top = ([['pro', val(v, 'protein') * 4], ['carb', val(v, 'carbs') * 4], ['fat', val(v, 'fat') * 9]] as const).slice().sort((a, b) => b[1] - a[1])[0][0];
-    expect(parts(em.dishRing(d)).sort((a, b) => b.on - a.on)[0].c).toBe(top);
-  });
-  it('is a drawing, not food, is silent, and steps aside for the picture of the dish', () => {
-    expect(em.dishRing(menu.menu()[0])).toContain('aria-hidden="true"');
-    expect(readFileSync('src/views/dishpic.ts', 'utf8')).toContain('picOf(d, cls) || dishRing(d)');
-    expect(em.ringKey()).toMatch(/Protein.*Carbs.*Fat/s);
+// The ring of what a dish is made of went with the new look of Meals (owner, 31 December 2026, on the look with it: "Yes this looks good").
+describe('a dish without a picture', () => {
+  it('shows the covered bowl in its place, which is silent', async () => {
+    const { BOWL, faceOf } = await import('../src/views/dishpic');
+    const face = faceOf({ title: 'Something nobody drew' }, 'psm');
+    expect(BOWL).toContain('katori');
+    expect(face).toContain(`src="${BOWL}" alt=""`);
+    for (const d of menu.menu()) expect(faceOf(d, 'psm'), d.title).toContain('<img class="dpic psm"');
   });
 });
 
@@ -67,20 +53,18 @@ describe('the sets of a workout', () => {
 
 describe('the seven days of Your week', () => {
   it('stand against the target, a day without food as a stub and never as zero', () => {
-    const days = [2000, null, 2400, 1000, 2000, 2000, 2000].map((kcal, i) => ({ letter: 'MTWTFSS'[i], kcal, pro: i === 0 }));
-    const h = em.weekBars(days, 2000);
+    const h = pills([2000, null, 2400, 1000, 2000, 2000, 2000], { kind: 'eat', target: 2000, over: 1.05 });
     expect(h.match(/class="none"/g)).toHaveLength(1);
     expect(h.match(/class="over"/g)).toHaveLength(1);
-    expect(h.match(/<em class="on"/g)).toHaveLength(1);
     const heights = [...h.matchAll(/height:([\d.]+)%/g)].map((m) => +m[1]),
       line = +h.match(/--t:([\d.]+)%/)![1];
     expect(Math.max(...heights)).toBeLessThanOrEqual(100);
     expect(heights[0]).toBeCloseTo(line, 1);
+    expect(letters(['M', 'T'], [true, false]).match(/<em class="on"/g)).toHaveLength(1);
   });
   it('show steps without dots, and never as too many', () => {
-    const h = em.weekBars([{ letter: 'M', kcal: 20000, pro: false }, { letter: 'T', kcal: null, pro: false }], 8000, true);
-    expect(h).not.toMatch(/over|<em/);
-    expect(h).toContain('class="wkbars st"');
+    expect(pills([20000, null], { kind: 'pro', target: 8000 })).not.toMatch(/over/);
+    expect(letters(['M', 'T'])).not.toContain('<em');
   });
 });
 
@@ -88,9 +72,9 @@ describe('one slab for each part', () => {
   it('holds what the part is about: the open workout, the set count, the week, each chart, water, steps, the targets', () => {
     const src = (f: string) => readFileSync(`src/views/${f}.ts`, 'utf8');
     expect(src('train').match(/class="card hero (?:nextup|sprog|fslab|walkc)"/g)).toHaveLength(4); // someone who walks has the days walked, and an open workout that was put aside its way back
-    expect(src('checkin')).toContain('class="card hero ckin"');
-    expect(src('progress')).toContain('class="card hero trend"');
-    for (const f of ['water', 'steps']) expect(src(f)).toMatch(/class="card hero stsum(?: wsum)?"/);
+    // The week and the charts stand on the wall itself (Molten Sun, 31 December 2026).
+    for (const f of ['checkin', 'progress']) expect(src(f)).toContain('<section class="pgs');
+    for (const f of ['water', 'steps']) expect(src(f)).toMatch(/class="card hero stsum(?: wsum)?(?: stnow)?"/);
     expect(src('settings')).toContain('class="hero tslab"');
   });
   it('holds the water in a glass, full at the goal, in place of a tint behind the words (27 December 2026)', async () => {
@@ -107,28 +91,16 @@ describe('one slab for each part', () => {
     expect(css).not.toContain('.wlevel');
   });
 
-  it('turns the colours of what stands on it with it, or a switch and a tick would be lost on cream', () => {
-    const hero = css.match(/\n\.hero\{(--card[^}]*)\}/)![1];
-    for (const t of ['--water', '--line', '--pro', '--eaten', '--over']) expect(hero, t).toMatch(new RegExp(`${t}:light-dark\\(`));
-    expect(css).toMatch(/\.hero \.nw svg\{stroke:var\(--pro\)\}/);
-    expect(css).toMatch(/\.hero \.seg\{background:light-dark\(/);
-  });
 });
 
 // 27 December 2026: coloured lights behind the page were tried ("The green shade and red shade looks like shit"), then a block of mango over the top
 // of every tab with a barbell in 3D ("why are the colors so deep", "It's just staying there with no use"). Neither is wanted.
 describe('the page behind the cards', () => {
-  it('is the page’s own colour, a little lighter at the top, with no hue, light or grain of its own', () => {
-    const before = css.match(/\nbody::before\{([^}]*)\}/)![1];
-    expect(before).toContain('background:var(--dawn)');
-    // one colour behind a mask: iOS 17 keeps the first colours of a gradient when the phone turns dark
-    expect(before).toMatch(/mask:linear-gradient\(rgba\(0,0,0,0\),#000 var\(--fade\),rgba\(0,0,0,0\) 62%\)/);
-    const [light, dark] = css.match(/--dawn:light-dark\((#[0-9A-F]{6}),(#[0-9A-F]{6})\)/)!.slice(1);
-    for (const c of [light, dark]) {
-      const v = [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16));
-      expect(Math.max(...v) - Math.min(...v), c).toBeLessThan(12);
-    }
-    expect(readFileSync('index.html', 'utf8')).not.toMatch(/class="(?:sky|band)"/);
+  it('is one room that keeps still (tests/rooms.test.ts), with no lights, blocks or grain laid over it', () => {
+    const html = readFileSync('index.html', 'utf8');
+    expect(html.match(/<div class="room"/g)).toHaveLength(2); // behind the page, and the piece of it under the title
+    expect(html).not.toMatch(/class="(?:sky|band)"/);
+    expect(css).not.toMatch(/\nbody::(?:before|after)\{|--dawn|feTurbulence/);
   });
 });
 

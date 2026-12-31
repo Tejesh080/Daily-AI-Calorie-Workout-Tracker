@@ -39,14 +39,14 @@ describe('eaten and left', () => {
     app.S.days[T] = { e: [entry('b', { kcal: 97.5 })] };
     const h = read(today.heroHtml(T, true));
     expect(h).toContain('98 eaten');
-    expect(h).toContain('1,902 kcal left');
+    expect(h).toContain('1,902 calories left');
     expect(widgetData(app.S, T).kcal).toBe('1,902 kcal left');
-    expect(read(today.heroHtml(T, false))).toContain('98 kcal eaten 1,902 under your 2,000 kcal target');
+    expect(read(today.heroHtml(T, false))).toContain('98 calories eaten 1,902 under of 2,000');
   });
   it('is not over by nothing', () => {
     app.S.days[T] = { e: [entry('b', { kcal: 2000.3 })] };
-    expect(read(today.heroHtml(T, true))).toContain('0 kcal left');
-    expect(today.heroHtml(T, true)).not.toContain('class="e over"');
+    expect(read(today.heroHtml(T, true))).toContain('0 calories left');
+    expect(today.heroHtml(T, true)).not.toContain('class="over"');
   });
   it('is the same on the check screen of an AI meal', () => {
     app.S.days[T] = { e: [entry('b', { kcal: 97.3 })] };
@@ -72,8 +72,8 @@ describe('ticks go by the number on the screen', () => {
   it('for protein and water', () => {
     app.S.days[T] = { e: [entry('b', { kcal: 900, protein: 149.6 })], w: 1998 };
     const hero = today.heroHtml(T, true),
-      water = today.habits(T).split('<div class="hab">')[0];
-    expect(hero).toMatch(/<b class="num">150<\/b><\/span> <span class="of num">of 150&nbsp;g/);
+      water = today.habits(T).split('data-act="stopen"')[0];
+    expect(hero).toContain('<b>150</b> <span>of 150&nbsp;g</span>');
     expect(hero).toContain('ptick');
     expect(read(water)).toContain('2 L of 2 L');
     expect(water).toContain('stdone');
@@ -84,7 +84,7 @@ describe('ticks go by the number on the screen', () => {
   });
   it('drawn at the size of the words, not as a black wedge', () => {
     const css = readFileSync('src/styles.css', 'utf8');
-    const rule = css.match(/\.habv>small svg\{([^}]*)\}/)?.[1] ?? '';
+    const rule = css.match(/\.habv small svg\{([^}]*)\}/)?.[1] ?? '';
     expect(rule).toContain('fill:none');
     expect(rule).toContain('stroke:currentColor');
     expect(rule).toMatch(/width:[\d.]+(em|px)/);
@@ -118,11 +118,11 @@ describe('weight, steps and water', () => {
   // Found on 22 December 2026: the weight opened only from its small +, the other two also from their number.
   it('each open from their number too, which says so to a screen reader', () => {
     app.S.weights[T] = 80.4;
-    const cells = [...today.habits(T).matchAll(/<button class="habv" data-act="(\w+)">([\s\S]*?)<\/button>/g)];
-    expect(cells.map((c) => c[1])).toEqual(['h2oopen', 'stopen', 'wopen']);
-    expect(read(cells[0][2])).toContain('Open for another amount, the week and your goal');
-    expect(read(cells[1][2])).toContain('Log or change steps');
-    expect(read(cells[2][2])).toBe('Weight 80.4 kg 5.4 kg to goal . Log or change weight');
+    const h = today.habits(T);
+    const cells = ['h2oopen', 'stopen', 'wopen'].map((a) => read(h.match(new RegExp(`<button class="(?:habv|thing)" data-act="${a}">([\\s\\S]*?)</button>`))![1]));
+    expect(cells[0]).toContain('Open for another amount, the week and your goal');
+    expect(cells[1]).toContain('Log or change steps');
+    expect(cells[2]).toBe('Weight: 80.4 kg 5.4 kg to go . Log or change weight');
   });
 });
 
@@ -133,7 +133,7 @@ describe('what is not known is not said', () => {
     expect(card).toContain('Micronutrients . Not known for what you logged');
     expect(card).not.toMatch(/too high/i);
     logFood(T, 'b', search('Banana, raw', [], [], 5)[0], 120);
-    expect(read(today.heroHtml(T, true))).toMatch(/Micronutrients \. \d+ of 20 reached, nothing too high as far as known/);
+    expect(read(today.heroHtml(T, true))).toMatch(/Micronutrients \. \d+ of 20 reached , nothing too high as far as known/);
   });
   it('still says when a limit is passed', () => {
     logQuick(T, 'l', '', 900, 25, 120, 30);
@@ -160,7 +160,7 @@ describe('what is not known is not said', () => {
   it('knows a zero-calorie drink was logged', () => {
     const y = addDays(T, -1);
     app.S.days[y] = { e: [entry('b', { kcal: 0 }, 'Tea, hot, hibiscus')] };
-    expect(read(today.heroHtml(y, false))).toContain('0 kcal eaten 2,000 under your 2,000 kcal target');
+    expect(read(today.heroHtml(y, false))).toContain('0 calories eaten 2,000 under of 2,000');
     const week = today.weekHtml(T);
     expect(week).toContain('aria-label="20\u00a0Dec, 0 calories"');
     expect(week).toContain('aria-label="19\u00a0Dec, before you started"');
@@ -168,9 +168,9 @@ describe('what is not known is not said', () => {
 });
 
 describe('large text', () => {
-  it('puts a meal\'s calories under its name instead of over it', () => {
+  it("puts a meal's calories under its name instead of over it", () => {
     const css = readFileSync('src/styles.css', 'utf8');
-    expect(css).toMatch(/\n\.dmt\{[^}]*flex-wrap:wrap/);
-    expect(css).toContain('.dmn{overflow-wrap:normal}');
+    expect(css).toMatch(/\n\.mealp button\{display:flex;flex-direction:column/);
+    expect(css).toMatch(/\n\.bigtext \.mealp\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   });
 });

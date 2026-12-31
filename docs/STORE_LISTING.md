@@ -35,14 +35,14 @@ Cals and Reps gives general fitness information, not medical advice. If you are 
 - Tags: calorie counter, diet plan, weight loss, workout tracker, nutrition
 
 ## Screenshots (phone, 9:16, at least 1080 px wide)
-Ready to upload in `docs/store/`: the feature graphic (`feature-graphic.jpg`, 1024 x 500) and seven pictures with a caption (1080 x 1920). `scripts/screenshots.mjs --india` takes the screens with a sample veg account on Indian food, `scripts/store-art.mjs` frames them. Both were run on 27 December 2026; run them again after any visible design change. In order:
+Ready to upload in `docs/store/`: the feature graphic (`feature-graphic.jpg`, 1024 x 500) and seven pictures with a caption (1080 x 1920). `scripts/screenshots.mjs --india` takes the screens with a sample veg account on Indian food, `scripts/store-art.mjs` frames them. Both were run on 31 December 2026, for the Molten Sun look; run them again after any visible design change. In order:
 1. “What you’ve eaten, and what’s left” (`1-today`)
-2. “13,000 foods, dal and dosa included” (`2-search`)
-3. “Dishes that fit the rest of your day” (`3-dishes`)
-4. “Your week, and what to change” (`4-week`)
-5. “Workout plans for the gym or home” (`5-train`)
-6. “Your weight as a calm line” (`6-weight`)
-7. “Dark when your phone is dark” (`7-dark`)
+2. “Your dinner on the thali, logged in one go” (`2-plate`)
+3. “13,000 foods, dal and dosa included” (`3-search`)
+4. “Dishes that fit the rest of your day” (`4-dishes`)
+5. “Gym or home, one set at a time” (`5-workout`)
+6. “Your week, and what to change” (`6-week`)
+7. “Your weight as a calm line” (`7-weight`)
 
 A picture of AI logging (the check screen) can go second. The set in `docs/screenshots/` uses everyday foods known everywhere and is for the README.
 

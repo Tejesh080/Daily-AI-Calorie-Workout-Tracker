@@ -142,30 +142,40 @@ describe('the − of an amount', () => {
 });
 
 describe('the + of a search', () => {
-  it('keeps the search and the place, so a second tap is a second helping', () => {
-    food.searchFoods('idli', 'b', T);
-    page.doc.querySelector('.sheet-b')!.scrollTop = 80;
-    act('fquick', '0');
-    expect(page.html()).toContain('value="idli"');
-    expect(page.doc.querySelector('.sheet-b')!.scrollTop).toBe(80);
-    act('fquick', '0');
-    expect(app.S.days[T].e).toHaveLength(2);
-    expect(new Set(app.S.days[T].e.map((e) => e.name)).size).toBe(1);
-  });
-  it('marks its words once the box is tapped, so the next search takes their place', async () => {
-    food.searchFoods('idli', 'b', T);
-    let marked = 0;
-    const box = () => Object.assign(page.byId('fq')!, { select: () => marked++ });
-    page.fire('click', { target: box() });
-    await soon();
-    expect(marked).toBe(0);
-    act('fquick', '0');
-    page.fire('click', { target: box() });
-    await soon();
-    page.fire('click', { target: box() });
-    await soon();
-    expect(marked).toBe(1);
-  });
+  it('keeps the search and the place, so a second tap is one more piece of the same food', () => {
+      food.searchFoods('idli', 'b', T);
+      const k = `f:${findFoods('idli')[0].id}`;
+      page.doc.querySelector('.sheet-b')!.scrollTop = 80;
+      act('ftake', k);
+      expect(page.html()).toContain('value="idli"');
+      expect(page.doc.querySelector('.sheet-b')!.scrollTop).toBe(80);
+      act('ftake', k);
+      expect(app.S.days[T]).toBeUndefined(); // nothing is in the log before the button says so
+      const before = defaultGrams(findFoods('idli')[0]);
+      act('fput');
+      expect(app.S.days[T].e).toHaveLength(1);
+      expect(app.S.days[T].e[0].g).toBe(stepAmount(findFoods('idli')[0], before, 1));
+    })
+  it('marks its words once a food was taken and the box is tapped, so the next search takes their place', async () => {
+      food.searchFoods('idli', 'b', T);
+      const k = `f:${findFoods('idli')[0].id}`;
+      let marked = 0;
+      const box = () => (page.doc.activeElement = Object.assign(page.byId('fq')!, { select: () => marked++ }));
+      page.fire('click', { target: box() });
+      await soon();
+      expect(marked).toBe(0);
+      page.doc.activeElement = null;
+      act('ftake', k);
+      page.fire('click', { target: box() });
+      await soon();
+      page.fire('click', { target: box() });
+      await soon();
+      expect(marked).toBe(1);
+      // With the cursor still in the box they are marked as soon as the food is taken.
+      act('ftake', k);
+      expect(marked).toBe(2);
+      page.doc.activeElement = null;
+    })
 });
 
 describe('the check screen of an AI meal', () => {
@@ -178,12 +188,12 @@ describe('the check screen of an AI meal', () => {
     const add = page.byId('aiadd')!;
     let drawn = 0,
       now = add.innerHTML;
-    expect(now).toContain('120&nbsp;kcal');
+    expect(now).toContain('Add <span class="num">120</span> calories');
     Object.defineProperty(add, 'innerHTML', { get: () => now, set: (v: string) => ((now = v), drawn++) });
     page.fire('focusout', { target: { dataset: box.data, value: '200' } });
     expect(drawn).toBe(0);
     page.type(box, '300');
-    expect([drawn, now.includes('180&nbsp;kcal')]).toEqual([1, true]);
+    expect([drawn, now.includes('>180</span> calories')]).toEqual([1, true]);
   });
 });
 
@@ -191,7 +201,7 @@ describe('a meal and its lines', () => {
   it('add up, and the meals to the day', () => {
     const e = (id: string, slot: Entry['slot'], kcal: number): Entry => ({ id, fid: 1, t: +new Date(2026, 11, 21, 9), slot, name: id, g: 100, v: at({ kcal, protein: 1 }) });
     app.S.days[T] = { e: [e('a', 'l', 268.5), e('b', 'l', 269.5), e('c', 's', 166.4), e('d', 's', 167.4)] };
-    const total = (slot: Entry['slot']) => Number(today.mealRow(T, slot).match(/dmk num">([\d,]+)/)![1].replace(',', ''));
+    const total = (slot: Entry['slot']) => Number(today.mealPlate(T, slot).match(/<b class="num">([\d,]+)/)![1].replace(',', ''));
     expect([total('l'), total('s'), dayKcal(T)]).toEqual([539, 333, 872]);
   });
 });

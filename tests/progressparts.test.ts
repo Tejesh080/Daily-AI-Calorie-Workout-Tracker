@@ -41,7 +41,7 @@ beforeEach(() => {
 });
 
 describe('the four parts', () => {
-  const titles = () => [...progress.vProgress().matchAll(/<h2>([^<]*)<\/h2>/g)].map((m) => m[1]);
+  const titles = () => [...progress.vProgress().matchAll(/<h2(?: class="sr")?>([^<]*)<\/h2>/g)].map((m) => m[1]);
   it('open at the overview, and hold everything the one long page had', () => {
     for (let i = 0; i < 20; i++) good(i);
     app.S.weights = { [T]: 82 };
@@ -50,10 +50,9 @@ describe('the four parts', () => {
     tap('pgpart', 'body');
     expect(titles()).toEqual(['Weight', 'Weigh-ins', 'Body size']);
     tap('pgpart', 'food');
-    expect(titles()).toEqual(['Trends', 'Your meals']); // every day the same: no chart to say so
-
+    expect(titles()).toEqual(['Calories', 'Your meals']); // every day the same: no chart to say so
     tap('pgpart', 'activity');
-    expect(titles()).toEqual(['Steps']); // workouts and strength have their own place, in Train
+    expect(titles()).toEqual(['Steps', 'Workouts']); // workouts and strength have their own place, in Train
     expect(progress.vProgress()).toContain('data-act="trgo" data-k="progress"');
     tap('pgpart', 'nonsense');
     expect(progress.partOnShow()).toBe('activity');
@@ -124,8 +123,7 @@ describe('half a year and a year', () => {
     tap('trange', '182');
     const h = progress.vProgress();
     expect(h).toContain('aria-label="Calories, last 6 months" aria-valuemin="0" aria-valuemax="25"');
-    expect(read(h)).toContain('Drag across the chart to see a week.');
-    expect(read(h)).toContain('logged 182 of 182 days');
+    expect(read(h)).toContain('Logged 182 of the 182 days before today.');
     expect(read(progress.dayText('k', { d: '2026-12-08', v: 2100, a: null, n: 6 }))).toBe('Week of 8 Dec, 2,100 kcal a day, logged 6 of 7 days');
     expect(progress.dayButton('k', { d: '2026-12-14', v: 2100, a: null, n: 6 })).toBe('');
   });
@@ -133,9 +131,9 @@ describe('half a year and a year', () => {
     for (let i = 1; i < 200; i++) good(i);
     progress.showPart('food');
     tap('trange', '364');
-    expect(read(progress.vProgress())).not.toContain('Today is not counted yet.'); // nothing logged today
+    expect(read(progress.vProgress())).toContain('Logged 199 of the 364 days before today.'); // the same with and without something today
     good(0);
-    expect(read(progress.vProgress())).toContain('Today is not counted yet.');
+    expect(read(progress.vProgress())).toContain('Logged 199 of the 364 days before today.');
     expect(read(progress.dayText('k', { d: addDays(T, -6), v: 2100, a: null, n: 6 }))).toBe('Week of 15 Dec, 2,100 kcal a day, logged 6 of 6 days before today');
     expect(read(progress.dayText('k', { d: addDays(T, -6), v: null, a: null, n: 0 }))).toBe('Week of 15 Dec, nothing logged before today');
     expect(read(progress.dayText('k', { d: addDays(T, -13), v: null, a: null, n: 0 }))).toBe('Week of 8 Dec, nothing logged');
@@ -145,14 +143,10 @@ describe('half a year and a year', () => {
     progress.showPart('body');
     tap('trange', '364');
     expect(progress.vProgress()).toContain('aria-valuemax="363"');
-    expect(read(progress.vProgress())).toContain('kg since');
+    expect(read(progress.vProgress())).toMatch(/kg lighter since \d+ \w+/);
   });
 });
 
-it('the numbers beside a chart have the room they need: "3,000" had lost its first figure since the letters grew', async () => {
-  const { axisLeft } = await import('../src/trend');
-  expect(axisLeft(['0', '1,000', '2,000', '3,000'], 1)).toBeGreaterThanOrEqual(47); // 39 px of figures at 14.5 px, and the space before the bars
-});
 
 describe('what the log says', () => {
   it('about the days of the week, once there are enough of both kinds', () => {

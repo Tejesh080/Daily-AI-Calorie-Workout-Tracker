@@ -1,88 +1,153 @@
-import { isBigText } from '../textscale';
+import { isBigText, isTight } from '../textscale';
 import { emptyState } from '../illustrations';
 import { wantsSearchFocus } from '../searchfocus';
 import { boxToTop } from '../keyboard';
 import { estNote } from '../estimate';
 import { aiReady, closestFood } from '../ai';
 import { noteFault } from '../crash';
-import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, newDay, openSheet, partOf, render, renderSheet, save, sheet, sheetClosers, sheetDay, sheetView, tab, toast } from '../app';
-import { SRC_LABEL, amountSaid, defaultGrams, rowTag, stepAmount, chipText, dbReady, forGrams, loadDB, lookupBarcode, portionCount, findFoods, sortFoods, SORTS, type Food, type SortKey } from '../foods';
+import { gulpAt } from '../effects';
+import { everyday } from '../everyday';
+import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, keepFocus, newDay, partOf, render, renderSheet, save, setCloseGuard, sheet, sheetClosers, sheetDay, sheetView, tab, toast } from '../app';
+import { SRC_LABEL, entryName, defaultGrams, rowTag, stepAmount, amountShort, chipText, dbReady, foodsCame, forGrams, loadDB, lookupBarcode, portionCount, findFoods, sortFoods, SORTS, type Food, type SortKey } from '../foods';
 import { severalOf } from '../portions';
-import { joinNames, shownName } from '../names';
+import { joinNames, shortName, shownName } from '../names';
 import { vegMark } from '../vegmark';
-import { favList, logFav } from '../favs';
-import { forgetFood, lateNight, logFood, logQuick, night, pickNight, removeEntry } from '../logic';
-import { lastGrams, frozenQuickList, slotCounts, usedBefore, type Used } from '../usage';
-import { addedSummary, dayChoice, factLine, forDayLabel, gramsIssue, kcalIssue, macroFacts, pickedDay, typedGrams, whereLabel } from '../foodlog';
+import { favList, favs } from '../favs';
+import { forgetFood, lateNight, logFood, logQuick, night, pickNight, totals } from '../logic';
+import { amountOn, keyOf, laidAs, lay, less, logAll, off, take, vecOf, type Laid } from '../thali';
+import { lastGrams, frozenQuickList, slotCounts } from '../usage';
+import { dayChoice, factLine, forDayLabel, gramsIssue, kcalIssue, macroFacts, pickedDay, typedGrams, whereLabel } from '../foodlog';
 import { EDIT_DAYS_BACK } from '../entryedit';
-import { META, NKEYS, fmtAmount, macroIssue, microAmount, val, type NKey, type NVec } from '../nutrients';
-import { SLOTS, SLOT_NAME, type Slot } from '../state';
-import { $, addDays, cut, dayLabel, esc, fmt, grams, num, plusSvg, sig, tickSvg, today, uid, withUnits } from '../util';
+import { META, NKEYS, dietOf, fmtAmount, macroIssue, microAmount, val, type NKey, type NVec } from '../nutrients';
+import { SLOTS, SLOT_NAME, type Entry, type Fav, type Slot } from '../state';
+import { $, addDays, calories, camSvg, cut, dayLabel, esc, fmt, grams, minusSvg, num, plusSvg, sig, today, uid, withUnits } from '../util';
 import { haptic } from '../native';
 import { logged, refuse } from '../feedback';
-import { flashLater } from '../motion';
-import { aiOffered, openAi, openPro } from './pro';
+import { WORDS_ONLY, aiOffered, openAi, openPro } from './pro';
 import { showDay, slotNow, viewDay } from './today';
-import { aiFirst } from './aifirst';
-import { foodUrl, lined, noPics, rowPic, withPic } from './dishpic';
-import { favRow } from './favrow';
+import { faceImg, foodUrl, largeOf, lined, rowPic } from './dishpic';
+import { extras } from './quick';
+import { MOST_LAID, fullName, putHtml, syncPut, syncThali, syncTile, thaliHtml, tile, tileNames, type Thing } from './thali';
+import { askHtml, askToClose, openAsking } from './unsaved';
 
 type Mode = 'search' | 'detail' | 'custom' | 'quick' | 'scan';
-/** `when`: the day and the meal are open to be changed. They are one line under the title until then, so the search and the foods come first. */
-const F = { when: false, mode: 'search' as Mode, slot: 'b' as Slot, date: '', q: '', sel: null as Food | null, grams: 100, msg: '', added: [] as string[], marks: {} as Record<string, number>, markOf: {} as Record<string, string>, favs: {} as Record<string, number>, wasUsed: {} as Record<string, Used[string] | undefined> };
-let results: Food[] = [];
+const F = {
+  /** The day is open to be changed. On any day but today it always is, so it is in sight where the food goes. */
+  when: false,
+  /** It was opened with the +, so water, steps, weight and a workout stand at its end. */
+  plus: false,
+  mode: 'search' as Mode,
+  slot: 'b' as Slot,
+  date: '',
+  q: '',
+  /** The words that were handed to the AI. They stay in the field, and are no search of the person's any more. */
+  asked: '',
+  /** What the amount screen shows: a food, or a favourite that lies on the thali. */
+  sel: null as Food | null,
+  fav: null as Extract<Laid, { fav: Fav }> | null,
+  grams: 100,
+  /** The food on the amount screen lies on the thali already: what is changed there counts at once. */
+  on: false,
+  msg: '',
+  /** What was taken and is not in the log yet (src/thali.ts). */
+  taken: [] as Laid[],
+};
+/** The foods of the rows on the screen, and everything that stands there as a tile. */
+let results: Food[] = [],
+  shown: Thing[] = [];
 /** How the search results are ordered. Kept only while the sheet is open. */
 let sortBy: SortKey = 'best';
-/** "Most used" and recents in the order they had when the sheet opened, so rows stay put while adding. */
+/** The person's own foods in the order they had when the sheet opened, so tiles stay put while they are tapped. */
 const quick = frozenQuickList();
 let dbError = false;
 
-/** Points the food sheet at a meal and a day, with nothing left over from the last time it was open. */
-export function startLog(slot: Slot, date = today()) {
-  Object.assign(F, { when: false, mode: 'search', slot, date, q: '', sel: null, msg: '', added: [], marks: {}, markOf: {}, wasUsed: {}, favs: {} });
+/** Points the food sheet at a meal and a day, with nothing left over from the last time it was open. `keep`: what lies on the thali stays there. */
+export function startLog(slot: Slot, date = today(), keep = false) {
+  Object.assign(F, { when: false, plus: keep && F.plus, mode: 'search', slot, date, q: '', asked: '', sel: null, fav: null, on: false, msg: '', taken: keep ? F.taken : [] });
   sortBy = 'best';
   quick.reset();
   allFoods = searched = false;
   favOrder = null;
 }
-export function openLog(slot: Slot, date = today(), search = false) {
-  startLog(slot, date);
-  openSheet('food');
-  if (wantsSearchFocus(search ? 'search' : 'open')) focusSoon('#fq');
-  if (!dbReady())
-    loadDB()
-      .then(() => F.mode === 'search' && updateResults())
-      .catch(() => {
-        dbError = true;
-        if (F.mode === 'search') updateResults();
-      });
+/** Opens the sheet as it stands. While something lies on the thali it asks before it closes: nothing of that is in the log yet. */
+function show() {
+  openAsking(
+    'food',
+    () => F.taken.length > 0,
+    () => {
+      F.taken = [];
+      closeSheet();
+    },
+  );
+}
+const loadFoods = () =>
+  dbReady() ||
+  loadDB()
+    .catch(() => (dbError = true))
+    .then(() => F.mode === 'search' && updateResults());
+foodsCame.push(() => F.mode === 'search' && updateResults());
+export function openLog(slot: Slot, date = today(), o: { search?: boolean; plus?: boolean; keep?: boolean } = {}) {
+  startLog(slot, date, o.keep);
+  F.plus ||= !!o.plus;
+  show();
+  if (wantsSearchFocus(o.search ? 'search' : 'open')) focusSoon('#fq');
+  void loadFoods();
 }
 /** Opens the log sheet with a search already made: what no dish of the app has may be among all foods, and what the AI could not finish. */
-export function searchFoods(q: string, slot = slotNow(), date = today()) {
-  startLog(slot, date);
+export function searchFoods(q: string, slot = slotNow(), date = today(), keep = false) {
+  startLog(slot, date, keep);
   F.q = q;
-  openSheet('food');
-  if (!dbReady()) void loadDB().then(updateResults, () => ((dbError = true), updateResults()));
+  show();
+  void loadFoods();
 }
 /** Opens the food sheet straight on the barcode scanner. */
-export function openScan(slot: Slot, date = today()) {
-  openLog(slot, date);
+export function openScan(slot: Slot, date = today(), keep = false) {
+  openLog(slot, date, { keep });
   setMode('scan');
 }
+/** The day the open log sheet is for, or null when it is not open. */
+export const logSheetDay = () => (sheet === 'food' ? F.date : null);
+// What lies on the thali stays there while another sheet is open. Closing the log sheet by itself leaves nothing there.
+sheetClosers.push((closed) => {
+  if (closed === 'food') F.taken = [];
+  // The AI's sheet, a recipe or water took the place of the log sheet for a moment: the thali is still as it was.
+  else if (F.taken.length) setTimeout(() => !sheet && F.taken.length && backToSearch());
+});
+/** Whether the log sheet shows something being filled in: a form, the amount of a food or a search. */
+const filling = () => F.mode !== 'search' || (!!F.q.trim() && F.q.trim() !== F.asked);
+/**
+ * Whether the log sheet is open on its thali, with food on it which no log holds yet. Another sheet may then open straight over it: closing it
+ * would only ask "Leave without adding?", and the thali comes back when the other sheet closes. Not over something being filled in.
+ */
+export const thaliWaits = () => sheet === 'food' && F.taken.length > 0 && !filling();
+/**
+ * The meal the AI read from these words went into the log: they are used up, or one more tap would read and log it again. Anything else
+ * that stands in the field stays. Gives back what puts them there again, for an Undo, unless something was typed since.
+ */
+export function useUpWords(): () => void {
+  const words = F.asked;
+  if (!words || F.q.trim() !== words) return () => {};
+  F.q = F.asked = '';
+  return () => void (F.q || (F.q = F.asked = words));
+}
+/** Closes the open sheet for something else that wants its place. What is being filled in here asks first, also with an empty thali. */
+export function giveWay() {
+  if (sheet === 'food' && filling()) askToClose();
+  else closeSheet();
+}
 const focusSoon = (sel: string) => setTimeout(() => $<HTMLInputElement>(sel)?.focus(), 60);
-/** A food of this search was added with its +, and when the cursor last left the box (the keyboard is up again then). */
-let searched = false,
-  leftBox = 0;
-/** What is typed next is another search: the words of the one before are marked, and go with the first letter. */
-const markWords = () => searched && $<HTMLInputElement>('#fq')?.select?.();
+/** A food of this search was taken with its +: what is typed next is another search, so the words of this one are marked and go with the first letter. */
+let searched = false;
+const markWords = () => searched && document.activeElement?.id === 'fq' && $<HTMLInputElement>('#fq')?.select?.();
 if (typeof document !== 'undefined') {
   const inBox = (e: Event) => (e.target as Element)?.id === 'fq';
-  document.addEventListener('focusout', (e) => void (inBox(e) && (leftBox = Date.now())));
   document.addEventListener('click', (e) => {
     // A moment later: a tap on words that are marked puts the cursor between them once it is over.
     if (inBox(e)) setTimeout(() => (markWords(), (searched = false)));
   });
   document.addEventListener('input', (e) => void (inBox(e) && (searched = false)));
+  // A tap on + or − while the search is being typed leaves the cursor in it. It went with every tap, and the keyboard went down and up again.
+  document.addEventListener('mousedown', (e) => document.activeElement?.id === 'fq' && (e.target as Element).closest?.('[data-act="ftake"],[data-act="fless"]') && e.preventDefault());
 }
 const toTop = () => {
   const b = $('.sheet-b');
@@ -108,17 +173,23 @@ const dayChips = () => {
     c = dayChoice(F.date, t);
   return `<div class="chips fday" role="group" aria-label="Day"><button class="chip" data-act="fday" data-k="${t}" aria-pressed="${c === 'today'}">Today</button><button class="chip" data-act="fday" data-k="${addDays(t, -1)}" aria-pressed="${c === 'yesterday'}">Yesterday</button><label class="chip datechip${c === 'other' ? ' on' : ''}"><span>${c === 'other' ? esc(dayLabel(F.date, t)) : 'Another day'}</span><input type="date" name="fdate" data-act="fdateopen" aria-label="Pick another day" min="${addDays(t, -EDIT_DAYS_BACK)}" max="${t}" value="${c === 'other' ? F.date : ''}"></label></div>`;
 };
+/** The days, once somebody asked for another one, and always when the food goes to another day than today. */
+const daysShown = () => F.when || !!(F.date && F.date !== today() && F.date !== night.day);
+const dayPart = () => (daysShown() ? dayChips() : '') + nightChip(F.date, 'fnight');
 function setDay(d: string | null) {
   if (!d) return refuse('Pick a day in the last year, up to today');
   if (d === F.date) return;
   F.date = d;
+  F.when = true; // back on today, the days stay where they were tapped
   renderSheet();
 }
 /** The meal and day the food is going to, for the message after logging. */
 const where = () => whereLabel(F.slot, F.date, today());
+/** The same under the calories on the button, where it is another day than today. */
+const forWhere = () => (F.date === today() ? '' : `to ${where()}`);
 /** After logging to a day Today is not showing, show that day, so the food just added is in view. */
-function landOnDay() {
-  if (tab === 'today' && viewDay() !== F.date) showDay(F.date);
+export function landOnDay(d = F.date) {
+  if (tab === 'today' && viewDay() !== d) showDay(d);
 }
 
 /** After midnight: the way to count what is eaten now to the evening before. */
@@ -129,54 +200,73 @@ export function nightChip(date: string, act: string) {
   return `<div class="chips wrapc nightc"><button type="button" class="chip" data-act="${act}" aria-pressed="${on}">${on ? 'Counted as yesterday' : 'Count it as yesterday'}</button></div>`;
 }
 
-const slotChips = (act = 'fslot') =>
-  `<div class="chips wrapc" role="group" aria-label="Meal">${SLOTS.map((s) => `<button class="chip" data-act="${act}" data-k="${s}" aria-pressed="${s === F.slot}">${SLOT_NAME[s]}</button>`).join('')}</div>`;
+/** The four meals. In the header of the log sheet they are its title. */
+export const mealTabs = (act: string, slot: Slot, cls = '') =>
+  `<div class="seg fmeals${cls}" role="group" aria-label="Meal">${SLOTS.map((s) => `<button type="button" data-act="${act}" data-k="${s}" aria-pressed="${s === slot}">${SLOT_NAME[s]}</button>`).join('')}</div>`;
+const slotTabs = (cls = '') => mealTabs('fslot', F.slot, cls);
 
-/**
- * Logs a food while the sheet stays open. It remembers which food the entry was, so its row can say Added (or Added 2),
- * and how that food was used before, so "Undo last" can put that back.
- */
-function addHere(f: Food, grams: number) {
-  const k = String(f.id),
-    was = S.used[k];
-  const { id } = logFood(F.date, F.slot, f, grams);
-  F.added.push(id);
-  F.wasUsed[id] = was;
-  F.markOf[id] = k;
-  F.marks[k] = (F.marks[k] ?? 0) + 1;
+/** Puts everything on the thali into the log, closes the sheet and says so. */
+function putAll() {
+  const { taken, date, slot } = F;
+  F.taken = [];
+  closeSheet();
+  landOnDay();
+  logged(date, () => void logAll(taken, date, slot), `Added to ${where()}`, { undo: true });
+  save();
+  render(true);
 }
-const unmark = (entryId: string) => {
-  const k = F.markOf[entryId];
-  if (k === undefined) return;
-  delete F.markOf[entryId];
-  if (--F.marks[k] <= 0) delete F.marks[k];
+/** After something was logged by itself: the sheet closes, or shows the thali again while food lies on it. */
+function done() {
+  if (F.taken.length) {
+    F.q = '';
+    setMode('search');
+  } else {
+    setCloseGuard(null); // it is in the log now: nothing is left to ask about
+    closeSheet();
+  }
+}
+
+/** What the foods under the thali held when they were last worked out. A screen reader, or a tap, may still be on a row or tile that was drawn before. */
+const onPage = new Map<string, Thing>();
+/** The food or favourite a button names. */
+const thingOf = (k: string): Thing | undefined => {
+  const l = F.taken.find((x) => x.k === k);
+  return l ? (l.fav ?? l.f) : ([...results, ...shown].find((x) => keyOf(x) === k) ?? onPage.get(k));
 };
+const recipeOf = (f: Food) => S.myFoods.find((m) => m.id === f.id)?.recipe;
 
-/** What the + beside a food logs, in words: the amount eaten last time, or the usual portion of a food that is new. */
-const plusAmount = (f: Food) => withUnits(usedBefore(S.used, f) ? amountSaid(f, lastGrams(S.used, f)) : (f.portions[0]?.[0] ?? '100 g'));
-
-/** The picture of a food, or of one of their own meals. */
-const picFor = (f: Food) => foodUrl(f, S.myFoods.find((m) => m.id === f.id)?.recipe);
-
-function foodRow(f: Food, i: number) {
-  const g = lastGrams(S.used, f),
-    v = forGrams(f, g),
-    por = esc(plusAmount(f));
-  const name = esc(shownName(f)),
-    n = F.marks[String(f.id)] ?? 0,
-    word = n > 1 ? `Added ${n}` : 'Added';
-  const add = n
-    ? `<button class="radd done" data-act="fquick" data-k="${i}" data-f="${esc(String(f.id))}" aria-label="${word}: add ${name} again">${tickSvg}<span>${word}</span></button>`
-    : `<button class="radd" data-act="fquick" data-k="${i}" data-f="${esc(String(f.id))}" aria-label="Add ${por} of ${name} now">${plusSvg}</button>`;
-  // The row opens the amount screen; the + beside it adds the usual portion straight away.
-  return `<div class="rq">${rowPic(picFor(f))}<button class="ri" data-act="fpick" data-k="${i}"><b>${dietMark(f)}${name}${f.brand ? ` <small>${esc(f.brand)}</small>` : ''}</b><small>${rowTag(f)}${por}, ${Math.round(val(v, 'protein'))}&nbsp;g protein</small><span class="num">${fmt(val(v, 'kcal'))}<small>&nbsp;kcal</small></span></button>${add}</div>`;
+/** A food as a row, in a search and at large text, written as on Today: its name opens the amount, + and − take it as a tile does. */
+function row(x: Thing): string {
+  const k = esc(keyOf(x)),
+    l = laidAs(F.taken, x),
+    name = esc(fullName(x)),
+    fav = 'es' in x ? x : null,
+    f = fav ? null : (x as Food),
+    v = l ? vecOf(l) : fav ? totals(fav.es as Entry[]) : forGrams(f!, lastGrams(S.used, f!)),
+    n = l?.fav ? l.n : 1,
+    much = fav ? [n > 1 ? `${n} times` : '', fav.es.length > 1 ? `${fav.es.length}&nbsp;foods` : ''] : [l ? esc(withUnits(amountOn(l))) : esc(withUnits(amountShort(f!, lastGrams(S.used, f!))))],
+    // What the list is sorted by stands in every row of it.
+    by = sortBy === 'protein' ? `${sig(val(v, 'protein'))}&nbsp;g protein` : sortBy === 'fibre' ? `${sig(val(v, 'fibre'))}&nbsp;g fibre` : '',
+    facts = [...much, calories(val(v, 'kcal'), '&nbsp;'), f && F.q.trim() ? by : ''].filter(Boolean).map((t) => `<span><span class="sr">, </span>${t}</span>`);
+  // Found by its id: a food on the thali may be a copy of the one in the list, as a recent food is.
+  const open = fav ? `data-act="ftake" data-k="${k}"` : `data-act="fpick" data-k="${results.findIndex((r) => r.id === f!.id)}"`;
+  return `<div class="rq${l ? ' has' : ''}" data-cell="${k}">${rowPic(fav ? undefined : foodUrl(f!, recipeOf(f!)))}<button class="ri" ${open}><b>${f ? dietMark(f) : ''}${name}${f?.brand ? ` <small>${esc(f.brand)}</small>` : ''}${f ? rowTag(f) : ''}</b><small class="num dots">${facts.join('')}</small></button>${l ? `<button class="stp" data-act="fless" data-k="${k}" aria-label="Less ${name}">${minusSvg}</button>` : ''}<button class="stp" data-act="ftake" data-k="${k}" data-f="${k}" aria-label="${l ? `${name}, ${esc(amountOn(l)) || 'taken'}. Add one more` : `Add ${fav ? '' : `${much[0]} of `}${name}`}">${plusSvg}</button></div>`;
 }
-
-/** What has been added since the sheet opened, with a way out and a way back. */
-function addedHtml() {
-  const a = addedSummary(F.added);
-  if (!a.n) return '';
-  return `<div class="card fadded" role="status"><span><b class="num">${a.n} food${a.n === 1 ? '' : 's'} added, ${fmt(a.kcal)} kcal</b><small>${esc(a.names)}</small></span><button class="link" data-act="fundo">Undo last</button><button class="btn" data-act="closesheet">Done</button></div>`;
+/** Brings everything that shows this food up to date where it stands: its tile or row, the thali and the button. */
+function sync(x: Thing, from?: DOMRect) {
+  const k = keyOf(x);
+  document.querySelectorAll(`#fres [data-cell="${CSS.escape(k)}"]`).forEach((el) => {
+    if (el.classList.contains('fcell')) syncTile(el, x, laidAs(F.taken, x));
+    else keepFocus(() => (el.outerHTML = row(x)));
+  });
+  syncThali(F.taken, from ? k : '', from);
+  syncPut(F.taken, forWhere());
+  // What the thali does not draw (past nine, or large text) and has no tile or row either is listed under the foods: they are drawn again.
+  if (!F.q.trim() && (isBigText() ? F.taken : F.taken.slice(0, -MOST_LAID)).some((l) => !shown.some((s) => keyOf(s) === l.k))) keepFocus(updateResults);
+  // The thali was scrolled away, or is not drawn at large text: the button says that something came to it.
+  const plate = $('#fthali .thp')?.getBoundingClientRect(),
+    b = $('.sheet-b')?.getBoundingClientRect();
+  if (from && (!plate?.height || !b || plate.bottom < b.top + 40)) gulpAt($('#fput .btn'));
 }
 
 /** Keeps the keyboard's Search key from leaving results hidden behind the keyboard: it closes the keyboard instead.
@@ -184,47 +274,71 @@ function addedHtml() {
 export const closesKeyboardOn = (key: string, id: string, composing = false) => !composing && key === 'Enter' && ['fq', 'rq', 'exq'].includes(id);
 
 export const loadingNote = (failed: boolean) => (failed ? 'The food list didn’t load. Check your connection. Foods you saved still work.' : 'Loading foods…');
+/** What was typed, short enough for a button: it ends after a whole word, and “…” says that there was more. */
+const inShort = (q: string) => (q.length > 30 ? `${cut(q, 30).replace(/\s+\S*$/, '')}…` : q);
 export const noMatchHtml = (q: string, ready: boolean) =>
-  `${ready ? emptyState('search', 'No match. Try fewer words.') : '<p class="empty"></p>'}<div class="chips wrapc nomatch" role="group" aria-label="Add it yourself"><button class="ghost" data-act="fmode" data-k="quick">Add “${esc(q.slice(0, 30))}”, calories only</button><button class="ghost" data-act="fmode" data-k="custom">Add “${esc(q.slice(0, 30))}” from a food label</button></div>`;
+  `${ready ? emptyState('search', 'No match. Try fewer words.') : '<p class="empty"></p>'}<div class="chips wrapc nomatch" role="group" aria-label="Add it yourself"><button class="ghost" data-act="fmode" data-k="quick">Add “${esc(inShort(q))}”, calories only</button><button class="ghost" data-act="fmode" data-k="custom">Add “${esc(inShort(q))}” from a food label</button></div>`;
 
-/** How many of the person's own foods stand under the favourites before "Show more": a list to look through is what the search is for. */
-const FEW = 5;
+// ---------- the foods to take ----------
+/** Nine tiles: three rows of three, which a phone shows with the thali over them. The favourites take six of them at most. */
+const TILES = 9,
+  FAVS = 6;
 let allFoods = false;
-/** The favourites in the order they had when the sheet opened, so rows stay put while adding. */
+/** The favourites in the order they had when the sheet opened, so tiles stay put. */
 let favOrder: string[] | null = null;
-function favRows() {
-  const all = favList();
-  favOrder ??= all.map((f) => f.id);
-  const at = (id: string) => (favOrder!.includes(id) ? favOrder!.indexOf(id) : -1);
-  return all
-    .sort((a, b) => at(a.id) - at(b.id))
-    .map((f) => favRow(f, 'favlog', (n) => (n ? `<span class="radd ok" aria-hidden="true">${tickSvg}</span>` : `<span class="radd" aria-hidden="true">${plusSvg}</span>`), F.favs[f.id] ?? 0))
-    .join('');
+/**
+ * What stands there before anything is typed: the favourites, then the person's own foods, those they have at this meal first. What is
+ * free after that is filled with everyday foods, so nobody starts at an empty page. `more`: there are more of their own.
+ */
+function shelf(): { all: Thing[]; stars: number; more: boolean } {
+  const kept = favList();
+  favOrder ??= kept.map((f) => f.id);
+  const at = (id: string) => (favOrder!.includes(id) ? favOrder!.indexOf(id) : -1),
+    stars = kept.sort((a, b) => at(a.id) - at(b.id)).slice(0, allFoods ? undefined : FAVS),
+    q = quick.get(S.recent, S.myFoods, S.used, slotCounts(S.days, F.slot, F.date)),
+    // A food that is a favourite stands above, not here once more.
+    above = new Set(favs().filter((f) => f.es.length === 1).map((f) => String(f.es[0].fid))),
+    mine = [...q.most, ...q.meals, ...q.rest].filter((f) => !above.has(String(f.id))),
+    own: Thing[] = [...stars, ...mine],
+    more = !allFoods && (favs().length > stars.length || own.length > TILES);
+  if (more || allFoods) return { all: allFoods ? own : own.slice(0, TILES - 1), stars: stars.length, more };
+  const there = new Set(own.map((x) => shortName(fullName(x)).toLowerCase())),
+    rest = everyday(F.slot, dietOf(S.profile ?? {}), S.prefs.out).filter((f) => !above.has(String(f.id)) && !there.has(shortName(shownName(f)).toLowerCase()));
+  return { all: [...own, ...rest].slice(0, TILES), stars: stars.length, more };
 }
-function resultsHtml() {
-  if (!F.q.trim()) {
-    const q = quick.get(S.recent, S.myFoods, S.used, slotCounts(S.days, F.slot, F.date)),
-      // A food that is a favourite stands above, not here once more.
-      above = new Set((S.favs ?? []).filter((f) => f.es.length === 1).map((f) => String(f.es[0].fid))),
-      all = [...q.most, ...q.meals, ...q.rest].filter((f) => !above.has(String(f.id))),
-      fav = favRows();
-    results = allFoods ? all : all.slice(0, FEW);
-    if (!results.length && !fav) return '<p class="empty">Type any food: roti, dal, paneer, egg, banana. The foods you log will show up here.</p>';
-    // One picture among five foods pushed the names of the other four aside: fewer than half, and the list has none.
-    const sec = (title: string, rows: string, n: number) => {
-      const pics = lined(rows, n);
-      return rows ? `<h3 class="eh">${title}</h3><div class="res${pics}">${pics ? rows : noPics(rows)}</div>` : '';
-    };
-    const none = fav ? '' : '<p class="note favnone">Nothing in your favourites yet. On Today or in the food log, swipe a food to the left and tap Favourite.</p>';
-    const more = results.length < all.length ? '<button class="ghost wide" data-act="fall">Show more</button>' : '';
-    return `${sec('Favourites', fav, S.favs?.length ?? 0)}${sec('Your foods', results.map(foodRow).join(''), results.length)}${more}${none}<div class="row fromlog"><button class="link" data-act="foodlog">Log again from your food log</button></div>`;
+function shelfHtml(): string {
+  const { all: own, stars, more } = shelf();
+  // A food that was found by search has no place among them. With large text there is no thali, and past nine it is not drawn there
+  // either: then it is listed too, or it would be logged without ever being on the screen.
+  const unseen = isBigText() || F.taken.length > MOST_LAID ? F.taken.filter((l) => !own.some((x) => keyOf(x) === l.k)).map((l) => l.fav ?? l.f) : [];
+  // At large text the foods are long rows, so what was taken stands first; tiles keep their places, and it follows them.
+  const all: Thing[] = isBigText() ? [...unseen, ...own] : [...own, ...unseen];
+  shown = all;
+  all.forEach((x) => onPage.set(keyOf(x), x));
+  results = all.filter((x): x is Food => !('es' in x));
+  const note = !dbReady() && dbError ? `<p class="note">${loadingNote(true)}</p>` : '';
+  if (isBigText()) {
+    const rows = all.map(row).join('');
+    return `${note}${rows ? `<div class="res${lined(rows, all.length)}">${rows}</div>` : ''}${more ? '<button class="ghost wide" data-act="fall">Show more</button>' : ''}`;
   }
-  results = sortFoods(findFoods(F.q, S.myFoods, S.recent.map((r) => r.id), 40, S.used), sortBy);
+  const names = tileNames(all),
+    // Until the food database is read, empty plates keep the room of the foods that are on their way.
+    wait = !dbReady() && !dbError ? '<div class="fcell" aria-hidden="true"></div>'.repeat(Math.max(0, TILES - all.length)) : '';
+  return `${note}<div class="fgrid">${all.map((x, i) => tile(x, names[i], laidAs(F.taken, x), i < stars)).join('')}${more ? '<div class="fcell nopic"><button class="fmain" data-act="fall"><b>More</b><span class="sr"> of your foods</span></button></div>' : ''}${wait}</div>`;
+}
+/** The typed words, to be read by the AI. First under the field, wherever AI logging is on or an account can turn it on. What is sent stands under it until the AI has read a meal. */
+const askLine = () =>
+  aiOffered() && F.q.trim().length > 2
+    ? `<button class="faskb" data-act="fask"><span><b>Estimate with AI</b><small>“${esc(F.q.trim())}”</small></span><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></button>${S.recent.some((f) => String(f.id).startsWith('ai-')) ? '' : `<p class="note faskn">${WORDS_ONLY}</p>`}`
+    : '';
+function resultsHtml() {
+  if (!F.q.trim()) return shelfHtml();
+  results = shown = sortFoods(findFoods(F.q, S.myFoods, S.recent.map((r) => r.id), 40, S.used), sortBy);
   const note = !dbReady() ? `<p class="note">${loadingNote(dbError)}</p>` : '';
-  if (!results.length) return `${note}${noMatchHtml(F.q, dbReady())}`;
-  const sort = `<div class="chips wrapc fsort" role="group" aria-label="Sort">${SORTS.map((o) => `<button class="chip" data-act="fsort" data-k="${o.k}" aria-pressed="${o.k === sortBy}">${o.label}</button>`).join('')}</div>${sortBy === 'best' ? '' : '<p class="note" style="margin:0 0 6px">Sorted per 100 g</p>'}`;
-  const rows = results.map(foodRow).join('');
-  return `${note}${sort}<div class="res${lined(rows, results.length)}">${rows}</div>`;
+  if (!results.length) return `${askLine()}${note}${noMatchHtml(F.q, dbReady())}`;
+  const sort = `<div class="chips wrapc fsort" role="group" aria-label="Sort">${SORTS.map((o) => `<button class="chip" data-act="fsort" data-k="${o.k}" aria-pressed="${o.k === sortBy}">${o.label.replace(' ', ' <br>')}</button>`).join('')}</div>${sortBy === 'best' ? '' : '<p class="note" style="margin:6px 0 0">Sorted per 100 g</p>'}`;
+  const rows = results.map(row).join('');
+  return `${askLine()}${note}${sort}<div class="res${lined(rows, results.length)}">${rows}</div>`;
 }
 /** Sets the search words and redraws the results. */
 export function setQuery(q: string) {
@@ -232,18 +346,22 @@ export function setQuery(q: string) {
   updateResults();
 }
 function updateResults() {
-  const el = $('#fres'),
-    more = $('#fmore');
+  const el = $('#fres');
   if (el) el.innerHTML = resultsHtml();
-  // The other ways to add step aside while something is typed; where nothing is found, two of them are offered again.
-  // The clear button of the search stands where the barcode did.
-  for (const x of [more, $('#fai'), $('#fscan')]) if (x) x.hidden = !!F.q.trim();
+  // While something is typed the foods found have the page: the thali and the other ways to add step aside, and where nothing is found, two
+  // of them are offered again. The clear button of the field stands where the barcode did.
+  for (const x of [$('#fabove'), $('#fmore'), $('#fscan')]) if (x) x.hidden = !!F.q.trim();
 }
 
 const KEY_MICROS: (NKey | 'omega3')[] = ['fibre', 'sugar', 'satfat', 'sodium', 'potassium', 'calcium', 'iron', 'magnesium', 'zinc', 'vitC', 'vitD', 'vitA', 'vitB12', 'folate', 'omega3'];
-/** What an amount of food comes to, as Edit food writes it: the calories large, then the rest in one line of words. */
+/** What an amount of food comes to: the calories large, then the rest in one line of words. */
 export const foodTotal = (v: NVec, over = '') =>
-  `<div class="card aitot ftot">${over ? `<small>${over}</small>` : ''}<p class="hnum num"><span class="big">${fmt(val(v, 'kcal'))}</span><small> kcal</small></p><p class="akmacl num">${factLine(macroFacts(v))}</p></div>`;
+  `${over ? `<small>${over}</small>` : ''}<p class="hnum num"><span class="big">${fmt(val(v, 'kcal'))}</span><small> kcal</small></p><p class="akmacl num">${factLine(macroFacts(v))}</p>`;
+/** The food, large, with what its amount comes to beside it. Without a picture the numbers stand by themselves. */
+const heroOf = (x: Thing, v: NVec) => {
+  const pic = faceImg(x, 'fhp', 'es' in x ? undefined : recipeOf(x)).replace(/ src="([^"]*)"/, (_, url: string) => ` src="${esc(largeOf(url.replace(/&amp;/g, '&')))}"`);
+  return `<div class="fhero">${pic}<div id="fprev">${foodTotal(v)}</div></div>`;
+};
 export function nutriKv(v: NVec) {
   const rows = KEY_MICROS.filter((k) => (k === 'omega3' ? v[NKEYS.indexOf('epa')] != null : v[NKEYS.indexOf(k as NKey)] != null))
     .map((k) => `<span>${META[k].label}</span><span>${fmtAmount(microAmount(v, k), META[k].unit)} ${META[k].unit}</span>`)
@@ -274,30 +392,44 @@ function goesIn(f: Food, g: number) {
   return `<h3 class="eh">What goes in</h3><ul class="goes">${r.items.map((i) => `<li><span>${esc(shownName(i.f))}</span><span class="num">${grams(i.g * share)}</span></li>`).join('')}</ul>`;
 }
 
-function detailBody() {
-  const f = F.sel!;
-  // A recipe or saved meal is counted in servings, so it has no "100 g" chip.
-  const recipe = !!S.myFoods.find((m) => m.id === f.id)?.recipe;
-  const chips = [...(recipe ? [] : [['100 g', 100] as [string, number]]), ...f.portions.filter(([l]) => recipe || l !== '100 g')]
-    .map(([l, g]) => `<button class="chip" data-act="fpor" data-k="${g}" aria-pressed="${Math.abs(F.grams - g) < 0.01}">${chipText(l, g)}</button>`)
-    .join('');
-  return `<div class="famt"><label for="fg">Amount (g)</label><small id="fpieces" class="num" aria-live="polite">${piecesText(f, F.grams)}</small></div>
-  <div class="estep"><button type="button" data-act="fstep" data-k="-1" aria-label="Less"${stepAmount(f, F.grams, -1) === F.grams ? ' aria-disabled="true"' : ''}>−</button><input id="fg" type="number" inputmode="decimal" min="1" step="any" value="${Math.round(F.grams * 10) / 10}"><button type="button" data-act="fstep" data-k="1" aria-label="More">+</button></div>
-  <div class="chips wrapc" role="group" style="margin-top:8px" aria-label="Portions">${chips}</div>
-  ${withPic(`<div id="fprev">${foodTotal(forGrams(f, F.grams))}</div>`, picFor(f))}
-  ${slotChips()}
-  <button class="btn wide" data-act="fadd">Add to ${where()}</button>
-  <button class="ghost wide" data-act="faddmore" style="margin-top:8px">Add and pick another</button>
-  <div class="row" style="justify-content:center;margin-top:4px"><button class="link" data-act="fmode" data-k="search">Back to search</button>${recipe ? '<button class="link" data-act="redit">Edit recipe</button>' : ''}</div>
-  <div id="fgoes">${goesIn(f, F.grams)}</div>
-  <h3 class="eh">Micronutrients</h3><div id="fmic">${nutriKv(forGrams(f, F.grams))}</div>
-  ${f.src === 'r' ? '<p class="note">Estimate for a typical home recipe.</p>' : ''}
+const extraNotes = (f: Food) => `${f.src === 'r' ? '<p class="note">Estimate for a typical home recipe.</p>' : ''}
   ${f.src === 'o' ? '<p class="note">From Open Food Facts, added by users. Check it against the pack.</p>' : ''}
   ${f.src === 'n' ? '<p class="note">Measured, from the official Indian food tables. What was not measured is left blank.</p>' : ''}
   ${f.est ? `<p class="note">${esc(estNote(f.est))}</p>` : ''}
   ${f.x?.length ? `<p class="note">Some ingredients have no data for ${f.x.map((k) => META[k].label.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())).join(', ')}, so there may be more than shown.</p>` : ''}
-  ${f.src === 'i' ? '<p class="note">Estimate for a standard recipe (Indian Nutrient Databank). Your oil and ghee may differ. No vitamin B12 data.</p>' : ''}
+  ${f.src === 'i' ? '<p class="note">Estimate for a standard recipe (Indian Nutrient Databank). Your oil and ghee may differ. No vitamin B12 data.</p>' : ''}`;
+function detailBody() {
+  const f = F.sel!;
+  // A recipe or saved meal is counted in servings, so it has no "100 g" chip.
+  const recipe = !!recipeOf(f);
+  const chips = [...(recipe ? [] : [['100 g', 100] as [string, number]]), ...f.portions.filter(([l]) => recipe || l !== '100 g')]
+    .map(([l, g]) => `<button class="chip" data-act="fpor" data-k="${g}" aria-pressed="${Math.abs(F.grams - g) < 0.01}">${chipText(l, g)}</button>`)
+    .join('');
+  return `${heroOf(f, forGrams(f, F.grams))}
+  <div class="famt"><label for="fg">Amount (g)</label><small id="fpieces" class="num" aria-live="polite">${piecesText(f, F.grams)}</small></div>
+  <div class="estep"><button type="button" data-act="fstep" data-k="-1" aria-label="Less"${stepAmount(f, F.grams, -1) === F.grams ? ' aria-disabled="true"' : ''}>${minusSvg}</button><input id="fg" type="number" inputmode="decimal" min="1" step="any" value="${Math.round(F.grams * 10) / 10}"><button type="button" data-act="fstep" data-k="1" aria-label="More">${plusSvg}</button></div>
+  <div class="chips wrapc" role="group" style="margin-top:10px" aria-label="Portions">${chips}</div>
+  ${F.on ? '<button class="ghost wide" data-act="foff" style="margin-top:14px">Remove</button>' : `${slotTabs(' in')}<button class="ghost wide" data-act="faddmore" style="margin-top:10px">Add and pick another</button>`}
+  ${recipe ? '<div class="row" style="justify-content:center;margin-top:4px"><button class="link" data-act="redit">Edit recipe</button></div>' : ''}
+  <div id="fgoes">${goesIn(f, F.grams)}</div>
+  <h3 class="eh">Micronutrients</h3><div id="fmic">${nutriKv(forGrams(f, F.grams))}</div>
+  ${extraNotes(f)}
   ${S.myFoods.some((m) => m.id === f.id) ? `<div class="row del"><button class="ghost danger" data-act="fforget">${isArmed('fforget') ? 'Tap again to delete' : `Delete from your ${recipe ? 'meals' : 'foods'}`}</button></div>` : ''}`;
+}
+/** A favourite on the thali: how many times it is had, and what is in it. */
+function favBody() {
+  const l = F.fav!,
+    { es } = l.fav;
+  return `${heroOf(l.fav, vecOf(l))}
+  <div class="estep"><button type="button" data-act="fstep" data-k="-1" aria-label="Less"${l.n < 2 ? ' aria-disabled="true"' : ''}>${minusSvg}</button><output class="num">${l.n}</output><button type="button" data-act="fstep" data-k="1" aria-label="More">${plusSvg}</button></div>
+  <button class="ghost wide" data-act="foff" style="margin-top:14px">Remove</button>
+  ${es.length > 1 ? `<h3 class="eh">What goes in</h3><ul class="goes">${es.map((e) => `<li><span>${esc(entryName(e as Entry))}</span><span class="num">${e.g ? grams(e.g * l.n) : ''}</span></li>`).join('')}</ul>` : ''}
+  <h3 class="eh">Micronutrients</h3><div id="fmic">${nutriKv(vecOf(l))}</div>`;
+}
+/** The main button of the amount screen: into the log with everything that lies on the thali, or back to it. */
+function detailFoot() {
+  const n = F.taken.length;
+  return `<div class="fput">${F.on ? '<button class="btn wide" data-act="fdone">Done</button>' : `<button class="btn wide" data-act="fadd">Add ${n ? `${n + 1} foods ` : ''}to ${where()}</button>`}</div>`;
 }
 
 const field = (name: string, label: string, opt = '') => `<label>${label}<input name="${name}" type="number" inputmode="decimal" step="any" min="0" ${opt}></label>`;
@@ -309,15 +441,13 @@ export function customBody() {
   ${field('kcal', 'Calories (kcal)', 'required')}${field('protein', 'Protein (g)', 'required')}${field('carbs', 'Carbs (g)')}${field('fat', 'Fat (g)')}
   ${field('satfat', 'Saturated fat (g)')}${field('sugar', 'Sugar (g)')}${field('fibre', 'Fibre (g)')}${field('sodium', 'Sodium (mg)')}
   <details class="full"><summary>Micronutrients (optional)</summary><div class="form">${field('calcium', 'Calcium (mg)')}${field('iron', 'Iron (mg)')}${field('potassium', 'Potassium (mg)')}${field('magnesium', 'Magnesium (mg)')}${field('zinc', 'Zinc (mg)')}${field('vitC', 'Vitamin C (mg)')}${field('vitD', 'Vitamin D (µg)')}${field('vitA', 'Vitamin A (µg)')}${field('vitB12', 'Vitamin B12 (µg)')}${field('folate', 'Folate (µg)')}</div></details>
-  <button class="btn wide full">Save food</button></form>
-  <div class="row" style="justify-content:center"><button class="link" data-act="fmode" data-k="search">Back to search</button></div>`;
+  <button class="btn wide full">Save food</button></form>`;
 }
 export function quickBody() {
   return `<form data-form="quick" class="form two" data-keep novalidate><label class="full">Name (optional)<input name="name" maxlength="60" value="${esc(cut(F.q.trim(), 60))}" placeholder="e.g. Samosa"></label>
   <p class="note full" style="margin:-6px 0 0">Name a food to estimate its vitamins</p>
   ${field('kcal', 'Calories (kcal)', 'required')}${field('protein', 'Protein (g)')}${field('carbs', 'Carbs (g)')}${field('fat', 'Fat (g)')}
-  <div class="full">${slotChips()}</div><button class="btn wide full">Add</button></form>
-  <div class="row" style="justify-content:center"><button class="link" data-act="fmode" data-k="search">Back to search</button></div>`;
+  <div class="full">${slotTabs(' in')}</div><button class="btn wide full">Add</button></form>`;
 }
 /** Chrome on Android and the app have a barcode reader of their own. Safari has none and gets ours (src/scan.ts). */
 const builtIn = () => 'BarcodeDetector' in window;
@@ -332,68 +462,98 @@ function runsOurs() {
 /** Whether the camera can read a barcode here. */
 const canScan = () => typeof window !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && (builtIn() || runsOurs());
 /** What the way to a barcode is called: nothing says "Scan" where the number has to be typed. */
-/** Brackets with the lines of a barcode between them: in the search box, and in the + menu. */
-export const codeSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/><path d="M8 9v6M11 9v6M14 9v6M17 9v6"/></svg>';
-/** The other ways to add a food, each with when it is the right one: "Food label" and "Scan barcode" both sound like a packet. */
-const WAYS = [
-  { act: 'data-act="fmode" data-k="custom"', name: 'Food label', when: 'Copy it from a packet' },
-  { act: 'data-act="fmode" data-k="quick"', name: 'Calories only', when: 'If you know the number' },
-  { act: 'data-act="recipe"', name: 'Home recipe', when: 'From its ingredients' },
-];
 export const barcodeWay = () => (canScan() ? 'Scan barcode' : 'Type barcode');
+/** Brackets with the lines of a barcode between them: in the field. */
+export const codeSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/><path d="M8 9v6M11 9v6M14 9v6M17 9v6"/></svg>';
+/** The other ways to add a food, each by its name, in the same three columns as the foods over them. */
+const ways = () =>
+  [
+    ['data-act="fmode" data-k="scan"', barcodeWay()],
+    ['data-act="fmode" data-k="custom"', 'Food label'],
+    ['data-act="fmode" data-k="quick"', 'Calories only'],
+    ['data-act="recipe"', 'Home recipe'],
+    ['data-act="foodlog"', 'Your food log'],
+    [`data-act="fwhen" aria-expanded="${daysShown()}"`, 'Another day'],
+  ]
+    .map(([a, name]) => `<button class="fway" ${a}>${name}</button>`)
+    .join('');
 export function scanBody() {
   return `<div id="scanbox" role="status">${camHtml()}</div>
   <form data-form="barcode" data-keep class="row" style="align-items:flex-end;margin-top:8px" novalidate><label style="flex:1">${canScan() ? 'Barcode number' : 'Number under the barcode'}<input id="bcode" name="code" inputmode="numeric" pattern="[0-9 ]*" minlength="6" maxlength="20" required></label><button class="btn">Look up</button></form>
   <div id="fmsg" role="status">${msgHtml()}</div>
   <p class="note" style="margin-top:12px">Product data: Open Food Facts.</p>
-  <div class="row" style="justify-content:center"><button class="link" data-act="fmode" data-k="custom">Food label</button><button class="link" data-act="fmode" data-k="search">Back to search</button></div>`;
+  <div class="row" style="justify-content:center"><button class="link" data-act="fmode" data-k="custom">Food label</button></div>`;
 }
 /** Says which day the food is going to, whenever that is not today. */
 const forDay = () => (F.date ? forDayLabel(F.date, today()) : '') || undefined;
-/** The day the food goes to, under "Log dinner", and the way to another day or meal. */
-const whenLine = () => `${esc(dayLabel(F.date, today()))}. <button class="link" data-act="fwhen" aria-expanded="${F.when}">Change day or meal</button>`;
 partOf.food = () => F.mode;
-sheetView('food', () => {
-  const s = foodSheet();
-  return { ...s, sub: s.sub ?? forDay() };
-});
 /** Where the numbers of a food come from, under its name. */
 const SRC_LINE: Partial<Record<Food['src'], string>> = { u: 'Your own food', o: 'From its barcode' };
 /** The line under a food's name: its brand, where its numbers come from and, when that is not today, the day it goes to. */
 function foodLine(f: Food) {
-  const meal = !!S.myFoods.find((m) => m.id === f.id)?.recipe;
-  const parts = [f.brand ? esc(f.brand) : '', meal ? 'Your own meal' : (SRC_LINE[f.src] ?? SRC_LABEL[f.src]), esc(forDay() ?? '')].filter(Boolean);
+  const parts = [f.brand ? esc(f.brand) : '', recipeOf(f) ? 'Your own meal' : (SRC_LINE[f.src] ?? SRC_LABEL[f.src]), esc(forDay() ?? '')].filter(Boolean);
   // One sentence: only its first word, and a name, has a capital.
   return dietMark(f) + parts.map((x, i) => (i && !/^(?:US|Indian)\b/.test(x) ? x[0].toLowerCase() + x.slice(1) : x)).join(', ');
 }
-export function foodSheet(): { title: string; body: string; sub?: string } {
-  const where = SLOT_NAME[F.slot].toLowerCase();
+/**
+ * One field for both ways to say what was eaten: the foods with these words come up under it, and the AI reads all of it. On a phone too narrow
+ * for the longer example, or at large text, it says less.
+ */
+function fieldHtml() {
+  const ai = aiOffered(),
+    small = isBigText() || (typeof innerWidth === 'number' && innerWidth < 380),
+    hint = !ai ? (small ? 'Search foods' : 'Search 13,000+ foods') : small ? '2 roti and dal' : '2 roti, dal and a chai';
+  return `<div class="fsay"><div class="ffield"><label for="fq">What did you eat?</label><input id="fq" type="search" enterkeyhint="search" autocomplete="off" maxlength="500" placeholder="${hint}" value="${esc(F.q)}"><button id="fscan" data-act="fmode" data-k="scan" aria-label="${barcodeWay()}"${F.q.trim() ? ' hidden' : ''}>${codeSvg}</button></div>${ai ? `<button class="fsnap" data-act="logsnap">${camSvg}<b>Photo</b><span class="sr"> of your meal</span></button>` : ''}</div>`;
+}
+/** The question before the sheet closes with food on the thali. It stands where the main button was. */
+const leaving = () => {
+  const ask = askHtml('Leave without adding?', `What is on ${F.taken.length ? 'your thali' : 'this screen'} isn’t in your log yet.`, 'Keep adding', 'Leave');
+  return ask && `<div class="fput">${ask}</div>`;
+};
+export function foodSheet(): ReturnType<Parameters<typeof sheetView>[1]> {
+  const back = { act: 'fback', to: 'your foods' },
+    asks = leaving();
   switch (F.mode) {
     case 'detail':
-      return { title: esc(shownName(F.sel!)), sub: foodLine(F.sel!), body: detailBody() };
+      return F.fav
+        ? { page: true, back, title: esc(F.fav.fav.name), sub: 'One of your favourites', body: favBody(), foot: asks || detailFoot() }
+        : { page: true, back, title: esc(shownName(F.sel!)), sub: foodLine(F.sel!), body: detailBody(), foot: asks || detailFoot() };
     case 'custom':
-      return { title: 'Food label', body: customBody() };
+      return { page: true, back, title: 'Food label', sub: forDay(), body: customBody(), foot: asks };
     case 'quick':
-      return { title: 'Calories only', body: quickBody() };
+      return { page: true, back, title: 'Calories only', sub: forDay(), body: quickBody(), foot: asks };
     case 'scan':
-      return { title: canScan() ? 'Scan a barcode' : 'Type a barcode', body: scanBody() };
+      return { page: true, back, title: canScan() ? 'Scan a barcode' : 'Type a barcode', sub: forDay(), body: scanBody(), foot: asks };
     default: {
-      const tools = `<div class="ways" role="group" aria-label="Other ways to add">${WAYS.map((w) => `<button class="card way" ${w.act}><b>${w.name}</b><small>${w.when}</small></button>`).join('')}</div>`;
-      // At large text the day and meal chips take several rows, so the other ways to add fold into one chip and the most
-      // used foods start right under the search box.
-      const more = isBigText() ? `<details class="tmore"><summary>More ways to add</summary>${tools}</details>` : tools;
+      const title = `Log ${SLOT_NAME[F.slot].toLowerCase()}`,
+        big = isBigText(),
+        // Where the four meals do not fit beside the X, or need two rows, the header has its words and they stand on top of the page.
+        below = big || isTight();
       return {
-        title: `Log ${where}`,
-        sub: whenLine(),
-        body: `${addedHtml()}${F.when ? `<div class="fwhen">${dayChips()}${slotChips()}</div>` : ''}${nightChip(F.date, 'fnight')}${aiOffered() ? `<div id="fai"${F.q.trim() ? ' hidden' : ''}>${aiFirst('logdescribe', 'logsnap')}</div>` : ''}<div class="fbox"><input id="fq" type="search" enterkeyhint="search" autocomplete="off" placeholder="${isBigText() ? 'Search foods' : 'Search 13,000+ foods'}" aria-label="Search foods" value="${esc(F.q)}"><button id="fscan" class="fscan" data-act="fmode" data-k="scan" aria-label="${barcodeWay()}"${F.q.trim() ? ' hidden' : ''}>${codeSvg}</button></div>
-        <div id="fmore"${F.q.trim() ? ' hidden' : ''}>${more}</div><div id="fres">${resultsHtml()}</div>`,
+        page: true,
+        title,
+        head: below ? undefined : slotTabs(),
+        body: `<div id="fabove"${F.q.trim() ? ' hidden' : ''}>${below ? slotTabs(' in') : ''}${dayPart()}${big ? '' : thaliHtml(F.taken)}</div>${fieldHtml()}<div id="fres">${resultsHtml()}</div><div id="fmore"${F.q.trim() ? ' hidden' : ''}><div class="fways" role="group" aria-label="Other ways to add food">${ways()}</div>${F.plus ? extras() : ''}</div>`,
+        foot: asks || putHtml(F.taken, forWhere()),
       };
     }
   }
 }
+sheetView('food', foodSheet);
 
 // ---------- live search and amount preview ----------
 let qTimer: number | undefined;
+/** The amount on the screen is another one: everything that says it follows, and the thali when the food lies on it. */
+function amountIs(g: number) {
+  const f = F.sel!,
+    v = forGrams(f, g);
+  $('#fprev')!.innerHTML = foodTotal(v);
+  $('#fmic')!.innerHTML = nutriKv(v);
+  $('#fgoes')!.innerHTML = goesIn(f, g);
+  $('#fpieces')!.innerHTML = piecesText(f, g);
+  document.querySelectorAll('[data-act=fpor]').forEach((c) => c.setAttribute('aria-pressed', String(Math.abs(+(c as HTMLElement).dataset.k! - g) < 0.01)));
+  if (F.on && !gramsIssue(g)) lay(F.taken, f, g);
+}
 if (typeof document !== 'undefined') {
   document.addEventListener('change', (e) => {
     const t = e.target as HTMLInputElement;
@@ -414,42 +574,40 @@ if (typeof document !== 'undefined') {
       clearTimeout(qTimer);
       qTimer = window.setTimeout(() => {
         updateResults();
-        if (F.q.trim()) boxToTop(t);
+        if (F.q.trim()) boxToTop(t.closest('.fsay') ?? t);
         else toTop();
       }, 120);
     } else if (t.id === 'fg' && F.sel) {
       // An emptied box means no amount: Add then asks for one, and never logs the amount that was there before.
-      const g = (F.grams = typedGrams(t.value));
-      if (g > 0) {
-        const v = forGrams(F.sel, g);
-        $('#fprev')!.innerHTML = foodTotal(v);
-        $('#fmic')!.innerHTML = nutriKv(v);
-        $('#fgoes')!.innerHTML = goesIn(F.sel, F.grams);
-        $('#fpieces')!.innerHTML = piecesText(F.sel, g);
-        document.querySelectorAll('[data-act=fpor]').forEach((c) => c.setAttribute('aria-pressed', String(Math.abs(+(c as HTMLElement).dataset.k! - g) < 0.01)));
-      }
+      F.grams = typedGrams(t.value);
+      if (F.grams > 0) amountIs(F.grams);
     }
   });
 }
 
+/** Opens the amount of a food. One that lies on the thali has the amount it lies there with. */
 export function pick(f: Food) {
-  disarm('fforget');
-  F.sel = f;
-  F.grams = lastGrams(S.used, f);
+  amountOf(f);
   setMode('detail');
+}
+function amountOf(f: Food, g?: number) {
+  disarm('fforget');
+  const l = laidAs(F.taken, f);
+  if (l?.f) l.f = f; // the food on the screen is what goes into the log: its recipe may have been changed since it was taken
+  Object.assign(F, { sel: f, fav: null, on: !!l, grams: g ?? (l?.f ? l.g : lastGrams(S.used, f)) });
 }
 /** The food on the amount screen, if any. */
 export const selectedFood = () => F.sel;
-/** Shows a food's amount screen in the food sheet, for logging it to the meal the sheet was opened for. It may be a new or changed recipe, which belongs in the lists. */
-/** Opens a food to log, with `g` grams of it, or as much as was had last time. */
+/**
+ * Opens a food to log to the meal the sheet was opened for, with `g` grams of it, or as much as was had last time. It may be a new or changed recipe,
+ * which belongs in the lists.
+ */
 export function showFood(f: Food, g?: number) {
-  disarm('fforget');
   quick.reset();
-  F.sel = f;
-  F.grams = g ?? lastGrams(S.used, f);
+  amountOf(f, g);
   F.mode = 'detail';
   F.msg = '';
-  openSheet('food');
+  show();
   toTop();
 }
 /** Logs one portion of a food that was just made to the meal the sheet is for, and closes the sheet. */
@@ -461,21 +619,23 @@ export function logServing(f: Food, said: string) {
   save();
   render(true);
 }
-/** Back to the food search, keeping the meal and date. */
+/** Back to the food search, keeping the meal, the date and what lies on the thali. */
 export function backToSearch() {
   F.mode = 'search';
-  openSheet('food');
+  show();
   toTop();
   if (wantsSearchFocus('back', F.q)) focusSoon('#fq');
 }
 
+const askAiFor = (from: 'describe' | 'photo', text = '') => (aiReady() ? void openAi(from, F.slot, F.date, text) : openPro({ slot: F.slot, date: F.date, text }));
 act({
-  logdescribe: () => (aiReady() ? void openAi('describe', F.slot, F.date) : openPro({ slot: F.slot, date: F.date })),
-  logsnap: () => (aiReady() ? void openAi('photo', F.slot, F.date) : openPro({ slot: F.slot, date: F.date })),
+  /** The typed words go to the AI. */
+  fask: () => askAiFor('describe', (F.asked = F.q.trim())),
+  logsnap: () => askAiFor('photo'),
   fwhen() {
     F.when = !F.when;
     renderSheet();
-    if (F.when) toTop();
+    if (daysShown()) toTop(); // on another day they stand on top whichever way the switch is
   },
   fday(k) {
     haptic('tap');
@@ -494,32 +654,42 @@ act({
       /* already open, or not allowed here: the field still works by itself */
     }
   },
-  /** Every food of the person's own, under the first few. */
+  /** Every favourite and every food of the person's own, where nine stood. */
   fall() {
+    const had = shown.length;
     allFoods = true;
     updateResults();
-    document.querySelectorAll<HTMLElement>('#fres [data-act="fpick"]')[FEW]?.focus({ preventScroll: true });
+    document.querySelectorAll<HTMLElement>('#fres [data-cell] [data-act="ftake"]:first-of-type')[had]?.focus({ preventScroll: true });
   },
-  /** Logs a favourite to the meal and the day of the sheet, which stays open. A second tap logs it once more. */
-  favlog(k) {
-    const f = S.favs?.find((x) => x.id === k),
-      { date, slot } = F;
-    if (!f) return;
-    landOnDay();
-    let ids: string[] = [];
-    logged(date, () => void (ids = logFav(k, date, slot).map((e) => e.id)), `Added ${f.name} to ${where()}`, {
-      undo: true,
-      onUndo() {
-        F.added = F.added.filter((id) => !ids.includes(id));
-        if (--F.favs[k] <= 0) delete F.favs[k];
-      },
-    });
-    F.added.push(...ids);
-    F.favs[k] = (F.favs[k] ?? 0) + 1;
-    save();
-    render(true);
-    renderSheet();
+  /** A food or a favourite is taken: it goes onto the thali, and one more tap is one piece more. */
+  ftake(k, el) {
+    const x = thingOf(k);
+    if (!x) return;
+    const pic = el.closest?.('[data-cell]')?.querySelector('img') ?? el;
+    take(F.taken, x, 'es' in x ? 0 : lastGrams(S.used, x));
+    haptic('tap');
+    sync(x, pic.getBoundingClientRect?.());
+    searched = !!F.q.trim();
+    markWords();
   },
+  fless(k) {
+    const x = thingOf(k);
+    if (!x) return;
+    less(F.taken, k);
+    haptic('tap');
+    sync(x);
+    const at = document.activeElement;
+    if (!at || at === document.body) $<HTMLElement>(`#fres [data-act="ftake"][data-k="${CSS.escape(k)}"]`)?.focus({ preventScroll: true });
+  },
+  /** How much of it: from its number, or from the food on the thali. */
+  famount(k) {
+    const l = F.taken.find((x) => x.k === k);
+    if (!l) return;
+    if (l.f) return pick(l.f);
+    Object.assign(F, { sel: null, fav: l, on: true });
+    setMode('detail');
+  },
+  fput: () => putAll(),
   fnight() {
     haptic('tap');
     F.date = pickNight(F.date);
@@ -533,111 +703,78 @@ act({
     if (F.mode !== 'search' && F.mode !== 'quick') return renderSheet();
     if (F.mode === 'search' && !F.q.trim()) updateResults();
     document.querySelectorAll('[data-act=fslot]').forEach((c) => c.setAttribute('aria-pressed', String((c as HTMLElement).dataset.k === k)));
+    syncPut(F.taken, forWhere()); // on another day than today the button names the meal
     const h = F.mode === 'search' && $('#sheet-t');
     if (h) h.textContent = `Log ${SLOT_NAME[F.slot].toLowerCase()}`;
   },
   fmode(k) {
     setMode(k as Mode);
-    if (k !== 'search') return;
-    if (F.q.trim()) boxToTop($('#fq')); // back to the results, where they were left
-    focusSoon('#fq');
   },
-  fpick(k) {
-    const f = results[+k];
+  /** One step back, to the foods: with the arrow, and with Android's back. */
+  fback: () => toFoods(),
+  fdone() {
+    const wrong = F.sel && gramsIssue(F.grams);
+    if (wrong) return refuse(wrong, '#fg');
+    toFoods();
+  },
+  foff() {
+    const k = F.sel ? keyOf(F.sel) : (F.fav?.k ?? '');
+    off(F.taken, k);
+    haptic('tap');
+    toFoods();
+  },
+  fpick(k, el) {
+    // By the row itself first: the foot of the sheet can be drawn again with the rows left as they stand, and then their places are not those of `results`.
+    const key = el?.closest?.<HTMLElement>('[data-cell]')?.dataset.cell,
+      x = key ? thingOf(key) : undefined,
+      f = x && !('es' in x) ? x : results[+k];
     if (f) pick(f);
   },
   fforget() {
     const f = F.sel;
     if (!f || !arm('fforget', drawSheet('food', '[data-act="fforget"]'))) return;
     forgetFood(f.id);
+    off(F.taken, keyOf(f));
     quick.reset();
     save();
     toast(`Deleted ${f.name}. Meals you already logged keep it.`);
     setMode('search');
   },
   fstep(k) {
-    if (!F.sel) return;
-    // Re-worked from the amount now in the box, so a typed amount steps by its own size.
-    const to = stepAmount(F.sel, F.grams, +k);
-    if (to === F.grams) return; // one piece is the least
-    F.grams = to;
+    if (F.fav) F.fav.n = Math.max(1, F.fav.n + +k);
+    else if (F.sel) {
+      // Re-worked from the amount now in the box, so a typed amount steps by its own size.
+      const to = stepAmount(F.sel, F.grams, +k);
+      if (to === F.grams) return; // one piece is the least
+      setAmount(to);
+    } else return;
     haptic('tap');
     renderSheet();
   },
   fpor(k) {
-    F.grams = +k;
+    setAmount(+k);
     haptic('tap');
     renderSheet();
   },
   fadd() {
     const wrong = gramsIssue(F.sel && F.grams);
     if (!F.sel || wrong) return refuse(wrong, '#fg');
-    const { sel, grams, date, slot } = F;
-    closeSheet();
-    landOnDay();
-    logged(date, () => logFood(date, slot, sel, grams), `Added to ${where()}`);
-    save();
-    render(true);
+    lay(F.taken, F.sel, F.grams);
+    putAll();
   },
-  /** Adds the food and goes back to search with the sheet still open, for meals made of several foods. */
+  /** Lays the food on the thali and goes back to the search, for meals made of several foods. */
   faddmore() {
     const wrong = gramsIssue(F.sel && F.grams);
     if (!F.sel || wrong) return refuse(wrong, '#fg');
-    const { sel, grams, date } = F;
-    landOnDay();
-    logged(date, () => addHere(sel, grams), `Added to ${where()}`);
-    save();
-    render(true);
+    const x = F.sel,
+      from = $('.fhp')?.getBoundingClientRect();
+    haptic('tap');
     const typed = wantsSearchFocus('more', F.q);
     F.q = '';
     setMode('search');
+    lay(F.taken, x, F.grams);
+    sync(x, from);
     if (typed) focusSoon('#fq');
-  },
-  /** The + on a search row: adds the usual portion without leaving the list. */
-  fquick(k) {
-    const f = results[+k];
-    if (!f) return;
-    const { date } = F;
-    const g = lastGrams(S.used, f);
-    const por = plusAmount(f); // before it is logged: what the row says
-    landOnDay();
-    logged(date, () => addHere(f, g), `Added ${por} to ${where()}`, {
-      undo: true,
-      onUndo: (ids) =>
-        ids.forEach((id) => {
-          const i = F.added.indexOf(id);
-          if (i >= 0) F.added.splice(i, 1);
-          unmark(id);
-        }),
-    });
-    save();
-    // The search and the place in the list stay, so a second tap is a second helping: with the box emptied and the sheet at its
-    // top the X stood under the finger, and closed it (27 December 2026). The next search takes the place of this one.
-    render(true);
-    // The line that says what was added stands above the list and pushed it down: the row stays under the finger.
-    const row = () => document.querySelector(`#fres [data-act="fquick"][data-f="${CSS.escape(String(f.id))}"]`),
-      was = row()?.getBoundingClientRect().top;
-    renderSheet();
-    const is = row()?.getBoundingClientRect().top,
-      b = $('.sheet-b');
-    if (b && was != null && is != null) b.scrollTop += is - was;
-    searched = !!F.q.trim();
-    if (wantsSearchFocus('quick', Date.now() - leftBox < 1000 ? F.q : '')) setTimeout(() => ($('#fq')?.focus({ preventScroll: true }), markWords()), 60);
-    flashLater(() => [row()?.closest('.rq')]);
-  },
-  fundo() {
-    const id = F.added.pop();
-    if (!id) return;
-    const k = F.markOf[id],
-      was = F.wasUsed[id];
-    if (was) S.used[k] = was;
-    else if (k !== undefined) delete S.used[k];
-    unmark(id);
-    removeEntry(id);
-    save();
-    render(true);
-    renderSheet();
-    toast('Removed');
   },
   cbasis(k) {
     haptic('tap');
@@ -650,6 +787,15 @@ act({
     inp.disabled = k !== 'serv';
   },
 });
+function toFoods() {
+  setMode('search');
+  if (F.q.trim()) boxToTop($('.fsay')); // back to the results, where they were left
+}
+/** Another amount of the food on the screen. It counts at once where the food lies on the thali. */
+function setAmount(g: number) {
+  F.grams = g;
+  if (F.on && F.sel) lay(F.taken, F.sel, g);
+}
 
 forms({
   customfood(f) {
@@ -685,7 +831,7 @@ forms({
       wrong = tooMany || macroIssue([kcal, protein, carbs, fat]);
     if (kcal == null || wrong) return refuse(wrong, tooMany ? '[name="kcal"]' : '[name="fat"]');
     const { date, slot } = F;
-    closeSheet();
+    done();
     landOnDay();
     const name = String(d.get('name') || '').trim();
     // With a name the database knows, vitamins and minerals are estimated from that food (src/estimate.ts).

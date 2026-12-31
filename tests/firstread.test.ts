@@ -15,14 +15,15 @@ const today = { ...(await import('../src/views/today')), ...(await import('../sr
 const train = await import('../src/views/train');
 const progress = await import('../src/views/progress');
 const settings = await import('../src/views/settings');
+const welcome = await import('../src/views/welcome');
 const meals = await import('../src/views/meals');
 const steps = await import('../src/views/steps');
 const food = await import('../src/views/food');
 const { foodLogSheet } = await import('../src/views/foodlog');
-const { quickSheet } = await import('../src/views/quick');
+const { extras } = await import('../src/views/quick');
 const { microList, microNote } = await import('../src/views/micro');
 const { nutrientSeries } = await import('../src/foodlog');
-const { checkinCard, checkIn } = await import('../src/views/checkin');
+const { checkinCard, checkIn, weekOf } = await import('../src/views/checkin');
 const { planFor } = await import('../src/data/plan');
 
 const T = '2026-12-21'; // a Monday
@@ -73,19 +74,19 @@ describe('numbers beside each other add up', () => {
     [82.7, 82.6, 82.5, 82.4, 82.4, 82.3, 82.3].forEach((kg, i) => (app.S.weights[addDays(T, i - 6)] = kg));
     const h = read(today.habits(T));
     expect(h).toContain('82.3 kg');
-    expect(h).toContain('6.3 kg to goal');
+    expect(h).toContain('6.3 kg to go');
   });
-  it('says the ringed weight is an average, since no weigh-in had it', () => {
+  it('says the weight on the wall is an average, since no weigh-in had it', () => {
     for (let i = 0; i < 30; i++) app.S.weights[addDays(T, -i)] = +(82.3 + 0.06 * i).toFixed(1);
     app.ACT.tmetric('w', {} as HTMLElement, {} as Event);
-    expect(read(progress.vProgress())).toMatch(/Lowest average: [\d.]+ kg today/);
+    expect(read(progress.vProgress())).toMatch(/[\d.]+ kg Average, today/);
   });
   it('has one daily average of a week, on Progress, in the food log and in the Macros sheet', () => {
     for (let i = 0; i <= 8; i++) app.S.days[addDays(T, -i)] = { e: [entry({ kcal: 1500 + i * 50, protein: 60 + i * 5 })] };
     app.ACT.tmetric('p', {} as HTMLElement, {} as Event);
     app.ACT.trange('7', {} as HTMLElement, {} as Event);
     // The seven full days before today: 65, 70 … 95 g.
-    expect(read(progress.vProgress())).toContain('80 g Target 140 g, logged 7 of 7 days');
+    expect(read(progress.vProgress())).toMatch(/80 g of protein a day.*target 140.*Logged 7 of the 7 days before today\./);
     expect(read(foodLogSheet().body)).toContain('80 g protein, logged 7 of 7 days');
     expect(nutrientSeries('protein', 7, T)).toMatchObject({ avg: 80, logged: 7, total: 7 });
     expect(nutrientSeries('protein', 7, T).pts, 'the chart still ends on today').toHaveLength(7);
@@ -120,7 +121,7 @@ describe('workouts are counted one way', () => {
 
 describe('words that explain themselves', () => {
   it('says what the app is for in words nobody has to learn first', () => {
-    expect(read(settings.vWelcome())).toContain('Write down what you eat and train. It’s free, and once you’re in it works without internet.');
+    expect(read(welcome.vWelcome())).toContain('See the calories in your dal, roti and chai. It’s free, and once you’re in it works without internet.');
   });
   it('asks about a normal week in answers that do not overlap, with one for someone on their feet all day', () => {
     const h = read(settings.planFields({}));
@@ -186,15 +187,17 @@ describe('words that explain themselves', () => {
   it('calls the check-in what it shows, and enough protein enough', () => {
     for (let i = 0; i < 20; i++) app.S.days[addDays(T, -i)] = { e: [entry({ kcal: 2000, protein: 150 })] };
     const h = read(checkinCard(checkIn()!));
-    expect(h).toContain('Your week 14 to 20 Dec');
-    expect(h).toContain('days with enough protein');
+    expect(h).toContain('Your week 2,000 calories a day');
+    expect(weekOf()).toBe('Your week, 14 to 20\u00a0Dec'); // under the title of the screen
+    expect(h).toContain('7 of 7 enough protein');
   });
 });
 
 describe('one word for one thing', () => {
   it('logs what was eaten, drunk or walked', () => {
-    const h = read(quickSheet().body);
-    expect(h).toContain('Log weight Log water Log steps');
+    const h = read(extras());
+    expect(h).toBe('Water Steps Weight Start workout Log a walk or sport');
+    expect(extras()).toContain('aria-label="Log something else"');
     expect(today.habits(T)).toContain('Log or change steps');
     expect(food.foodSheet().title).toMatch(/^Log (breakfast|lunch|snacks|dinner)$/);
   });
@@ -203,7 +206,7 @@ describe('one word for one thing', () => {
     expect(h).toContain('Steps on your phone or watch');
     expect(h).not.toContain('Type the count');
   });
-  it('heads the foods to pick from with plain words', () => {
+  it('has the foods to pick from without a word about where they come from', () => {
     const f = (id: string, name: string): Food => ({ id, name, src: 'u', v: vec({ kcal: 100 }), portions: [] }) as unknown as Food;
     app.S.myFoods = [f('u:1', 'Dal'), f('u:2', 'Roti')];
     app.S.used = { 'u:1': [T, 80, 5] } as never;
@@ -211,7 +214,8 @@ describe('one word for one thing', () => {
     const h = read(food.foodSheet().body);
     expect(h).not.toContain('Most used, at your last amount');
     expect(h).not.toContain('Recent and your foods');
-    expect(h).toContain('Your foods');
+    expect(h).toContain('Dal');
+    expect(h).toContain('Roti');
   });
   it('offers the label and calories only under the same names everywhere', () => {
     expect(read(food.scanBody())).toContain('Food label');

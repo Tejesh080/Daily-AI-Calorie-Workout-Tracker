@@ -1,5 +1,6 @@
 // The owner's 3D man doing an exercise (owner, 28 December 2026: "yes, build it with my 3D man"). His body is the light one of "Muscles this
-// week"; the graphics chip bends it by the 26 bones of src/moves/bones.ts, in the same dark studio. Only the light body moves: across a phone its
+// week"; the graphics chip bends it by the 26 bones of src/moves/bones.ts, in the light of the same studio. He stands on the wall of the page
+// (31 December 2026): nothing is drawn behind him but his shadow, a soft one at his feet and one thrown onto that wall. Only the light body moves: across a phone its
 // triangles are three pixels wide, and fibres and weave are worked out for each pixel, so the fine one would add nothing that can be seen.
 // Loaded with import(), draws only when asked to, and gives everything back with end(). When he moves and when he stops: src/views/moveman.ts.
 import { SIZE } from '../body.worker';
@@ -13,11 +14,12 @@ const TIPS = [12, 14, 16, 18, 21];
 /** Balls that stand for him where only his size counts: 13 for each half. */
 const BALLS = 26;
 const CAM = `
-uniform vec4 turn; uniform vec3 eye; uniform vec2 fit; uniform float away; uniform vec3 roll; varying vec3 N, P;
+uniform vec4 turn; uniform vec3 eye; uniform vec2 fit; uniform float away; uniform vec3 roll; uniform vec4 wall; varying vec3 N, P;
 vec3 cam(vec3 v){ vec3 q=vec3(v.x*turn.y+v.y*turn.x, v.z, v.x*turn.x-v.y*turn.y); return vec3(q.x, q.y*turn.w-q.z*turn.z, q.y*turn.z+q.z*turn.w); }
 /** The whole of him tipped to his side, around a line along the floor. */
 vec3 tip(vec3 v){ return vec3(v.x*roll.x+v.z*roll.y, v.y, v.z*roll.x-v.x*roll.y+roll.z); }
-void put(){ float w=1.-P.z/away; gl_Position=vec4(P.x*fit.x,P.y*fit.y,-P.z*.02*w,w); }`;
+/** With wall.w, pressed flat onto the wall wall.z behind his middle, thrown from there by wall.xy for each unit before it. */
+void put(){ if(wall.w>0.) P=vec3(P.xy+wall.xy*max(P.z+wall.z,0.),-wall.z); float w=1.-P.z/away; gl_Position=vec4(P.x*fit.x,P.y*fit.y,-P.z*.02*w,w); }`;
 const MAN = `
 attribute vec3 p; attribute vec3 n; attribute vec2 k; attribute vec2 a; attribute vec2 c; attribute vec4 bi; attribute vec4 bw;
 uniform float side, L[12]; uniform vec4 Q[${BONES * 2}]; varying vec4 V, T; varying vec2 C;${CAM}
@@ -62,7 +64,22 @@ attribute vec3 p; uniform vec4 S[${SHADES}]; uniform vec2 mid; varying vec2 F; v
 void main(){ vec3 q=vec3(p.xy+mid,0.); F=p.xy; float o=1.; for(int i=0;i<${SHADES};i++) if(S[i].w>0.) o*=dim(q,S[i],.62); O=o; N=vec3(0.); P=cam(q-eye); put(); }`;
 const FLOORF = `
 precision highp float; varying vec2 F; varying float O;
-void main(){ float pool=1.-smoothstep(3.,13.,length(F)); vec3 c=vec3(.175,.18,.185)*pool*.62*O; gl_FragColor=vec4(c,max((1.-O)*pool*.9,pool*.55)); }`;
+void main(){ float pool=1.-smoothstep(3.,13.,length(F)); gl_FragColor=vec4(0.,0.,0.,(1.-O)*pool*.75); }`;
+/** The shadow on the wall: how far down and to the right it is thrown, how far behind his middle the wall is, and how dark it is. */
+const WALL = [0.62, -0.12, 6] as const,
+  DARK = 0.34;
+/** He and his things as one flat shape, into a small picture. */
+const FLAT = `precision mediump float; void main(){ gl_FragColor=vec4(0.,0.,0.,1.); }`;
+/** That picture over the whole canvas: soft, and gone before it reaches an edge, so that it never ends in a straight line. */
+const CAST = `attribute vec2 p; varying vec2 U; void main(){ U=p*.5+.5; gl_Position=vec4(p,0.,1.); }`;
+const CASTF = `
+precision mediump float; uniform sampler2D map; uniform vec2 px; varying vec2 U;
+float at(float x, float y){ return texture2D(map,U+vec2(x,y)*px).a; }
+void main(){
+  float a=at(0.,0.)*4.+(at(1.,1.)+at(-1.,1.)+at(1.,-1.)+at(-1.,-1.))*2.+(at(2.4,0.)+at(-2.4,0.)+at(0.,2.4)+at(0.,-2.4))*1.5+at(2.,2.)+at(-2.,2.)+at(2.,-2.)+at(-2.,-2.);
+  vec2 e=smoothstep(0.,.08,U)*smoothstep(0.,.08,1.-U);
+  gl_FragColor=vec4(0.,0.,0.,a/22.*e.x*e.y*${DARK});
+}`;
 
 export interface Man {
   canvas: HTMLCanvasElement;
@@ -81,6 +98,8 @@ export interface Man {
   yaw(): number;
   /** The picture in pixels of the screen, and how many of them at its right are under the buttons: what is long ends before those. */
   size(w: number, h: number, keep?: number): void;
+  /** The shadow on the wall behind him: not for a small picture, nor on a phone that is slow with him. */
+  shadow(on: boolean): void;
   end(): void;
 }
 
@@ -157,6 +176,10 @@ export async function makeMan(lost: () => void): Promise<Man | null> {
     thing = program(THING, THINGF, ['p', 'n', 'k']),
     floor = program(FLOOR, FLOORF, ['p']);
   if (!skin || !thing || !floor) return null;
+  // Without these three he has no shadow on the wall, and everything else is the same.
+  const flatSkin = program(MAN, FLAT, ['p', 'n', 'k', 'a', 'c', 'bi', 'bw']),
+    flatThing = program(THING, FLAT, ['p', 'n', 'k']),
+    cast = program(CAST, CASTF, ['p']);
 
   const buffer = (t: number, d: BufferSource) => { const b = gl.createBuffer()!; gl.bindBuffer(t, b); gl.bufferData(t, d, gl.STATIC_DRAW); return b; }; // prettier-ignore
   const body = await (her ? readHer() : readMan()),
@@ -179,6 +202,38 @@ export async function makeMan(lost: () => void): Promise<Man | null> {
       gl.ELEMENT_ARRAY_BUFFER,
       new Uint32Array(Array.from({ length: GRID * GRID }, (_, i) => ((q) => [q, q + 1, q + GRID + 1, q + GRID + 1, q + 1, q + GRID + 2])(Math.floor(i / GRID) * (GRID + 1) + (i % GRID))).flat()),
     );
+  const sheet = buffer(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]));
+  let small: { f: WebGLFramebuffer; t: WebGLTexture; w: number; h: number } | null = null,
+    none = !flatSkin || !flatThing || !cast,
+    shaded = true;
+  const drop = () => {
+    if (small) {
+      gl.deleteFramebuffer(small.f);
+      gl.deleteTexture(small.t);
+    }
+    small = null;
+  };
+  /** The small picture of the shadow: a quarter of the canvas, no more than 256 px high. */
+  const shade = (W: number, H: number) => {
+    const h = Math.max(1, Math.min(256, Math.round(H / 4))),
+      w = Math.max(1, Math.round((W * h) / H));
+    if (none || (small && small.w === w && small.h === h)) return;
+    drop();
+    const f = gl.createFramebuffer(),
+      t = gl.createTexture();
+    if (!f || !t) return void (none = true);
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); // prettier-ignore
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    small = { f, t, w, h };
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+      drop();
+      none = true;
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  };
   gl.enable(gl.DEPTH_TEST);
   gl.clearColor(0, 0, 0, 0);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -283,14 +338,73 @@ export async function makeMan(lost: () => void): Promise<Man | null> {
       // Closer: the same picture, larger than the canvas and moved, so that nothing of him is worked out again. Never past its own edge.
       seen = place(part);
       const [cx, cy] = middle();
-      gl.viewport(Math.round(W / 2 - aside - (wide / 2) * near * (1 + cx)), Math.round((H / 2) * (1 - near * (1 + cy))), Math.round(wide * near), Math.round(H * near));
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      const view = [W / 2 - aside - (wide / 2) * near * (1 + cx), (H / 2) * (1 - near * (1 + cy)), wide * near, H * near],
+        look = (k = 1, down = k) => gl.viewport(Math.round(view[0] * k), Math.round(view[1] * down), Math.round(view[2] * k), Math.round(view[3] * down));
+      const drawThings = (g: Prog) => {
+        attributes(3);
+        for (const q of puts) {
+          const t = get(q.mesh);
+          gl.bindBuffer(gl.ARRAY_BUFFER, t.v);
+          for (const [i, n, o] of [[0, 3, 0], [1, 3, 12], [2, 1, 24]] as const) gl.vertexAttribPointer(i, n, gl.FLOAT, false, 28, o); // prettier-ignore
+          gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, t.f);
+          gl.uniform4fv(g.u('rq'), q.turn ?? [0, 0, 0, 1]);
+          gl.uniform3fv(g.u('at'), q.at);
+          gl.uniform3fv(g.u('size'), q.size ?? [1, 1, 1]);
+          gl.uniform1f(g.u('side'), q.side ?? 1);
+          gl.drawElements(gl.TRIANGLES, t.n, gl.UNSIGNED_INT, 0);
+        }
+      };
+      const drawSkin = (g: Prog) => {
+        attributes(7);
+        gl.bindBuffer(gl.ARRAY_BUFFER, points);
+        for (const [i, n, t, o] of [[0, 3, gl.SHORT, 0], [1, 3, gl.SHORT, 8], [3, 2, gl.UNSIGNED_BYTE, 14], [4, 2, gl.SHORT, 16]] as const) gl.vertexAttribPointer(i, n, t, true, SIZE, o); // prettier-ignore
+        gl.vertexAttribPointer(2, 2, gl.UNSIGNED_BYTE, false, SIZE, 6);
+        gl.bindBuffer(gl.ARRAY_BUFFER, bones);
+        gl.vertexAttribPointer(5, 4, gl.UNSIGNED_BYTE, false, 8, 0);
+        gl.vertexAttribPointer(6, 4, gl.UNSIGNED_BYTE, true, 8, 4);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, faces);
+        for (const one of [1, -1]) {
+          gl.uniform4fv(g.u('Q[0]'), duals((one > 0 ? l : r).bones, Q));
+          gl.uniform1f(g.u('side'), one);
+          gl.frontFace(one > 0 ? gl.CCW : gl.CW);
+          gl.drawElements(gl.TRIANGLES, many, gl.UNSIGNED_INT, 0);
+        }
+      };
 
-      common(floor);
+      // First the shadow on the wall: he and his things once more, flat and small, then that soft over the whole canvas. Under everything else.
+      const wall = shaded ? small : null;
+      if (wall) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, wall.f);
+        gl.viewport(0, 0, wall.w, wall.h);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        look(wall.w / W, wall.h / H);
+        gl.disable(gl.CULL_FACE);
+        for (const [g, roll, up, paint] of [[flatThing!, 0, 0, drawThings], [flatSkin!, tilt(), lift(), drawSkin]] as const) {
+          common(g, roll, up);
+          gl.uniform4f(g.u('wall'), ...WALL, 1);
+          paint(g);
+        }
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      }
+      gl.viewport(0, 0, W, H);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.disable(gl.CULL_FACE);
       gl.depthMask(false);
       gl.enable(gl.BLEND);
       attributes(1);
+      if (wall) {
+        gl.useProgram(cast!.pr);
+        gl.bindTexture(gl.TEXTURE_2D, wall.t);
+        gl.uniform2f(cast!.u('px'), (0.007 * H) / W, 0.007);
+        gl.bindBuffer(gl.ARRAY_BUFFER, sheet);
+        gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 8, 0);
+        gl.disable(gl.DEPTH_TEST);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        gl.enable(gl.DEPTH_TEST);
+      }
+      look();
+
+      common(floor);
       gl.bindBuffer(gl.ARRAY_BUFFER, ground);
       gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 12, 0);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, cells);
@@ -302,40 +416,16 @@ export async function makeMan(lost: () => void): Promise<Man | null> {
 
       if (puts.length) {
         common(thing);
-        attributes(3);
         gl.uniform4fv(thing.u('S[0]'), spheres(BALLS, him));
-        for (const q of puts) {
-          const t = get(q.mesh);
-          gl.bindBuffer(gl.ARRAY_BUFFER, t.v);
-          for (const [i, n, o] of [[0, 3, 0], [1, 3, 12], [2, 1, 24]] as const) gl.vertexAttribPointer(i, n, gl.FLOAT, false, 28, o); // prettier-ignore
-          gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, t.f);
-          gl.uniform4fv(thing.u('rq'), q.turn ?? [0, 0, 0, 1]);
-          gl.uniform3fv(thing.u('at'), q.at);
-          gl.uniform3fv(thing.u('size'), q.size ?? [1, 1, 1]);
-          gl.uniform1f(thing.u('side'), q.side ?? 1);
-          gl.drawElements(gl.TRIANGLES, t.n, gl.UNSIGNED_INT, 0);
-        }
+        drawThings(thing);
       }
 
       common(skin, tilt(), lift());
       gl.enable(gl.CULL_FACE);
-      attributes(7);
-      gl.bindBuffer(gl.ARRAY_BUFFER, points);
-      for (const [i, n, t, o] of [[0, 3, gl.SHORT, 0], [1, 3, gl.SHORT, 8], [3, 2, gl.UNSIGNED_BYTE, 14], [4, 2, gl.SHORT, 16]] as const) gl.vertexAttribPointer(i, n, t, true, SIZE, o); // prettier-ignore
-      gl.vertexAttribPointer(2, 2, gl.UNSIGNED_BYTE, false, SIZE, 6);
-      gl.bindBuffer(gl.ARRAY_BUFFER, bones);
-      gl.vertexAttribPointer(5, 4, gl.UNSIGNED_BYTE, false, 8, 0);
-      gl.vertexAttribPointer(6, 4, gl.UNSIGNED_BYTE, true, 8, 4);
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, faces);
       const bright = effort(m, repAt(m, ms, reps));
       gl.uniform1fv(skin.u('L[0]'), lit.map((v) => v * bright)); // prettier-ignore
       gl.uniform1f(skin.u('dim'), 0);
-      for (const one of [1, -1]) {
-        gl.uniform4fv(skin.u('Q[0]'), duals((one > 0 ? l : r).bones, Q));
-        gl.uniform1f(skin.u('side'), one);
-        gl.frontFace(one > 0 ? gl.CCW : gl.CW);
-        gl.drawElements(gl.TRIANGLES, many, gl.UNSIGNED_INT, 0);
-      }
+      drawSkin(skin);
     },
     turn: (d) => void (by += d),
     yaw: () => by,
@@ -355,9 +445,12 @@ export async function makeMan(lost: () => void): Promise<Man | null> {
     size(w, h, under = 0) {
       keep = under;
       if (w !== canvas.width || h !== canvas.height) [canvas.width, canvas.height] = [w, h];
+      shade(w, h);
     },
+    shadow: (on) => void (shaded = on),
     end() {
       over = true;
+      drop();
       gl.getExtension('WEBGL_lose_context')?.loseContext();
       canvas.remove();
     },

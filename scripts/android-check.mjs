@@ -1,14 +1,15 @@
 // Drives the debug APK on an Android emulator and saves full-screen screenshots and logs, to catch what only
-// goes wrong inside the Android app: status bar and gesture bar overlap, the on-screen keyboard, dark mode,
+// goes wrong inside the Android app: status bar and gesture bar overlap, the on-screen keyboard, the phone's dark setting,
 // the splash screen and the back button. Run by .github/workflows/android-check.yml; read the artifact it uploads.
 import { _android as android } from 'playwright-core';
 import { spawn } from 'node:child_process';
 import { createWriteStream, mkdirSync, writeFileSync } from 'node:fs';
+import { answerQuestions } from './welcome.mjs';
 
 const OUT = process.env.OUT || 'emu-out';
 const PKG = 'com.calsandreps.app';
 // The check runs as two parts, each on its own freshly booted emulator (see .github/workflows/android-check.yml):
-// 'main' is light and dark mode and the phone held sideways, 'bigtext' is the narrowest page and large text. The second
+// 'main' is every screen, the phone set to dark and the phone held sideways, 'bigtext' is the narrowest page and large text. The second
 // part does only the setup it needs (the onboarding and the seeded history), so an emulator that has run for 10 minutes
 // never has to take the text size.
 const main = process.env.PART !== 'bigtext';
@@ -57,7 +58,7 @@ const sh = async (c) => {
 note(`device ${device.model()} sdk ${(await sh('getprop ro.build.version.sdk')).trim()} webview ${(await sh("dumpsys webviewupdate | grep -m1 'Current WebView package'")).trim()}`);
 
 async function shot(name, fast = false) {
-  if (!main && name.startsWith('light-')) return; // setup for large text, already shown by the main part
+  if (!main && name.startsWith('main-')) return; // setup for large text, already shown by the main part
   const f = `${OUT}/${String(++n).padStart(2, '0')}-${name}.png`;
   // The emulator draws in software and lags behind the page; wait for the page to paint a fresh frame first.
   // With a time limit: a page that has stopped drawing never answers, and the picture then shows that it has.
@@ -483,7 +484,17 @@ async function metrics(label) {
   });
   note(`metrics ${label}: ${JSON.stringify(m)}`);
 }
+/** Closes whatever is open, as a person does: Back goes one step at a time (from a food to the list it was found in), and what was not saved asks once. */
+const closeAll = async () => {
+  for (let i = 0; i < 6 && (await page.locator('#sheet .sheet-p').count()); i++) {
+    const leave = page.locator('#sheet [data-act=ediscard]');
+    if (await leave.count()) await leave.first().click();
+    else await back();
+    await sleep(500);
+  }
+};
 const go = async (hash) => {
+  await closeAll();
   await page.evaluate((h) => {
     location.hash = h;
     scrollTo(0, 0);
@@ -495,11 +506,18 @@ const bottom = async () => {
   await sleep(700);
 };
 
-// A meal on Today is its name and its calories until it is tapped: opened, its foods are on the page to be tapped.
+// A meal on Today is a plate with its name and its calories. Tapped, its foods are on the page to be tapped, one meal at a time.
 async function openMeal(slot) {
-  const head = `#view .diary [data-act=mealopen][data-k=${slot}]`;
+  const head = `#view .mealp [data-act=mealopen][data-k=${slot}]`;
   if ((await page.getAttribute(head, 'aria-expanded')) !== 'true') await page.click(head);
   await sleep(500);
+}
+/** The meal that has a photo of the person's own: after a restart none is open. */
+async function openMealWithPhoto() {
+  for (const slot of ['b', 'l', 's', 'd']) {
+    if (await page.locator('#view button.mpic').count()) return;
+    if (await page.locator(`#view .mealp [data-act=mealopen][data-k=${slot}]`).count()) await openMeal(slot);
+  }
 }
 
 // A meal of several foods is one line with one name: a tap opens its foods, and Edit meal changes all of it.
@@ -576,7 +594,7 @@ async function trainParts(name) {
   await hideKeyboard();
   await whole(`${name} train, a line typed`);
   await back();
-  if (!(await page.locator('#view .whero, #view .nextup').count())) throw new Error('Back did not lead from the search to the first page of Train');
+  if (!(await page.locator('#view .tnext, #view .nextup').count())) throw new Error('Back did not lead from the search to the first page of Train');
 }
 // The workout editor: a line for each exercise, and a tap opens one to its boxes. Nothing in it is changed.
 async function workoutEditor(name) {
@@ -594,6 +612,10 @@ async function workoutEditor(name) {
   await back();
   if (await page.locator('#sheet .sheet-p').count()) throw new Error('Back did not close the workout editor');
 }
+// Meals is left on Saved when that was used last: its back button leads to the dishes.
+async function dishesPart() {
+  if (await page.locator('[data-act=msec][data-k=explore]').count()) await page.click('[data-act=msec][data-k=explore]');
+}
 // Every part of Meals and every sheet of it: with one part on the screen, a word broken in two in the other went unseen.
 async function mealsParts(name) {
   const look = async (what) => {
@@ -601,29 +623,31 @@ async function mealsParts(name) {
     await shot(`${name}-${what}`);
     await whole(`${name} ${what}`);
   };
-  const part = (k) => page.click(`[data-act=msec][data-k=${k}]`);
   await go('meals');
-  await part('explore');
-  await page.waitForSelector('.xcard', { timeout: 15000 });
+  await dishesPart();
+  await page.waitForSelector('.xlook', { timeout: 15000 });
   await look('explore');
-  // The + of a dish logs it with one tap of a real finger, stands as a tick, and Undo takes it back.
-  const foods = () => page.evaluate(() => document.querySelectorAll('.xcard .radd.ok').length);
-  const had = await foods();
-  await tap('.xcard .radd:not(.ok)');
+  // The button under the dish on show adds it with one tap of a real finger, says so, and Undo takes it back. A tile
+  // brings another dish on show until one is found that is not added yet.
+  for (let i = 1; !(await page.locator('#xadd [data-act=dadd]').count()) && i < 8; i++) {
+    await page.click(`.xpick [data-act=exdish][data-k="${i}"]`);
+    await sleep(500);
+  }
+  await tap('#xadd [data-act=dadd]');
   await sleep(500);
-  if ((await foods()) !== had + 1) throw new Error('The + on a dish did not log it');
+  if (!(await page.locator('#xadd .xdone').count())) throw new Error('Add under a dish did not add it');
   await page.click('.toast-undo');
   await sleep(500);
-  if ((await foods()) !== had) throw new Error('Undo did not take the dish back');
+  if (!(await page.locator('#xadd [data-act=dadd]').count())) throw new Error('Undo did not take the dish back');
   await page.click('[data-act=exeats]');
   await look('how-you-eat');
   await back();
   await bottom();
   await look('explore-bottom');
   await page.evaluate(() => window.scrollTo(0, 0));
-  await page.click('#view .xcard .xco >> nth=0');
+  await page.click('#view .xdish.on');
   await page.waitForSelector('#sheet .dgives', { timeout: 15000 });
-  // A dish that is logged has no box for the amount until "Log again" is tapped.
+  // A dish that is logged has no box for the amount until "Add again" is tapped.
   if (await page.locator('#sheet [data-act=dmore]').count()) {
     if (await page.locator('#sheet #dg').count()) throw new Error('A logged dish has a box for the amount beside Edit');
     await look('dish-logged');
@@ -633,19 +657,22 @@ async function mealsParts(name) {
   await look('dish');
   await page.click('#sheet [data-act=dsave]'); // for Saved below
   await back();
+  await tap('[data-act=exfind]');
   await tap('#exq');
   await page.keyboard.type('paneer');
   await sleep(900);
   await shot(`${name}-dish-search-keyboard`);
   await hideKeyboard();
   await look('dish-search');
-  await back(); // empties the search, and does not leave Meals
-  if (!(await page.locator('.xshelf').count())) throw new Error('Back did not go from the search to all dishes');
+  await back(); // closes the search, and does not leave Meals
+  if (!(await page.locator('.xlook').count())) throw new Error('Back did not go from the search to all dishes');
   await page.click('[data-act=dishes] >> nth=0');
   await look('dishes');
   await back();
-  await part('saved');
+  await page.click('[data-act=msec][data-k=saved]');
   await look('saved');
+  await back(); // goes to the dishes, and does not leave Meals
+  if (!(await page.locator('.xlook').count())) throw new Error('Back did not go from Saved to the dishes');
 }
 // The four parts of Progress and the sheet for measurements, logged once and taken out again.
 async function progressParts(name) {
@@ -665,7 +692,7 @@ async function progressParts(name) {
   await shot(`${name}-measurements`);
   await whole(`${name} measurements`);
   await page.fill('form[data-form=tape] input[name=waist]', '92.5');
-  await page.click('form[data-form=tape] button.btn');
+  await page.click('button[form=tform]');
   await page.waitForSelector('.tprows .lift', { timeout: 8000 });
   await whole(`${name} progress body, measured`);
 }
@@ -673,13 +700,7 @@ async function progressParts(name) {
 async function overTheTarget(name) {
   await go('today');
   await page.click('[data-act=quickadd]');
-  await sleep(700);
-  await page.click('[data-act=qsearch]');
   await sleep(1000);
-  await hideKeyboard();
-  // At large text the other ways to add are folded into one button, "More ways to add".
-  const fold = page.locator('#sheet .tmore > summary');
-  if (await fold.count()) await fold.click();
   await page.click('#sheet [data-act=fmode][data-k=quick] >> nth=0');
   await sleep(700);
   await page.fill('form[data-form=quick] input[name=name]', 'Wedding buffet');
@@ -709,7 +730,7 @@ async function overTheTarget(name) {
  * app says itself once somebody is signed in, "go to the first question". What follows is a phone with a log that is in no account.
  */
 async function pastTheStartPage() {
-  const ways = await page.$$eval('.ws.s0 button', (l) => l.map((b) => b.innerText.trim()));
+  const ways = await page.$$eval('form[data-form=welcome] button', (l) => l.filter((b) => b.getClientRects().length).map((b) => b.innerText.trim()));
   if (ways.join() !== 'Continue with Google') throw new Error(`The start page offers something else than Google: ${ways.join(', ')}`);
   await page.evaluate(() => {
     const b = Object.assign(document.createElement('button'), { type: 'button' });
@@ -720,33 +741,23 @@ async function pastTheStartPage() {
   });
 }
 
-// ---------- 1. First launch, light mode, onboarding ----------
-await launch('light-first');
-await shot('light-welcome');
+// ---------- 1. First launch and the first questions ----------
+await launch('main-first');
+await shot('main-welcome');
 await metrics('welcome');
 await step('onboarding', async () => {
   await pastTheStartPage();
-  await sleep(600);
-  await shot('light-welcome-step1');
-  await page.click('[data-act=psex][data-k=m]');
-  await tap('input[name=age]');
-  await shot('light-welcome-keyboard');
-  await hideKeyboard();
-  for (const [k, v] of [['age', '29'], ['height', '176'], ['start', '98']]) await page.fill(`input[name=${k}]`, v);
-  await page.click('[data-act=wstep][data-k="2"]');
-  await sleep(600);
-  await shot('light-welcome-step2');
-  await page.fill('input[name=goal]', '86');
-  await page.click('[data-act=pactivity][data-k="1.55"]');
-  await page.click('[data-act=wstep][data-k="3"]');
-  await sleep(600);
-  await shot('light-welcome-step3');
-  await page.click('[data-act=pdiet][data-k=veg]');
-  await page.click('[data-act=pmove][data-k=gym]');
-  await page.click('form[data-form=welcome] .s3 button:not([type=button])');
+  await answerQuestions(page, {}, async (k) => {
+    await sleep(600);
+    await shot(`main-welcome-${k}`);
+    if (k !== 2) return;
+    await tap('input[name=age]');
+    await shot('main-welcome-keyboard');
+    await hideKeyboard();
+  });
   await sleep(1500);
 });
-await shot('light-today-empty');
+await shot('main-today-empty');
 await step('a log in no account', async () => {
   if (!/Sign in to keep your log/.test(await page.innerText('#view'))) throw new Error('Today does not say how to keep a log that is in no account');
   await page.click('[data-act=homelater]'); // for a week, so for the rest of this check
@@ -755,7 +766,7 @@ await step('a log in no account', async () => {
 await metrics('today');
 await step('today bottom', async () => {
   await bottom();
-  await shot('light-today-empty-bottom');
+  await shot('main-today-empty-bottom');
 });
 
 if (main) {
@@ -763,60 +774,67 @@ if (main) {
 await step('food search', async () => {
   await go('today');
   await tap('[data-act=logslot]');
-  await shot('light-search-open');
+  await shot('main-search-open');
   await tap('#fq');
-  await shot('light-search-keyboard');
+  await shot('main-search-keyboard');
   // 0x0 is no text box at all: no mic, no swiping, no corrections (captureInput in capacitor.config.ts).
   const box = (await sh('dumpsys input_method | grep -o "inputType=0x[0-9a-fA-F]*"')).match(/0x[0-9a-f]+/gi) ?? [];
   note(`what the keyboard is told about the search box: ${box.join(' ')}`);
   if (!box.some((x) => Number(x) > 0)) throw new Error('the keyboard is not told that this is a text box, so its mic is off');
   await sh('input text dal');
   await sleep(2500);
-  await shot('light-search-typed');
+  await shot('main-search-typed');
   await hideKeyboard();
   await page.click('#fres .ri >> nth=0');
   await sleep(1000);
-  await shot('light-food-detail');
+  await shot('main-food-detail');
   await tap('#fg');
-  await shot('light-food-grams-keyboard');
+  await shot('main-food-grams-keyboard');
   await hideKeyboard();
   await back();
-  await shot('light-after-back-from-sheet');
+  await shot('main-after-back-from-sheet');
 });
 
-// ---------- 3. Quick add and weight sheet ----------
-await step('quick add', async () => {
+// ---------- 3. The + and the weight sheet ----------
+await step('the + opens the log sheet', async () => {
   await go('today');
   await tap('[data-act=quickadd]');
-  await shot('light-quickadd');
+  await shot('main-add');
+  // A food on the thali is not logged yet: Back asks first, and leaves with a second tap.
+  await page.click('#sheet .fcell .fmain >> nth=0');
+  await sleep(900);
+  await shot('main-add-taken');
   await back();
-  await shot('light-quickadd-back');
+  await shot('main-add-leave');
+  await page.click('#sheet [data-act=ediscard]');
+  await sleep(600);
+  if (await page.locator('#sheet .sheet-p').count()) throw new Error('the log sheet is still open after Leave');
 });
 await step('weigh-in on Today', async () => {
   await go('today');
   await tap('[data-act=wopen]');
   await tap('form[data-form=wsheet] input[name=kg]');
-  await shot('light-weighin-keyboard');
+  await shot('main-weighin-keyboard');
   await hideKeyboard();
   await back();
 });
 
-await seen('light onboarding, search, quick add');
+await seen('onboarding, search, quick add');
 }
 
 // ---------- 4. Seed a realistic 6 weeks of history ----------
 await step('seed', async () => {
-  // A dish for each of the four meals is logged with its + on Meals. The first tap comes
+  // A dish for each of the four meals is added with the button under it on Meals. The first tap comes
   // straight after the welcome, while the app still reads its food list: on a very slow emulator the page took longer than
   // the 2.5 s the other taps get (Android 36 at large text, 22 December), and no meal was logged at all.
   const t0 = Date.now();
   await go('meals');
-  await page.waitForSelector('.xcard .radd', { timeout: 20000 });
+  await page.waitForSelector('#xadd button', { timeout: 20000 });
   for (const k of ['b', 'l', 's', 'd']) {
     // Not one of them may be missing: a button that logs nothing was once hidden by a copy of the first meal.
     await page.click(`[data-act=exmeal][data-k=${k}]`, { timeout: 12000 });
-    await page.click('.xcard .radd:not(.ok) >> nth=0', { timeout: 12000 });
-    await page.waitForSelector('.xcard .radd.ok', { timeout: 8000 });
+    await page.click('#xadd [data-act=dadd]', { timeout: 12000 });
+    await page.waitForSelector('#xadd .xdone', { timeout: 8000 });
     if (k === 'b') note(`first dish logged after ${Date.now() - t0} ms`);
   }
   await go('today');
@@ -864,10 +882,10 @@ if (main) {
 for (const t of ['today', 'meals', 'train', 'progress', 'settings']) {
   await step(`tab ${t}`, async () => {
     await go(t);
-    await shot(`light-${t}`);
-    await whole(`light ${t}`);
+    await shot(`main-${t}`);
+    await whole(`main ${t}`);
     await bottom();
-    await shot(`light-${t}-bottom`);
+    await shot(`main-${t}-bottom`);
   });
 }
 await step('edit a logged food', async () => {
@@ -875,56 +893,51 @@ await step('edit a logged food', async () => {
   await openMeal('l');
   await page.click('[data-act=entry] >> nth=0');
   await sleep(900);
-  await shot('light-edit-food');
+  await shot('main-edit-food');
   await page.evaluate(() => {
     const b = document.querySelector('.sheet-b');
     if (b) b.scrollTop = 5000;
   });
-  await shot('light-edit-food-bottom');
+  await shot('main-edit-food-bottom');
   // The date and time boxes open Android's own pickers.
   await tap('.ef input[name=time]');
   await sleep(1500);
-  await shot('light-edit-time-picker', true);
+  await shot('main-edit-time-picker', true);
   await back();
   await sleep(600);
   if (await page.locator('.esave button').count()) await page.click('.esave button');
   else note('the edit sheet had already closed');
   await sleep(900);
 });
-await step('a meal in one line', () => mealInOneLine('light'));
+await step('a meal in one line', () => mealInOneLine('main'));
 await step('another day and the food log', async () => {
   await go('today');
   await page.click('.wk button >> nth=3');
   await sleep(900);
-  await shot('light-past-day');
+  await shot('main-past-day');
   await page.click('[data-act=foodlog]');
   await sleep(900);
-  await shot('light-food-log');
+  await shot('main-food-log');
   await back();
   await page.click('[data-act=daytoday]');
   await sleep(600);
   await page.click('[data-act=nutri] >> nth=0');
   await sleep(900);
-  await shot('light-nutrition');
+  await shot('main-nutrition');
   await back();
 });
 await step('log sheet day chips, date picker and calorie card', async () => {
   await go('today');
   await page.click('[data-act=quickadd]');
-  await sleep(700);
-  await page.click('[data-act=qsearch]');
   await sleep(1200);
-  await hideKeyboard();
-  await shot('light-log-sheet-days');
-  // The day and the meal open from the line under the title.
   await tap('#sheet [data-act=fwhen]');
   await sleep(700);
-  await shot('light-log-sheet-day-and-meal');
+  await shot('main-log-sheet-days');
   // "Another day" is a label over an invisible date box: a real tap on it must open Android's own date picker.
   await tap('#sheet .datechip'); // Today has its own Pick a day chip behind the sheet
   await sleep(1500);
   note(`window in front after tapping Another day: ${(await sh('dumpsys window | grep -m1 mCurrentFocus')).trim()}`);
-  await shot('light-log-date-picker', true);
+  await shot('main-log-date-picker', true);
   await back();
   await sleep(600);
   if (await page.locator('#sheet .datechip').count()) await page.click('#sheet [aria-label=Close]');
@@ -932,7 +945,7 @@ await step('log sheet day chips, date picker and calorie card', async () => {
   await page.click('.hero .htop');
   await sleep(900);
   note(`calorie card opened: ${await page.locator('#sheet-t').innerText()}`);
-  await shot('light-calorie-card-food-log');
+  await shot('main-calorie-card-food-log');
   await back();
 });
 await step('Pick a day on Today opens the date picker', async () => {
@@ -941,7 +954,7 @@ await step('Pick a day on Today opens the date picker', async () => {
   await tap('.wkpick');
   await sleep(1500);
   note(`window in front after tapping Pick a day: ${(await sh('dumpsys window | grep -m1 mCurrentFocus')).trim()}`);
-  await shot('light-pick-a-day-picker', true);
+  await shot('main-pick-a-day-picker', true);
   await back();
   await sleep(600);
 });
@@ -949,14 +962,14 @@ await step('steps sheet and the Health Connect permission screen', async () => {
   await go('today');
   await page.click('[data-act=stopen]');
   await sleep(1500);
-  await shot('light-steps-sheet');
+  await shot('main-steps-sheet');
   const btn = page.locator('[data-act=sthcon]');
   note(`Health Connect on this emulator: ${(await btn.count()) ? ((await btn.isDisabled()) ? 'card shown, not available yet' : 'available') : 'no connect card'}`);
   if ((await btn.count()) && !(await btn.isDisabled())) {
     await tap('[data-act=sthcon]');
     await sleep(3500);
     note(`window in front after Connect: ${(await sh('dumpsys window | grep -m1 mCurrentFocus')).trim()}`);
-    await shot('light-health-connect-permission', true);
+    await shot('main-health-connect-permission', true);
     // Five kinds to read, each because a screen of the app shows it. Asked of Android, not read off the picture.
     const asks = [...new Set((await sh('dumpsys package com.calsandreps.app')).match(/android\.permission\.health\.\w+/g) ?? [])].map((x) => x.split('.').pop()).sort().join(' ');
     if (asks !== 'READ_ACTIVE_CALORIES_BURNED READ_DISTANCE READ_EXERCISE READ_STEPS READ_WEIGHT') throw new Error(`The app asks Health Connect for: ${asks}`);
@@ -972,7 +985,7 @@ await step('progress weight keyboard', async () => {
   await tap('[data-act=wlog]');
   await sleep(600);
   await tap('form[data-form=wsheet] input[name=kg]');
-  await shot('light-progress-weigh-keyboard');
+  await shot('main-progress-weigh-keyboard');
   await hideKeyboard();
   await back();
 });
@@ -1073,27 +1086,28 @@ await step('the photo of a meal', async () => {
     note(`photo files after adding: ${(await files()).join(', ')} (${((Date.now() - from) / 1000).toFixed(1)} s)`);
     if ((await files()).length < 2) throw new Error('The photo was not saved within 30 s');
     await again();
+    await openMealWithPhoto();
     note(`small photo after a restart: ${await seenAs('#view button.mpic img')}`);
     await page.locator('#view button.mpic').first().evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
-    await shot('light-meal-photo');
-    await whole('light meal photo');
+    await shot('main-meal-photo');
+    await whole('main meal photo');
     await tap('#view button.mpic');
     await sleep(1200);
     note(`large photo: ${await seenAs('.mpl')}`);
-    await shot('light-meal-photo-large');
-    await whole('light meal photo large');
+    await shot('main-meal-photo-large');
+    await whole('main meal photo large');
     await back();
     if (await page.locator('#sheet .sheet-p').count()) throw new Error('Back did not close the photo');
     // The row of that meal pulled to the left: kept as a favourite, deleted, and back with Undo, its photo too.
-    const lines = () => page.locator('.diary .swp').count(),
+    const lines = () => page.locator('.served .swp').count(),
       had = await lines();
-    if (!(await pullLeft('.diary .swpic'))) throw new Error('A finger pulled the row, and no buttons came');
-    await shot('light-row-pulled');
-    await whole('light row pulled');
-    await pushBack('.diary .swpic');
-    if (!(await pullLeft('.diary .swpic'))) throw new Error('After it was taken back, the row could not be pulled again');
+    if (!(await pullLeft('.served .swpic'))) throw new Error('A finger pulled the row, and no buttons came');
+    await shot('main-row-pulled');
+    await whole('main row pulled');
+    await pushBack('.served .swpic');
+    if (!(await pullLeft('.served .swpic'))) throw new Error('After it was taken back, the row could not be pulled again');
     await tap('.swb:nth-child(2)');
-    if (!(await pullLeft('.diary .swpic'))) throw new Error('After Favourite a finger pulled the row again, and no buttons came');
+    if (!(await pullLeft('.served .swpic'))) throw new Error('After Favourite a finger pulled the row again, and no buttons came');
     // Undo stays for 5 seconds.
     const now = await recorded(async () => {
       const undo = await tap('.swb.del', '.toast-undo'),
@@ -1106,13 +1120,13 @@ await step('the photo of a meal', async () => {
     await sleep(800);
     if ((await lines()) !== had) throw new Error('Undo did not bring the meal back');
     note(`its photo after Undo: ${await seenAs('#view button.mpic img')}`);
-    // The log sheet of a meal begins with the AI, then the favourites.
-    await page.click('.diary [data-act=logslot] >> nth=0');
-    await page.waitForSelector('#fai .qask', { timeout: 8000 });
-    if (!(await page.locator('#sheet [data-act=favlog]').count())) throw new Error('The favourite is not in the log sheet');
+    // The log sheet of a meal: the photo for the AI beside the field, and the favourite first among the foods.
+    await page.click('.served [data-act=logslot]');
+    await page.waitForSelector('#sheet [data-act=logsnap]', { timeout: 8000 });
+    if (!(await page.locator('#fres [data-cell^="v:"] [data-act=ftake]').count())) throw new Error('The favourite is not in the log sheet');
     await sleep(700);
-    await shot('light-log-sheet-ai');
-    await whole('light log sheet with AI');
+    await shot('main-log-sheet-ai');
+    await whole('main log sheet with AI');
     await back();
     await page.click('#view button.mpic >> nth=0');
     await page.click('[data-act=photodel]');
@@ -1134,44 +1148,44 @@ await step('the photo of a meal', async () => {
     await again();
   }
 });
-await step('micronutrients', () => micronutrients('light'));
-await step('meals', () => mealsParts('light'));
-await step('progress', () => progressParts('light'));
-await step('train', () => trainParts('light'));
-await step('workout editor', () => workoutEditor('light'));
+await step('micronutrients', () => micronutrients('main'));
+await step('meals', () => mealsParts('main'));
+await step('progress', () => progressParts('main'));
+await step('train', () => trainParts('main'));
+await step('workout editor', () => workoutEditor('main'));
 
 // ---------- 6. Training session and rest timer ----------
 await step('session', async () => {
   await go('train');
-  await page.click('#view .wgo');
+  await page.click('#view [data-act=wkstart]');
   await sleep(1200);
-  await shot('light-session');
-  const kg = page.locator('.ex input').first();
+  await shot('main-session');
+  const kg = page.locator('.sbox input').first();
   if (await kg.count()) {
-    await tap('.ex input');
-    await shot('light-session-keyboard');
+    await tap('.sbox input');
+    await shot('main-session-keyboard');
     await hideKeyboard();
   }
 });
 
 await step('rest timer and the notification permission', async () => {
   // Ticking a set starts a rest. The first rest asks for notifications, so the phone can say when it ends while locked.
-  await page.click('[data-act=tickset] >> nth=0');
+  await page.click('.sgo [data-act=tickset]');
   await sleep(1500);
-  await shot('light-rest-permission', true);
+  await shot('main-rest-permission', true);
   await back();
   await sleep(800);
-  await shot('light-rest-timer');
+  await shot('main-rest-timer');
 });
 
 // The rest and the reminders in Settings go to the phone in the same way (LocalNotifications, no exact alarm), and until 27
 // December nothing here had ever seen one arrive. The app is in the background, as with the phone in a pocket.
 await step('"Rest over" arrives while the app is in the background', async () => {
   await sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`);
-  if (!(await page.locator('.rest [data-act=restadd]').count())) await page.click('.set:not(.done) .chk[data-act=tickset] >> nth=0');
-  await page.waitForSelector('.rest', { timeout: 5000 });
+  if (!(await page.locator('#srest [data-act=restadd]').count())) await page.click('.sgo [data-act=tickset]');
+  await page.waitForSelector('#srest .srin', { timeout: 5000 });
   const said = async () => (await sh("dumpsys notification --noredact | grep -c 'Rest over'")).trim();
-  const left = () => page.evaluate(() => document.querySelector('.rest b')?.textContent.trim() ?? '');
+  const left = () => page.evaluate(() => document.querySelector('#srest b')?.textContent.trim() ?? '');
   note(`rest left when the app went to the background: ${await left()}`);
   await sh('input keyevent 3');
   const t0 = Date.now();
@@ -1222,7 +1236,7 @@ await step('technique video', async () => {
   const man = await page.waitForSelector('.manbox.on canvas', { timeout: 15000 }).then(() => true, () => false);
   note(`the 3D man on the page of an exercise: ${man ? 'moves' : 'two pictures'}`);
   await sleep(1200);
-  await shot('light-exercise');
+  await shot('main-exercise');
   await manSpeed('with the exercise open');
   await sleep(3000);
   await manSpeed('3 s later');
@@ -1231,12 +1245,12 @@ await step('technique video', async () => {
     const near = await page.click('.manzoom', { timeout: 5000 }).then(() => page.getAttribute('.manzoom', 'aria-label'), () => 'gone, he went back to his two pictures');
     note(`after a tap on the glass it says: ${near}`);
     await sleep(1200);
-    await shot('light-exercise-near');
+    await shot('main-exercise-near');
   }
   await page.click('[data-act=vplay] >> nth=0');
   await sleep(9000);
   note(`video frames: ${JSON.stringify(page.frames().map((f) => f.url()).filter((u) => u && u !== 'about:blank'))}`);
-  await shot('light-howto-video');
+  await shot('main-howto-video');
 });
 
 await step('no signal', async () => {
@@ -1254,7 +1268,7 @@ await step('no signal', async () => {
     note(`the video button without a signal: ${(await b.innerText()).trim().split('\n')[0]}`);
     await b.click();
     await page.waitForFunction(() => /offline/i.test(document.querySelector('#toastbox')?.textContent ?? ''), null, { timeout: 5000 });
-    await shot('light-no-signal');
+    await shot('main-no-signal');
     await go('today'); // closes the page of the exercise
     await go('train');
   } finally {
@@ -1271,24 +1285,24 @@ await step('back button', async () => {
     if (now !== hash) throw new Error(`Back ${after} went to ${now}, not to ${hash}`);
   };
   await go('meals');
-  await page.click('[data-act=msec][data-k=explore]');
+  await dishesPart();
   await page.click('[data-act=dishes] >> nth=0');
   await sleep(700);
   await at('#meals', 'from a list of dishes');
   await at('#today', 'from Meals');
-  await shot('light-back-from-meals');
+  await shot('main-back-from-meals');
 });
 
 // ---------- 8. Settings: reminders permission, backup share sheet ----------
 await step('reminder permission', async () => {
   await go('settings?app');
   await tap('[data-act=remind][data-k=weigh]');
-  await shot('light-reminder-permission');
+  await shot('main-reminder-permission');
   await back();
   await sleep(800);
-  await shot('light-reminder-after');
+  await shot('main-reminder-after');
 });
-await step('the parts of Settings, and the way back out of them', () => settingsParts('light', true));
+await step('the parts of Settings, and the way back out of them', () => settingsParts('main', true));
 // The reason stands under the box it is about, above the keyboard, and what was typed is still in the box.
 await step('a number that cannot be', async () => {
   await go('settings?targets');
@@ -1296,7 +1310,7 @@ await step('a number that cannot be', async () => {
   await page.fill('[name=protein]', '900');
   await page.click('#view .savebtn');
   await sleep(1500);
-  await shot('light-error-keyboard');
+  await shot('main-error-keyboard');
   const r = await page.evaluate(() => {
     const e = document.querySelector('#berr'), b = e?.getBoundingClientRect(), v = visualViewport;
     return e && { said: e.textContent, top: Math.round(b.top), bottom: Math.round(b.bottom), screen: Math.round(v ? v.height : innerHeight), typed: document.querySelector('[name=protein]').value };
@@ -1315,33 +1329,40 @@ await step('backup share sheet', async () => {
   await b.scrollIntoViewIfNeeded();
   await b.click();
   await sleep(2500);
-  await shot('light-backup-share');
+  await shot('main-backup-share');
   await back();
 });
 
-// Last in light mode, so that the pictures of Today in the dark show the red card too.
-await step('over the target', () => overTheTarget('light'));
+// Last, so that no picture before it has the red card.
+await step('over the target', () => overTheTarget('main'));
 
-await seen('light tabs, session, settings');
+await seen('tabs, session, settings');
 
-// ---------- 9. Dark mode: switched while open, then a fresh start ----------
+// ---------- 9. The phone set to dark: the app must look the same ----------
+// The app has one look (31 December 2026). What it paints is read before and after the switch, with the app open.
 // On 10 December the Android 35 emulator froze at this switch, straight after the backup share sheet. Let it
-// settle first; the switch itself still happens with the app open, because that is what people do.
+// settle first.
+const painted = () => page.evaluate(() => JSON.stringify([document.documentElement, document.body, ...document.querySelectorAll('#view *, .tabs *')].slice(0, 400).map((e) => {
+  const c = getComputedStyle(e);
+  return [c.color, c.backgroundColor, c.backgroundImage, c.borderTopColor, c.colorScheme];
+})));
 await settle('before the dark mode switch');
-await step('dark live switch', async () => {
+await step('the phone set to dark changes nothing', async () => {
   await go('today');
+  await sleep(1500);
+  const was = await painted();
+  await shot('phone-light');
   await sh('cmd uimode night yes');
-  await sleep(2500);
-  await shot('dark-live-switch');
-  await metrics('dark live switch');
-});
-await step('light live switch and back', async () => {
-  await sh('cmd uimode night no');
-  await sleep(2500);
-  await metrics('light live switch');
-  await sh('cmd uimode night yes');
-  await sleep(2500);
-  await metrics('dark live switch again');
+  try {
+    await sleep(2500);
+    await settle('after the dark mode switch');
+    await shot('phone-dark');
+    await metrics('phone set to dark');
+    if ((await painted()) !== was) throw new Error('The app looks different when the phone is set to dark');
+  } finally {
+    await sh('cmd uimode night no');
+    await sleep(2500);
+  }
 });
 await settle('after the dark mode switches');
 // An update from the Play Store closes the app and puts a new one in its place: everything has to be there afterwards.
@@ -1362,28 +1383,12 @@ await step('before the update', async () => {
   await device.installApk('android/app/build/outputs/apk/debug/app-debug.apk');
   note(`installed again over ${JSON.stringify(before)}`);
 });
-await launch('dark-cold');
+await launch('updated');
 await step('an update of the app keeps everything', async () => {
   const now = await held();
   if (JSON.stringify(now) !== JSON.stringify(before)) throw new Error(`Before the update ${JSON.stringify(before)}, after it ${JSON.stringify(now)}`);
   if (!now.foods || !now.weights) throw new Error(`Nothing to compare: ${JSON.stringify(now)}`);
 });
-await metrics('dark cold start');
-for (const t of ['today', 'meals', 'train', 'progress', 'settings']) {
-  await step(`dark tab ${t}`, async () => {
-    await go(t);
-    await shot(`dark-${t}`);
-  });
-}
-await step('dark search keyboard', async () => {
-  await go('today');
-  await tap('[data-act=logslot]');
-  await tap('#fq');
-  await shot('dark-search-keyboard');
-  await hideKeyboard();
-  await back();
-});
-
 // ---------- 10. Held sideways ----------
 // Until 22 December the tab bar was too wide for a phone held sideways, and its first tab, Today, was off the screen.
 await step('held sideways', async () => {
@@ -1396,7 +1401,7 @@ await step('held sideways', async () => {
     await metrics('held sideways');
     for (const t of ['today', 'train', 'progress']) {
       await go(t);
-      await shot(`dark-sideways-${t}`);
+      await shot(`sideways-${t}`);
       const off = await page.evaluate(() =>
         [...document.querySelectorAll('.tabs a, .tabs .add, .gear')]
           .filter((e) => {
@@ -1414,7 +1419,7 @@ await step('held sideways', async () => {
     if (await page.evaluate(() => location.hash !== '#today')) throw new Error('the Today tab did not open');
     await page.click('[data-act=quickadd]');
     await sleep(900);
-    await shot('dark-sideways-add');
+    await shot('sideways-add');
     await back();
   } finally {
     await sh('settings put system user_rotation 0');
@@ -1423,7 +1428,7 @@ await step('held sideways', async () => {
   }
 });
 
-await seen('dark');
+await seen('after the update, sideways');
 }
 
 if (!main) {
@@ -1446,7 +1451,7 @@ for (const t of ['today', 'meals', 'train', 'progress', 'settings']) {
 await step('narrow sheets', async () => {
   await go('today');
   await openMeal('l');
-  for (const [act, name] of [['quickadd', 'add'], ['logslot', 'search'], ['entry', 'edit-food'], ['nutri', 'nutrients'], ['h2oopen', 'water'], ['stopen', 'steps']]) {
+  for (const [act, name] of [['quickadd', 'add'], ['logslot', 'log-lunch'], ['entry', 'edit-food'], ['nutri', 'nutrients'], ['h2oopen', 'water'], ['stopen', 'steps']]) {
     await page.click(`[data-act=${act}] >> nth=0`);
     await sleep(900);
     await shot(`narrow-${name}`);
@@ -1465,9 +1470,9 @@ await step('narrow workout', async () => {
   // Allowed beforehand, or the question about notifications covers the rest bar.
   await sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`);
   await go('train');
-  await page.click('#view .wgo');
+  await page.click('#view [data-act=wkstart]');
   await sleep(1200);
-  await page.click('[data-act=tickset] >> nth=0');
+  await page.click('.sgo [data-act=tickset]');
   await sleep(1000);
   await shot('narrow-rest-bar');
   await whole('narrow rest bar');
@@ -1510,7 +1515,7 @@ await step('bigtext sheets', async () => {
   await openMeal('l');
   await page.click('[data-act=quickadd]');
   await sleep(900);
-  await shot('bigtext-quickadd');
+  await shot('bigtext-add');
   await whole('bigtext add');
   await page.keyboard.press('Escape').catch(() => {});
   await sleep(600);
@@ -1524,7 +1529,7 @@ await step('bigtext sheets', async () => {
   await sleep(900);
   await shot('bigtext-food-detail');
   await whole('bigtext food detail');
-  await back();
+  await closeAll(); // Back leads from a food to the list it was found in
   await page.click('[data-act=entry] >> nth=0');
   await sleep(900);
   await shot('bigtext-edit-food');
@@ -1545,7 +1550,7 @@ await step('bigtext sheets', async () => {
 });
 await step('bigtext session', async () => {
   await go('train');
-  await page.click('#view .wgo').catch(() => {});
+  await page.click('#view [data-act=wkstart]').catch(() => {});
   await sleep(1200);
   await shot('bigtext-session');
   await whole('bigtext workout');
@@ -1555,24 +1560,14 @@ await step('bigtext over the target', () => overTheTarget('bigtext'));
 await step('bigtext onboarding', async () => {
   await sh(`pm clear ${PKG}`);
   await launch('bigtext-fresh');
-  await shot('bigtext-welcome-1');
+  await shot('bigtext-welcome-0');
   await whole('bigtext welcome 0');
   await pastTheStartPage();
-  await sleep(900);
-  await shot('bigtext-welcome-1b');
-  await whole('bigtext welcome 1');
-  await page.click('[data-act=psex][data-k=m]');
-  for (const [k, v] of [['age', '29'], ['height', '176'], ['start', '98']]) await page.fill(`input[name=${k}]`, v);
-  await page.click('[data-act=wstep][data-k="2"]');
-  await sleep(900);
-  await shot('bigtext-welcome-2');
-  await whole('bigtext welcome 2');
-  await page.fill('input[name=goal]', '86');
-  await page.click('[data-act=pactivity][data-k="1.55"]');
-  await page.click('[data-act=wstep][data-k="3"]');
-  await sleep(900);
-  await shot('bigtext-welcome-3');
-  await whole('bigtext welcome 3');
+  await answerQuestions(page, {}, async (k) => {
+    await sleep(900);
+    await shot(`bigtext-welcome-${k}`);
+    await whole(`bigtext welcome ${k}`);
+  });
 });
 await sh('settings put system font_scale 1.0');
 }

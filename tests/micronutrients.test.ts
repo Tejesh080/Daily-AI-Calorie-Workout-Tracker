@@ -67,6 +67,12 @@ describe('the tiles', () => {
     expect(d).toMatch(/class="v" [^>]*data-tw="x-iron"/);
     expect(d).toContain('aria-hidden="true"');
   });
+  it('have a slim tube each at the foot, full and ticked when reached, and none where nobody knows', () => {
+    const t = (v: (number | null)[], gaps?: Set<NKey>) => microTiles(microList(v, gaps), ['vitC']);
+    expect(t(vec({ vitC: 80 }))).toMatch(/class="tube"[\s\S]*<i class="pro"[\s\S]*class="mtk"/);
+    expect(t(vec({ vitC: 40 }))).not.toContain('mtk');
+    expect(t(zero(), new Set<NKey>(['vitC']))).not.toContain('class="tube');
+  });
   it('are not there for a day without food', () => {
     expect(nutritionSheet('n').body).toContain('Nothing logged yet today.');
     expect(nutritionSheet('n').body).not.toContain('class="mt');
@@ -87,7 +93,7 @@ describe('the page of a nutrient', () => {
     app.S.days[T] = { e: [ate('a', 'Pickle', { sodium: 2300 })] };
     const b = nutrientSheet('sodium').body;
     expect(read(b)).toMatch(/^2,300 mg Limit 2,000 mg a day 300 mg over the limit\./);
-    expect(b).toContain('class="card hero mno past"');
+    expect(b).toContain('class="hero mno past"');
     expect(b).not.toContain('Foods with a lot of it');
     expect(read(nutrientSheet('sugar').body)).toMatch(/^0 g No target or limit set/);
   });

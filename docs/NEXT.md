@@ -1,14 +1,26 @@
 # Where the build stands and what comes next
 
-Read this first in a new session, then `AGENTS.md`, and of `docs/rules/` only the file of the part you work on. Start a new session for each larger job: every step reads the whole conversation again. Updated 29 December 2026. Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
+Read this first in a new session, then `AGENTS.md`, and of `docs/rules/` only the file of the part you work on. Start a new session for each larger job: every step reads the whole conversation again. Updated 31 December 2026. Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
 
 **The current plan is `docs/PLAN.md`**: the audit fixes still to do (Part A), the text cleanup (Part B), the look of the app (Part C), and the owner's decisions. The owner chose to build it in that order, one item per pull request, at most two at once. On 13 December the owner accepted every pick in section 8, and Parts C and most of D were built (#208 to #224); what is left and what waits on the owner is in the Status section. The sections below are the history up to 9 December.
+
+## Start here, 31 December 2026
+
+**The app has a new look, Molten Sun, whole and finished on the branch `feature/molten-sun`, and `main` still has the old one.** The owner chose it from ten prototypes (“Yes this looks good, save the old look safely and om new branch build this look carefully one by one”). Nothing of it goes to `main` before the owner has tried it on a phone and says yes. The old look is kept in the branch `old-look`, which stands where `main` stood on 31 December.
+
+What it is and why: `docs/superpowers/specs/2026-12-31-molten-sun-design.md`; what was built in which order: `docs/superpowers/plans/2026-12-31-molten-sun.md`; its rules: `docs/rules/design.md` and the file of each part. A few things to know before changing it: one look by day and night; each screen has a room of its own (`src/room.ts`), which never answers a finger; titanium only on the +, the tick, the wheel, the footprints and two rims; lime only for data; the opening plays once at a cold start and a tap skips it.
+
+To look at it on a phone: every preview on Vercel has two pages for that (`scripts/example.mjs`). `/new.html` opens the app as a new person finds it, with the opening, the questions and the target; Google knows no preview, so there “Agree and sign in” goes straight to the questions. `/example.html` opens it with a log of several weeks. Each takes away what was tried before.
+
+Not tried yet: a real phone in the hand (how smooth the opening, the glass and the wheel are on a cheap one, and any iPhone; the Android check and the iPhone scripts passed on 31 December), and the tests of the AI with real pictures. A new logo and pictures made with AI come later, from the owner; until then the app icon stays blue.
+
+A change to the app while this waits: build it on `feature/molten-sun` if it touches a screen, or the two looks drift apart.
 
 ## Start here, 28 December 2026
 
 **Google is the only way in, and the old web address is closed** (owner, 28 December 2026: “there should be only one option to sign in, that’s Google ... remove access via continue without account ... close all the open ends”). The start page has one button; no start without an account and no tester code; a backup is restored after signing in. Whoever has a log without an account keeps it, and Today asks them to sign in. The old address leads straight to the new one. What that asks of the store: a Google account for the reviewers, and Supabase Pro sooner (`docs/RELEASE_CHECKLIST.md`). Rules: `docs/rules/accounts.md`.
 
-**On main and live** is what the last test app says (Settings, About); the owner says yes before each push to main, to the live server or to the live database. Work goes on in the branch `claude/ecstatic-hawking-tj8ocg`.
+**On main and live** is what the last test app says (Settings, About); the owner says yes before each push to main, to the live server or to the live database. Work goes on in the branch `feature/molten-sun` (31 December).
 
 **Train, made again** (owner, 29 December 2026: “It is really hard to use that section … So rework completely on this section”, then “yes, put Train on main and switch on the AI logging but before doing any of it, do a deep analysis and cross-check everything … make it apple level classy”). Three parts (Workouts, Progress, Exercises), every day can be opened and shows everything that was done, a search on the first screen, a workout put together from it, logging for earlier days, “Do it again”, and the progress of training inside Train. The body with the muscles of each workout, a ring and meters for the week, plates on the bar, and movements that say what changed. What the check found and what was decided: `docs/superpowers/specs/2026-12-29-train-rework-design.md`; rules: the last ones in `docs/rules/training.md` and “Train in pictures” in `docs/rules/design.md`. Not tried on a real phone yet.
 

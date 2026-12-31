@@ -1,5 +1,5 @@
 import { S, act, arm, closeSheet, drawSheet, isArmed, openSheet, render, renderSheet, replaced, save, sheetView, toast } from '../app';
-import { SRC_LABEL, dbReady, defaultGrams, forGrams, loadDB, findFoods, findIngredients, type Food } from '../foods';
+import { SRC_LABEL, dbReady, defaultGrams, foodsCame, forGrams, loadDB, findFoods, findIngredients, type Food } from '../foods';
 import { shownName } from '../names';
 import { val } from '../nutrients';
 import { MOST_POT, buildRecipe, recipeIssue, recipeServing, type RecipeItem } from '../recipe';
@@ -80,6 +80,7 @@ function showFound() {
   const el = $('#rres');
   if (el) el.innerHTML = foundHtml();
 }
+foodsCame.push(showFound);
 function totHtml() {
   if (!R.items.length) return '';
   const draft = buildRecipe('draft', R.name || 'Recipe', R.items.filter((i) => i.g > 0), Math.max(1, R.servings || 1), R.cooked);

@@ -2,9 +2,12 @@ import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, newDay, ope
 import type { State } from '../state';
 import { flashLater } from '../motion';
 import { haptic } from '../native';
-import { dayWord, esc, num, today } from '../util';
+import { $, clamp, dayWord, esc, num, today } from '../util';
 import { refuse } from '../feedback';
-import { KG_BOX, kgIssue } from '../trend';
+import { KG_BOX, MAX_KG, MIN_KG, kgIssue } from '../trend';
+import { lcdOf, scaleOf } from './things';
+import { numEms } from './todaybits';
+import { onTurn, turnRow } from './wheel';
 
 // The weigh-in sheet, opened from the + button, the Weight tile on Today, Progress and reminders.
 
@@ -38,10 +41,15 @@ function hint(d: string) {
   return k ? S.weights[k] : (S.profile?.startKg ?? 80);
 }
 
+/** The sheet: the scale with the number on it, the number as a box to type in, the wheel that turns it, and the day where it is asked for. */
 export function weightBody(d: string, ask = false) {
   // With a day to choose the box starts empty: the weight of today is not the one of the day that is picked.
-  const v = ask ? undefined : S.weights[d];
-  return `<form data-form="wsheet" class="form" novalidate>${ask ? `<label class="full">Date<input name="date" type="date" value="${d}" max="${today()}" required></label>` : ''}<label class="full">Weight (kg)<input name="kg" ${KG_BOX} required value="${v ?? ''}" placeholder="e.g. ${esc(hint(d))}" autofocus></label><button class="btn wide full">Save</button></form>
+  const v = ask ? undefined : S.weights[d],
+    grey = hint(d).toFixed(1);
+  return `<form id="wform" data-form="wsheet" class="wlog" novalidate><div class="wscale${v == null ? ' hinted' : ''}">${scaleOf(v ?? hint(d))}</div>
+    <div class="wnum"><label class="sbox" style="--w:${numEms(v == null ? grey : String(v))}"><input name="kg" ${KG_BOX} required aria-label="Weight in kg" autocomplete="off" value="${v ?? ''}" placeholder="${grey}" autofocus><span>kg</span></label></div>
+    ${turnRow('weigh:kg', 'Less weight', 'More weight')}
+    ${ask ? `<label class="wdate"><span>Date</span><input name="date" type="date" value="${d}" max="${today()}" required></label>` : ''}</form>
     ${v == null ? '' : `<div class="row del"><button class="ghost danger" data-act="wsdel">${isArmed('wsdel') ? 'Tap again to delete' : 'Delete this weigh-in'}</button></div>`}`;
 }
 
@@ -51,8 +59,37 @@ export function weightSheet(d: string, ask = false) {
     title: !ask && d in S.weights ? 'Change weigh-in' : 'Log weight',
     sub: ask || d === today() ? 'Weigh in the morning, before eating' : `For ${esc(dayWord(d))}`,
     body: weightBody(d, ask),
+    foot: '<div class="fput"><button class="btn wide" form="wform">Save</button></div>',
   };
 }
+
+/** The box, the display and the width of the box follow the number, typed or turned. An empty box shows where the wheel starts. */
+function follow(box: HTMLInputElement) {
+  const typed = num(box.value),
+    kg = typed ?? num(box.placeholder) ?? 0,
+    lcd = $('#sheet .wscale .lcd');
+  box.closest<HTMLElement>('.sbox')?.style.setProperty('--w', String(numEms(box.value || box.placeholder)));
+  $('#sheet .wscale')?.classList.toggle('hinted', typed == null);
+  if (lcd) lcd.innerHTML = lcdOf(clamp(kg, 0, 999.9));
+}
+const kgBox = () => $<HTMLInputElement>('#sheet [name="kg"]');
+/** One step of the wheel is 0.1 kg, from the number in the box, or from the grey one while there is none. */
+onTurn('weigh', (_key, dir) => {
+  const box = kgBox();
+  if (!box) return false;
+  const was = num(box.value) ?? num(box.placeholder) ?? MIN_KG,
+    now = clamp(Math.round((was + dir * 0.1) * 10) / 10, MIN_KG, MAX_KG);
+  if (box.value && now === was) return false;
+  box.value = String(now);
+  follow(box);
+  box.dispatchEvent?.(new Event('input', { bubbles: true }));
+  return true;
+});
+if (typeof document !== 'undefined')
+  document.addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement;
+    if (t?.name === 'kg' && t.closest?.('form[data-form=wsheet]')) follow(t);
+  });
 
 sheetView('weight', () => weightSheet(date || today(), askDay));
 

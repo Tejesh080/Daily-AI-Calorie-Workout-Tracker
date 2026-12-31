@@ -33,7 +33,6 @@ export function logged(date: string, fn: () => void, msg: string, opts: UndoOpts
   flashLater(() => {
     const rows = new Set(added.map(rowOf));
     return [
-      document.querySelector('.fadded'),
       // Protein has just reached its target: light runs along its bar once.
       !before && reached() ? document.querySelector('#view .nmac .mc') : null,
       // One food among several lights up on its own; a meal's only food lights up the whole meal.
@@ -75,7 +74,8 @@ let said: { at: HTMLElement; line: HTMLElement; was: string | null; msg: string;
 /** Puts the reason under a box, under the whole row it stands in. Null where there is no page to put it in. */
 function sayUnder(at: HTMLElement, msg: string): HTMLElement | null {
   unsay();
-  const cell = at.closest?.('label') ?? at,
+  // A question of the welcome that lies on glass: the line comes under the whole answer. Inside the glass it lay over the number.
+  const cell = at.closest?.('.askn,.askw') ?? at.closest?.('label') ?? at,
     row = cell.parentElement;
   if (!row) return null;
   const line = document.createElement('p'),
@@ -214,8 +214,8 @@ export function undoable(date: string, fn: () => void, msg: string | ((added: st
   if (text) toast(text, undoOf(date, snap, added, opts, text));
 }
 
-/** What is being waited for, in a pill of dark glass (styles.css): the AI reading a meal, Google signing someone in. */
-export const pill = (words: string, size = '') => {
-  const at = words.lastIndexOf(' ') + 1;
-  return `<p class="tpill${size ? ' ' + size : ''}"><span>${words.slice(0, at)}<span class="tdots">${words.slice(at)}<i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></span></span></p>`;
-};
+/**
+ * What is being waited for (the AI reading a meal, a photo opening, Google signing someone in): the words, and a glass tube whose liquid runs from one end
+ * to the other and back until it is there. Nothing round it moves or lights up (owner, 31 December 2026, on a spectrum of colours: “is cringe”).
+ */
+export const waiting = (words: string, small = false) => `<div class="wait${small ? ' sm' : ''}"><span class="tube" aria-hidden="true"><i class="eat"></i></span><p>${words}</p></div>`;

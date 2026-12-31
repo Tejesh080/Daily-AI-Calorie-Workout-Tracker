@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { setState } from '../src/app';
 import { defaultState } from '../src/state';
 import { dayButtonLabel, weekStrip } from '../src/views/todaybits';
+import { WHITE_WORDS, grounds, paint, ratio } from './roomcolours';
 
 // Speech and switch users say what they see ("tap Change"), so a button's spoken name must contain its
 // visible words (WCAG 2.5.3, label in name). These read the screens' templates for any button whose
@@ -47,7 +48,7 @@ describe('named groups', () => {
 describe('file pickers on Settings', () => {
   // A label around a hidden file input cannot be reached with a keyboard or a switch; a real button can.
   it('opens each file picker from a button', () => {
-    const src = readFileSync('src/views/settings.ts', 'utf8');
+    const src = readFileSync('src/views/settings.ts', 'utf8') + readFileSync('src/views/welcome.ts', 'utf8');
     expect(src).not.toContain('<label class="ghost"');
     const ids = [...src.matchAll(/<input id="([^"]+)" type="file"/g)].map((m) => m[1]);
     expect(ids.sort()).toEqual(['importcsv', 'importf']);
@@ -69,94 +70,30 @@ describe('week strip', () => {
 });
 
 describe('contrast', () => {
+  // What every token reaches in every room is in tests/rooms.test.ts; here the parts that bring a ground of their own.
   const css = readFileSync('src/styles.css', 'utf8');
-  // Real ratios from the theme's own light and dark values, so a later change to a token is checked too.
-  type RGB = number[];
-  const root = css.slice(css.indexOf(':root{'), css.indexOf('}', css.indexOf(':root{')));
-  const MODES = [0, 1].map((m) => Object.fromEntries([...root.matchAll(/--([a-z0-9]+):light-dark\((#[0-9A-F]{6}),(#[0-9A-F]{6})\)/gi)].map((x) => [x[1], x[2 + m]])));
-  const hex = (h: string): RGB => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-  /** A colour as the theme draws it: a token, or a color-mix of tokens, laid over `under` where it is see-through. */
-  const paint = (v: string, t: Record<string, string>, under: RGB): RGB => {
-    const mix = v.trim().match(/^color-mix\(in srgb,(.+?) (\d+)%,(.+)\)$/);
-    if (mix) {
-      const [a, b, p] = [paint(mix[1], t, under), mix[3].trim() === 'transparent' ? under : paint(mix[3], t, under), +mix[2] / 100];
-      return a.map((x, i) => x * p + b[i] * (1 - p));
-    }
-    const k = v.trim().match(/^var\(--([a-z0-9]+)\)$/);
-    expect(k && t[k[1]], `a theme colour, not "${v}"`).toBeTruthy();
-    return hex(t[k![1]]);
-  };
-  const lum = (c: RGB) => {
-    const [r, g, b] = c.map((x) => (x / 255 <= 0.03928 ? x / 255 / 12.92 : ((x / 255 + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
-  const ratio = (a: RGB, b: RGB) => {
-    const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
-    return (x + 0.05) / (y + 0.05);
-  };
   const rule = (sel: string) => css.match(new RegExp(`\\n${sel.replace(/[.[\]()]/g, '\\$&')}\\{([^}]*)\\}`))?.[1] ?? '';
   const prop = (r: string, p: string) => r.match(new RegExp(`(?:^|;)${p}:([^;]+)`))?.[1];
-
-  it('makes the rest over bar readable from across the gym, in light and dark, with no raw white', () => {
+  it('makes the rest over bar readable from across the gym', () => {
     const go = rule('.rest.go'),
       btn = rule('.rest.go button');
-    expect(go).not.toMatch(/#fff/i);
-    for (const t of MODES) {
-      const bg = paint(prop(go, 'background') ?? '', t, hex(t.bg)),
-        fg = paint(prop(go, 'color') ?? '', t, bg);
-      expect(ratio(fg, bg), 'the bar').toBeGreaterThanOrEqual(4.5);
+    for (const r of WHITE_WORDS) {
+      const bg = paint(prop(go, 'background')!, r, r.spot),
+        fg = paint(prop(go, 'color')!, r, bg);
+      expect(ratio(fg, bg), `the bar in ${r.name}`).toBeGreaterThanOrEqual(7);
       // Close sits on its own tint of the bar and keeps the bar's text colour.
-      expect(ratio(fg, paint(prop(btn, 'background') ?? '', t, bg)), 'its Close button').toBeGreaterThanOrEqual(4.5);
+      expect(ratio(fg, paint(prop(btn, 'background')!, r, bg)), `its Close button in ${r.name}`).toBeGreaterThanOrEqual(4.5);
     }
   });
-
-  it("keeps the tab bar's words readable whatever runs under its glass", () => {
-    // The black calorie card in light mode and the cream one in dark mode made "Meals" grey on grey, 1.9 to 1 at worst:
-    // it is under the bar with the phone held sideways, and at large text on a small phone.
-    const words = prop(rule('.tabs a'), 'color') ?? '';
-    const pair = (v: string) => [...v.matchAll(/rgba\((\d+),(\d+),(\d+),([.\d]+)\)/g)].map((m) => m.slice(1).map(Number));
-    const web = pair(root.match(/--gl-fill:([^;}]+)/)?.[1] ?? css.match(/--gl-fill:([^;}]+)/)![1]),
-      app = pair(prop(rule('.refract .tabs'), 'background') ?? '');
-    for (const [name, fills] of Object.entries({ web, app })) {
-      expect(fills.length, name).toBe(2);
-      MODES.forEach((t, m) => {
-        const [r, g, b, a] = fills[m],
-          under = m ? [255, 255, 255] : [0, 0, 0], // the worst that can be under it
-          bg = [r, g, b].map((x, i) => x * a + under[i] * (1 - a));
-        expect(ratio(paint(words, t, bg), bg), `${name}, ${m ? 'dark' : 'light'} mode`).toBeGreaterThanOrEqual(4.5);
-      });
-    }
+  it("keeps the tab bar's words readable whatever runs under it: the bar is solid", () => {
+    // A clear bar over the calorie card made "Meals" grey on grey, 1.9 to 1 at worst.
+    expect(prop(rule('.tabs'), 'background')).toBe('var(--deep)');
+    for (const r of WHITE_WORDS) expect(ratio(paint(prop(rule('.tabs a'), 'color')!, r, r.spot), paint('var(--deep)', r, r.spot)), r.name).toBeGreaterThanOrEqual(7);
   });
-
-  it('keeps every coloured text readable on the page itself, not only on a card, which is lighter', () => {
-    // Today's date in the week strip was orange on the page's grey, 4.3 to 1; the wash behind it took it to 4.1.
-    // Not the three big numbers of the welcome's target: 21 px in the heaviest weight is large text, which needs 3 to 1.
-    const texts = [...css.matchAll(/\n([^{}\n]*)\{[^{}]*?(?<!-)color:(color-mix\(in srgb,var\(--\w+\) \d+%,var\(--ink\)\))/g)].map((m) => [m[1].trim(), m[2]]).filter(([sel]) => !sel.startsWith('.wmac'));
-    expect(texts.length).toBeGreaterThan(10);
-    const low: string[] = [];
-    for (const [sel, color] of texts)
-      MODES.forEach((t, m) => {
-        const wash = paint('color-mix(in srgb,var(--eaten) 6%,var(--bg))', t, hex(t.bg));
-        for (const [on, bg] of Object.entries({ page: wash, card: hex(t.card), panel: hex(t.panel) })) {
-          const r = ratio(paint(color, t, bg), bg);
-          if (r < 4.5) low.push(`${sel} on the ${on}, ${m ? 'dark' : 'light'}: ${r.toFixed(2)}`);
-        }
-      });
-    expect(low).toEqual([]);
-  });
-
-  it('mixes small coloured labels with ink so they reach 4.5:1 on their card in light and dark', () => {
-    for (const sel of ['.akflag', '.tgt.ok']) {
-      const r = rule(sel),
-        color = prop(r, 'color') ?? '';
-      expect(r, sel).not.toMatch(/#[0-9A-F]{3,6}\b/i);
-      expect(color, sel).toMatch(/^color-mix\(in srgb,var\(--[a-z]+\) \d+%,var\(--ink\)\)$/);
-      // The AI check's flag sits on the list's card, and Done on a workout card.
-      for (const t of MODES)
-        for (const surface of ['card']) {
-          const bg = prop(r, 'background') ? paint(prop(r, 'background')!, t, hex(t[surface])) : hex(t[surface]);
-          expect(ratio(paint(color, t, bg), bg), `${sel} on ${surface}`).toBeGreaterThanOrEqual(4.5);
-        }
+  it('keeps small words readable on a tint of their own', () => {
+    for (const sel of ['.akflag', '.tgt.ok']) for (const r of WHITE_WORDS) for (const [on, ground] of Object.entries(grounds(r))) {
+      const bg = prop(rule(sel), 'background') ? paint(prop(rule(sel), 'background')!, r, ground) : ground;
+      expect(ratio(paint(prop(rule(sel), 'color')!, r, bg), bg), `${sel} on the ${on} of ${r.name}`).toBeGreaterThanOrEqual(on === 'plate' ? 4.5 : 3);
     }
   });
 });
@@ -175,7 +112,7 @@ describe('sheets and the screen behind them', () => {
     expect(BEHIND_SHEET).toEqual(['header', '#view', '.tabs', '#restbar']);
     expect(html).toContain('<main id="view">');
     expect(html).toContain('<nav class="tabs');
-    expect(html).toContain('<button class="add"');
+    expect(html).toContain('<button class="add ti"');
     expect(html).toContain('<div id="restbar">');
   });
 

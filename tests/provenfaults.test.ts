@@ -166,7 +166,7 @@ describe('an older browser', () => {
       expect(at.map((m) => m[1]), v).toEqual(['cubic-bezier', 'linear']);
       expect(at[1].index).toBeGreaterThan(css.indexOf(supports));
     }
-    expect(css).toMatch(/\.tabs \.ind\{transition:left 280ms cubic-bezier[^}]*\}\n@supports \(transition-timing-function:linear\(0,1\)\)\{\.tabs \.ind\{transition:left 280ms linear\(/);
+    expect(css).toMatch(/\.tabs \.ind\{[^}]*transition:left 280ms cubic-bezier[^}]*\}\n@supports \(transition-timing-function:linear\(0,1\)\)\{\.tabs \.ind\{transition:left 280ms linear\(/);
   });
   it('without inert has its focus held in the sheet, and what is behind it hidden from a screen reader', () => {
     const src = readFileSync('src/app.ts', 'utf8');

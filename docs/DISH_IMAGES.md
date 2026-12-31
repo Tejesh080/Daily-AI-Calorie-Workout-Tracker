@@ -7,15 +7,16 @@ All 132 are there (26 December 2026), and 97 everyday foods beside them.
 ## Adding pictures
 
 1. Name the full-size picture after its dish, from the list below: `paneer-tikka.jpg`. An everyday food (`banana.jpg`) also gets a line in `RULES` in `src/foodpic.ts`, with the names people have for it.
-2. `python3 scripts/food_pics.py <folder>` makes the files of the app from it: 288 px in `src/foodpics/` for rows, and 800 px in `src/dishes/` for a dish of the app.
-3. `npm test` finds a slip in a name, a file that is too heavy, and a picture that would show for the wrong food.
+2. Cut the food out: the food with its bowl, plate or glass, and nothing of the table or of what stands behind it, saved as a PNG with a see-through ground (`paneer-tikka.png`). Every picture has been cut out like this since 31 December 2026, with `@imgly/background-removal-node` (its medium model) and by hand where that took a bite out of a white bowl. The edge must have no line of the old ground left on it: look at it on dark blue and on red.
+3. `python3 scripts/food_pics.py <folder>` makes the files of the app from it, with the food filling its square and a soft shadow under it: 240 px in `src/foodpics/` for rows and the plates on Today, and a large one in `src/dishes/` for a dish of the app. It refuses a picture that still has a ground.
+4. `npm test` finds a slip in a name, a file that is too heavy or has a ground, and a picture that would show for the wrong food.
 
 The full-size pictures are not in this repository. The owner keeps them.
 
 ## What a picture has to be
 
 - **One for each main dish**, 132 in all, 89 of them veg. "Paneer tikka" is one picture, whatever comes with it. So show only the main dish: no roti, no rice, no salad beside it, because those change from dish to dish.
-- **Square, at least 1024 x 1024 px.** The dish in the middle, filling about two thirds: the top and bottom are cut in some places.
+- **Square, at least 1024 x 1024 px.** The dish in the middle, whole, filling about two thirds, so that it can be cut out.
 - **Easy to tell at 48 px.** One or two small things behind it say what it is: the dry beans beside boiled beans, a milk jug beside curd. A drink with whey has a plain white packet that says only WHEY PROTEIN, and a scoop (the owner, the same day). Soya chunks are torn open so that their pores show, or they look like meatballs.
 - **The same look for all** (the owner, 26 December 2026: "a bit brighter and easy to identify"): bright morning light from the left on a cream stone table, a round white bowl or a steel plate, no text, no hands, no logos.
 

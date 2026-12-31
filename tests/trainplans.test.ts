@@ -106,11 +106,11 @@ describe('walking as a plan', () => {
     const h = train.vTrain();
     expect(h).toContain('<h2>Walking</h2>');
     expect(h).toContain('Add a workout plan');
-    expect(h).not.toContain('Next in your plan');
+    expect(h).not.toContain('class="tnext"'); // the next workout of a plan (31 December 2026)
     // The Walking card has the button already; the card "Other activity" under it had the same one again.
     expect(h.match(/data-act="actopen"/g)).toHaveLength(1);
     S.prefs.move = 'gym';
-    expect(train.vTrain()).toContain('Next in your plan');
+    expect(train.vTrain()).toContain('class="tnext"');
   });
   it('shows the plan chooser with the current plan marked, and warns before replacing a changed plan', () => {
     choosePlan('home');
