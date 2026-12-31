@@ -196,6 +196,18 @@ describe('the wheels', () => {
     w.type('hft', '5.3');
     expect([w.value('hin'), w.value('height')]).toEqual(['', '160']);
   });
+  it('say nothing about what there is to lose while the goal box is empty or out of range', () => {
+    const w = at(5),
+      line = { textContent: '' },
+      find = w.form.querySelector;
+    w.form.querySelector = (q: string) => (q === '#wlose' ? (line as never) : find(q));
+    w.type('goal', '72');
+    expect(line.textContent).toBe('8 kg to lose');
+    for (const v of ['', '29']) {
+      w.type('goal', v);
+      expect(line.textContent, `goal ${v}`).toBe('');
+    }
+  });
   it('begin a tenth under the weight of now, but never under a healthy one', () => {
     const w = at(5);
     expect(w.value('goal')).toBe('72');

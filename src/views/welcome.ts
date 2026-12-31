@@ -3,7 +3,7 @@ import { S, type Head, act, drawn, forms, go, partOf, renderHead, save, tab, vie
 import { statusLine, syncStatus, wentElsewhere } from '../sync/hook';
 import { opened } from '../opening';
 import { MOVES, SLOTS } from '../state';
-import { MAX_KG, MIN_KG, KG_BOX } from '../trend';
+import { MAX_KG, MIN_KG, KG_BOX, kgIssue } from '../trend';
 import { type Diet, type Profile, type Sex, type Targets, ACTIVITY, DIETS, PACES, calcTargets, calculatedTargets, slowAtFloor, val } from '../nutrients';
 import { type PlanMeal, planFor, scalePlanDay } from '../data/plan';
 import { cmFromBoxes, heightUnit } from '../height';
@@ -196,12 +196,14 @@ const show: Record<number, (f: HTMLFormElement) => void> = {
       all = Math.round(cm / 2.54),
       other = $('.asku', f);
     f.querySelector<HTMLElement>('.askw')?.style.setProperty('--k', (cm / 230).toFixed(4));
-    if (other) other.textContent = ftin ? `${Math.round(cm)} cm` : `${Math.floor(all / 12)} ft ${all % 12} in`;
+    // With the boxes empty there is no height to say in the other unit.
+    if (other) other.textContent = num(input(f, 'height').value) == null ? '' : ftin ? `${Math.round(cm)} cm` : `${Math.floor(all / 12)} ft ${all % 12} in`;
   },
   4: (f) => scale(f, 'start'),
   5(f) {
     scale(f, 'goal');
-    const less = (num(input(f, 'start').value) ?? 0) - (num(input(f, 'goal').value) ?? 0),
+    const goal = num(input(f, 'goal').value),
+      less = goal == null || kgIssue(goal) ? 0 : (num(input(f, 'start').value) ?? 0) - goal, // an empty box is no 80 kg to lose
       line = $('#wlose', f);
     if (line) line.textContent = less > 0 ? `${+less.toFixed(1)} kg to lose` : '';
   },
