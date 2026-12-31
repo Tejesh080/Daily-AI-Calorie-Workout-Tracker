@@ -9,7 +9,7 @@ import { addDays, today } from '../src/util';
 // it had been, a recipe being written was thrown away, and Edit food could not be closed once its food was gone.
 
 // A page to draw into: only the sheet and the message keep what is put in them.
-const el = () => ({ getBoundingClientRect: () => ({ top: 0, bottom: 0, left: 0, width: 0, height: 0 }), innerHTML: '', textContent: '', dataset: {}, style: { setProperty() {}, removeProperty() {} }, firstElementChild: null, scrollTop: 0, tabIndex: 0, inert: false, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, querySelector: () => el(), querySelectorAll: () => [], contains: () => true, focus() {}, addEventListener() {}, setAttribute() {}, getAttribute: () => null });
+const el = () => ({ getBoundingClientRect: () => ({ top: 0, bottom: 0, left: 0, width: 0, height: 0 }), innerHTML: '', textContent: '', dataset: {}, style: { setProperty() {}, removeProperty() {} }, firstElementChild: null, scrollTop: 0, tabIndex: 0, inert: false, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, querySelector: () => el(), querySelectorAll: () => [], contains: () => true, focus() {}, addEventListener() {}, setAttribute() {}, getAttribute: () => null, replaceWith() {} });
 let draws = 0;
 let html = '';
 const sheetEl = { ...el(), get innerHTML() { return html; }, set innerHTML(v: string) { html = v; draws++; } } as unknown as ReturnType<typeof el>; // prettier-ignore

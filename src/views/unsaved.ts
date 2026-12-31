@@ -11,6 +11,17 @@ let asking = false;
 /** What had focus when it was asked, to go back to. */
 let wasFocus = '';
 
+/** Draws the sheet with the question or without it. Its body stays the one that was there, so every box keeps what is typed in it. */
+function redraw() {
+  const body = $('#sheet .sheet-b'),
+    at = body?.scrollTop ?? 0;
+  renderSheet();
+  const now = $('#sheet .sheet-b');
+  if (!body || !now || now === body) return;
+  now.replaceWith(body);
+  body.scrollTop = at;
+}
+
 /** Opens a sheet that asks before it closes while `changed()` says that something in it is not saved. */
 export function openAsking(k: string, changed: () => boolean, leave: () => void) {
   guard = { changed, leave };
@@ -19,7 +30,7 @@ export function openAsking(k: string, changed: () => boolean, leave: () => void)
   setCloseGuard(allowClose);
 }
 
-/** The question while it is asked, for the top of a sheet or in place of its main button: what is lost, and the two ways on. */
+/** The question while it is asked, in place of a sheet's main button (the body is not drawn again for it): what is lost, and the two ways on. */
 export const askHtml = (ask: string, why: string, keep: string, go: string) =>
   asking
     ? `<div class="card ediscard" role="group" aria-labelledby="edq"><b id="edq">${ask}</b><span class="note">${why}</span><div class="row"><button type="button" class="ghost" data-act="ekeep">${keep}</button><button type="button" class="ghost danger" data-act="ediscard">${go}</button></div></div>`
@@ -36,7 +47,7 @@ function allowClose(el: HTMLElement | null): boolean {
   else {
     wasFocus = el?.id ? `#${el.id}` : el?.dataset?.nk ? `[data-nk="${el.dataset.nk}"]` : el?.getAttribute?.('name') ? `[name="${el.getAttribute('name')}"]` : '';
     asking = true;
-    renderSheet();
+    redraw();
     const b = $('.sheet-b'),
       keep = $<HTMLElement>('[data-act="ekeep"]');
     if (b?.contains(keep)) b.scrollTop = 0; // at the foot of the sheet it is in sight wherever the page stands
@@ -46,8 +57,12 @@ function allowClose(el: HTMLElement | null): boolean {
 }
 function keepEditing() {
   asking = false;
-  renderSheet();
-  if (wasFocus) $<HTMLElement>(wasFocus)?.focus({ preventScroll: true });
+  redraw();
+  const box = wasFocus ? $<HTMLElement>(wasFocus) : null;
+  if (!box) return;
+  box.dataset.back = ''; // the cursor comes back to a half-typed number: do not select it (main.ts)
+  box.focus({ preventScroll: true });
+  delete box.dataset.back;
 }
 
 act({
