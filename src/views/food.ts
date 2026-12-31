@@ -173,7 +173,8 @@ const dayChips = () => {
   return `<div class="chips fday" role="group" aria-label="Day"><button class="chip" data-act="fday" data-k="${t}" aria-pressed="${c === 'today'}">Today</button><button class="chip" data-act="fday" data-k="${addDays(t, -1)}" aria-pressed="${c === 'yesterday'}">Yesterday</button><label class="chip datechip${c === 'other' ? ' on' : ''}"><span>${c === 'other' ? esc(dayLabel(F.date, t)) : 'Another day'}</span><input type="date" name="fdate" data-act="fdateopen" aria-label="Pick another day" min="${addDays(t, -EDIT_DAYS_BACK)}" max="${t}" value="${c === 'other' ? F.date : ''}"></label></div>`;
 };
 /** The days, once somebody asked for another one, and always when the food goes to another day than today. */
-const dayPart = () => (F.when || (F.date && F.date !== today() && F.date !== night.day) ? dayChips() : '') + nightChip(F.date, 'fnight');
+const daysShown = () => F.when || !!(F.date && F.date !== today() && F.date !== night.day);
+const dayPart = () => (daysShown() ? dayChips() : '') + nightChip(F.date, 'fnight');
 function setDay(d: string | null) {
   if (!d) return refuse('Pick a day in the last year, up to today');
   if (d === F.date) return;
@@ -466,7 +467,7 @@ const ways = () =>
     ['data-act="fmode" data-k="quick"', 'Calories only'],
     ['data-act="recipe"', 'Home recipe'],
     ['data-act="foodlog"', 'Your food log'],
-    ['data-act="fwhen"', 'Another day'],
+    [`data-act="fwhen" aria-expanded="${daysShown()}"`, 'Another day'],
   ]
     .map(([a, name]) => `<button class="fway" ${a}>${name}</button>`)
     .join('');
