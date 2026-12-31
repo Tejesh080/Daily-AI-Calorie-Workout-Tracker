@@ -663,6 +663,11 @@ describe('with the food database read', () => {
         const stood = title();
         undo();
         expect([app.sheet, title(), logged()]).toEqual(['food', stood, []]);
+        // The reading was lost there, and one of the day's AI logs with it.
+        expect(page.message()).toContain('Open again');
+        leave();
+        undo();
+        expect(title()).toBe('Check your meal');
         leave();
         app.setState(defaultState());
       }

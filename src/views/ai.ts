@@ -704,10 +704,12 @@ act({
         undo: true,
         // The meal is back on the check screen, as before Add: reading it took a while, and one of today's AI logs.
         onUndo() {
-          if (sheet && !thaliWaits()) return; // something else was opened meanwhile
+          if (sheet === 'ai') return; // another meal is on the check screen
           wordsBack?.();
           Object.assign(A, was, { left: A.left, leftOn: A.leftOn, reading: -1, opening: false, web: new Set() });
-          openSheet('ai');
+          // Something else was opened or typed meanwhile: that stays, and the message has the way back.
+          if (sheet && !thaliWaits()) offerAgain();
+          else openSheet('ai');
         },
       },
     );
