@@ -962,13 +962,13 @@ body.kbd .fput{padding:8px 16px}
 .fcell{position:relative;height:clamp(98px,13.6vh,112px);border-radius:var(--r);background:var(--plate);box-shadow:inset 0 0 0 1.5px var(--line)}
 .fcell::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;border:4px solid transparent;border-radius:inherit;background:var(--gl);box-shadow:var(--gl-sh);opacity:0;transition:opacity 220ms}
 .fcell.has::before{opacity:1}
-.fmain{position:absolute;top:0;left:0;display:flex;flex-direction:column;align-items:center;width:100%;height:100%;padding:9px 6px 11px;border:0;border-radius:inherit;background:none;color:var(--ink);cursor:pointer}
+.fmain{position:absolute;top:0;left:0;display:flex;flex-direction:column;align-items:center;width:100%;height:100%;padding:9px 3px 11px;border:0;border-radius:inherit;background:none;color:var(--ink);cursor:pointer}
 .fface{position:relative;flex:1 1 0;display:block;width:100%;min-height:0;transition:transform 240ms var(--out)}
 .fface img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain;transition:transform 160ms var(--out)}
 .fface img.own{top:50%;left:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;object-fit:cover}
 .fmain:active .fface img{transform:scale(var(--press-s))}
 .has .fface{transform:translateY(11px) scale(.68)}
-.fmain b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:100%;margin-top:4px;font-size:var(--fs-note);font-weight:var(--wm);letter-spacing:-.02em;line-height:1.1;text-align:center}
+.fmain b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:100%;margin-top:4px;font-size:var(--fs-label);font-weight:var(--wm);letter-spacing:-.02em;line-height:1.1;text-align:center}
 .nopic .fmain{justify-content:center}
 .nopic .fmain b{-webkit-line-clamp:3;margin:0;font-size:var(--fs-body)}
 .has.nopic .fmain{padding-top:30px}

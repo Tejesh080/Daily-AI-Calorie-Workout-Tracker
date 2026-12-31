@@ -209,3 +209,14 @@ describe('the words on the log sheet', () => {
     expect(detail(S.myFoods[0])).toContain('Delete from your foods');
   });
 });
+
+// "Cooked bean sprouts" read "Cooked bean…" at 320 px (31 December 2026): a tile is 91 px wide there, and the name had 79 of them.
+describe('the name on a tile', () => {
+  const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+  it('has all but 3 px of the tile on each side, in the smallest type, on two lines', () => {
+    expect(css.match(/\n\.fmain\{[^}]*\}/)![0]).toContain('padding:9px 3px 11px');
+    const name = css.match(/\n\.fmain b\{[^}]*\}/)![0];
+    expect(name).toContain('font-size:var(--fs-label)');
+    expect(name).toContain('-webkit-line-clamp:2');
+  });
+});
