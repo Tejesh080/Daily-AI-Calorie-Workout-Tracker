@@ -227,6 +227,11 @@ export function answered(f: HTMLFormElement, at?: HTMLElement) {
   const b = at as HTMLInputElement | undefined,
     name = b?.name || (b?.id === 'hft' || b?.id === 'hin' ? 'height' : '');
   if (name) own.add(name);
+  // "5.9" in the feet box says the inches too: the number that stands in the other box, often our own, is not to be added to it.
+  if (b?.id === 'hft' && /[.,]/.test(b.value)) {
+    $<HTMLInputElement>('#hin', f)!.value = '';
+    put(f, 'height', cmFromBoxes(b.value, ''));
+  }
   show[step]?.(f);
   f.querySelectorAll<HTMLInputElement>('.ws.on .sbox input').forEach(wide);
   ready(f);

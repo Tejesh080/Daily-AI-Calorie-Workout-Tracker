@@ -966,6 +966,7 @@ document.addEventListener('change', async (e) => {
     const inch = $<HTMLInputElement>('#hin')!,
       two = splitFeet(t.value, inch.value);
     if (two) [t.value, inch.value] = [two.ft, two.inch];
+    if (two && t.form?.dataset.form === 'welcome') answered(t.form); // its boxes are as wide as what is in them
     return;
   }
   if (t.id === 'importcsv' && t.files?.[0]) {

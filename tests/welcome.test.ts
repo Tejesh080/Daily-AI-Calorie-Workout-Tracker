@@ -188,6 +188,14 @@ describe('the wheels', () => {
     turn('height', 'more');
     expect([w.value('hft'), w.value('hin'), Math.round(+w.value('height'))]).toEqual(['6', '0', 183]);
   });
+  it('take "5.3" in the feet box as 5 ft 3, whatever inches stand beside it', () => {
+    const w = at(3);
+    w.hfi.hidden = false;
+    w.type('hft', '5');
+    w.type('hin', '7');
+    w.type('hft', '5.3');
+    expect([w.value('hin'), w.value('height')]).toEqual(['', '160']);
+  });
   it('begin a tenth under the weight of now, but never under a healthy one', () => {
     const w = at(5);
     expect(w.value('goal')).toBe('72');
