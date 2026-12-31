@@ -217,7 +217,8 @@ function row(x: Thing): string {
     // What the list is sorted by stands in every row of it.
     by = sortBy === 'protein' ? `${sig(val(v, 'protein'))}&nbsp;g protein` : sortBy === 'fibre' ? `${sig(val(v, 'fibre'))}&nbsp;g fibre` : '',
     facts = [...much, calories(val(v, 'kcal'), '&nbsp;'), f && F.q.trim() ? by : ''].filter(Boolean).map((t) => `<span><span class="sr">, </span>${t}</span>`);
-  const open = fav ? `data-act="ftake" data-k="${k}"` : `data-act="fpick" data-k="${results.indexOf(f!)}"`;
+  // Found by its id: a food on the thali may be a copy of the one in the list, as a recent food is.
+  const open = fav ? `data-act="ftake" data-k="${k}"` : `data-act="fpick" data-k="${results.findIndex((r) => r.id === f!.id)}"`;
   return `<div class="rq${l ? ' has' : ''}" data-cell="${k}">${rowPic(fav ? undefined : foodUrl(f!, recipeOf(f!)))}<button class="ri" ${open}><b>${f ? dietMark(f) : ''}${name}${f?.brand ? ` <small>${esc(f.brand)}</small>` : ''}${f ? rowTag(f) : ''}</b><small class="num dots">${facts.join('')}</small></button>${l ? `<button class="stp" data-act="fless" data-k="${k}" aria-label="Less ${name}">${minusSvg}</button>` : ''}<button class="stp" data-act="ftake" data-k="${k}" data-f="${k}" aria-label="${l ? `One more ${name}` : `Add ${fav ? '' : `${much[0]} of `}${name}`}">${plusSvg}</button></div>`;
 }
 /** Brings everything that shows this food up to date where it stands: its tile or row, the thali and the button. */

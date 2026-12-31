@@ -102,4 +102,20 @@ describe('what stands on the screen after another tap', () => {
     clear();
     expect(button.innerHTML).toContain('to yesterday’s dinner');
   });
+  it('opens a food from its name also when what lies on the thali is a copy of the one found', () => {
+    open();
+    mod.setQuery('oats');
+    mod.foodSheet();
+    tap('ftake', kOf(oats));
+    S.myFoods = [{ ...oats }, dal]; // the same food read again, as a recent food is a copy of it
+    mod.setQuery('oats');
+    mod.foodSheet();
+    let drawn = '';
+    const cell = { classList: { contains: () => false }, set outerHTML(v: string) { drawn = v; } }; // prettier-ignore
+    at(() => null, (q) => (q.includes('data-cell') ? [cell] : []));
+    tap('ftake', kOf(oats));
+    clear();
+    mod.setQuery('');
+    expect(drawn).toContain('data-act="fpick" data-k="0"');
+  });
 });
