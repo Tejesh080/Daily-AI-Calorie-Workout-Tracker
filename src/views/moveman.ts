@@ -100,7 +100,8 @@ function fit() {
 }
 /** Puts him to so much of the stage. */
 const grow = (u: number) => man?.spread(ease((grown = u)));
-const draw = () => man?.draw(t);
+// A stage with no height is not seen (a short phone leaves him out, styles.css): nothing is drawn for it, or a slow phone hangs on unseen frames.
+const draw = () => stage?.clientHeight !== 0 && man?.draw(t);
 function halt() {
   if (raf) cancelAnimationFrame(raf);
   raf = 0;

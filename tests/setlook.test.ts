@@ -156,3 +156,13 @@ describe('a set that was just ticked', () => {
     expect(css).toContain('.setw.rirshown{--ask:17px}');
   });
 });
+
+// On a phone 568 px high “Set 1 done” lay over the wheel and hid the tabs of the sets as the workout opened (31 December 2026).
+describe('a workout on a short phone', () => {
+  it('leaves the coach out and keeps “How to” in the row of small pictures', () => {
+    const short = css.slice(css.indexOf('@media(max-height:620px){\nhtml:not(.bigtext) .setw'));
+    expect(short.slice(0, short.indexOf('\n}'))).toContain('html:not(.bigtext) .setw .manbox{display:none}');
+    expect(short).toContain('.setw .exstage .show{position:absolute;left:auto;right:0;bottom:calc(100% + 5px);visibility:visible}');
+    expect(short).toContain('.setw:not(.send)>.tlstrip{margin-right:calc(96px * var(--ts,1))}');
+  });
+});

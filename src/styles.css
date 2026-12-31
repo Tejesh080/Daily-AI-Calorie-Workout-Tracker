@@ -2329,6 +2329,20 @@ body.kbd .sgo,body.kbd .tngo{position:static}
 .bigtext .exstage .show{position:relative;bottom:auto;margin:4px 0}
 .bigtext .rests .srest{position:relative;width:100%;padding:8px 0 4px}
 .bigtext .rests .exstage .manbox,.bigtext .rests .exstage .show{display:none}
+/* A phone 620 px high or less: the button lay over the wheel and the sets. The coach is left out (the small pictures show the exercise), “How to” stands
+   at the end of their row and a rest takes one row. With large text the page scrolls as before. */
+@media(max-height:620px){
+html:not(.bigtext) .setw:not(.send)>.tlstrip{margin-right:calc(96px * var(--ts,1))}
+html:not(.bigtext) .setw .exstage .show{position:absolute;left:auto;right:0;bottom:calc(100% + 5px);visibility:visible}
+html:not(.bigtext) .setw.noman .exstage{margin:0}
+html:not(.bigtext) .setw .manbox{display:none}
+html:not(.bigtext) .setw.rests .srest{position:relative;width:100%}
+html:not(.bigtext) .setw .srin{display:flex;flex-wrap:wrap;align-items:center;column-gap:12px}
+html:not(.bigtext) .setw .srin>.srbar{order:1;flex-basis:100%}
+html:not(.bigtext) .setw .srin>.row,html:not(.bigtext) .setw .srin>.ghost{margin:0 0 0 auto}
+html:not(.bigtext) .setw .srin>.srbar{height:4px;margin-top:2px}
+html:not(.bigtext) .setw .turn,html:not(.bigtext) .setw .stabs{margin-top:4px}
+}
 
 /* ---------- Train, made new: pictures of workouts, one's own and ready ones (src/views/trainhome.ts, 29 December 2026) ---------- */
 /* A picture with words on it: the ground colour of its kind comes up behind them. */

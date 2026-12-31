@@ -129,6 +129,10 @@ describe('the page of an exercise', () => {
     expect(asideOf(328, 4 * scaleOf(328, 150, 4, 10, 1, 60), 60)).toBe(0);
     expect(asideOf(328, 164, 0)).toBe(0);
   });
+  it('is not drawn where the stylesheet leaves him out, as in a workout on a short phone', () => {
+    // At 320 by 568 the frames queued up for a stage nobody saw held the next tap for a minute (31 December 2026).
+    expect(readFileSync('src/views/moveman.ts', 'utf8')).toContain('const draw = () => stage?.clientHeight !== 0 && man?.draw(t);');
+  });
   it('comes closer with a tap on him too, and not when he is turned or the page is scrolled', () => {
     const code = readFileSync('src/views/moveman.ts', 'utf8');
     expect(code).toMatch(/if \(e\.type === 'pointerup' && !on && e\.timeStamp - since < TAP\) zoom\(\);/);
