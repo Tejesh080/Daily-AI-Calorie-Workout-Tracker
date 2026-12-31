@@ -192,7 +192,7 @@ drawn.push(() => {
   if (!now) return;
   const all = <T extends Element>(s: string) => document.querySelectorAll<T>(`#view ${s}`);
   // A tab that was just opened comes in by itself (body.enter).
-  if (was) comeFrom([...all('.trainw>*')].filter((el) => !el.matches('.seg,.trwk')), now > was ? 1 : -1);
+  if (was) comeFrom([...all('.trainw>*')].filter((el) => !el.matches('.xtop,.trwk')), now > was ? 1 : -1);
   if (was && was[0] === now[0]) settleIn(all('.trwk .now')[0]);
   if (V.part === 'progress') {
     growUp(all('.wks .pls i'));

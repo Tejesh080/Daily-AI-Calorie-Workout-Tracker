@@ -425,3 +425,11 @@ describe('a row of a workout', () => {
 });
 
 vi.setConfig({ testTimeout: 10000 });
+
+describe('another part of Train', () => {
+  it('comes in from the side under the switch, which stays where the finger is', () => {
+    days.freshTrain();
+    expect(train.vTrain()).toMatch(/^<section class="wrap trainw"><div class="xtop">/);
+    expect(readFileSync('src/views/traindays.ts', 'utf8')).toContain("!el.matches('.xtop,.trwk')");
+  });
+});
