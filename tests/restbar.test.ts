@@ -53,8 +53,10 @@ describe('how many more could you do', () => {
     tap('finish');
     expect(train.vSession(open('two', plan))).not.toContain('class="rirq"');
   });
+  // A workout in progress shows one set at a time and folds nothing (31 December 2026): one opened again to fix it has the cards.
   it('lets Close fold the exercise while it is open', () => {
     const s = open('one', [['curl', 1, '10-15', 60], ['row', 1, '6-10', 120]]);
+    s.done = 1;
     tap('tickset', 'curl|0');
     expect(train.vSession(s)).toContain('data-act="exopen" data-k="curl">Close<span class="sr"> Dumbbell biceps curl</span></button>');
     tap('exopen', 'curl');
@@ -78,6 +80,18 @@ describe('the rest bar', () => {
     expect(buzz.mock.calls).toEqual([['alert']]);
     vi.advanceTimersByTime(12_000);
     expect(bar.innerHTML).toBe('');
+  });
+  it('goes from the colour of time to lime for the last ten seconds, so a look at it is enough', () => {
+    open('one', [['bench', 2, '5-8', 150]]);
+    tap('tickset', 'bench|0');
+    const now = () => bar.innerHTML.match(/<div class="(rest[^"]*)"/)![1];
+    expect(now()).toBe('rest');
+    vi.advanceTimersByTime(138_000);
+    expect(now()).toBe('rest');
+    vi.advanceTimersByTime(3_000);
+    expect(now()).toBe('rest soon');
+    tap('restadd'); // 30 seconds more
+    expect(now()).toBe('rest');
   });
   // 27 December 2026: a minute after the app was closed in a rest, the workout was back and its clock was not.
   it('goes on where it was when the app was closed and opened again', async () => {

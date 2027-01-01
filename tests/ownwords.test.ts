@@ -13,7 +13,7 @@ for (const f of ['today', 'food', 'steps', 'meals', 'train', 'progress', 'settin
 const { submitForm } = await import('../src/feedback');
 const { openLog } = await import('../src/views/food');
 const { openMealMove } = await import('../src/views/mealmove');
-const { settingsAll, vWelcome } = await import('../src/views/settings');
+const { settingsAll } = await import('../src/views/settings');
 const { defaultState } = await import('../src/state');
 const { logActivity, programme } = await import('../src/logic');
 const { NKEYS } = await import('../src/nutrients');
@@ -61,8 +61,6 @@ describe('a form with nothing in it', () => {
     ['tape', () => tap('tapeopen'), 'Pick a day'],
     ['actsave', () => {}, 'Pick a day'],
     ['prename', () => tap('prog', programme().order[0]), 'Type a name for this workout'],
-    ['exown', () => {}, 'Type the name of the exercise'],
-    ['pexown', () => {}, 'Type the name of the exercise'],
     ['mealmove', () => openMealMove(today(), 'l'), 'Pick a day'],
     ['profile', () => void settingsAll(), 'Enter your age'],
     ['targets', () => {}, 'Enter a number for calories'],
@@ -78,8 +76,8 @@ describe('a form with nothing in it', () => {
     expect(buzz.mock.calls).toEqual([['warning']]);
   });
   it('is every form of the app but the welcome, and those that take an empty box', () => {
-    // Emptied steps clear the day; Edit food, Edit meal and a changed activity have tests of their own.
-    const other = ['welcome', 'stepsave', 'esave', 'dishsave', 'actedit'];
+    // Emptied steps clear the day; Edit food, Edit meal, a changed activity and a workout of one's own have tests of their own.
+    const other = ['welcome', 'stepsave', 'esave', 'dishsave', 'actedit', 'wkform'];
     expect(Object.keys(app.FORMS).filter((f) => !other.includes(f)).sort()).toEqual([...new Set(forms.map(([f]) => f))].sort());
   });
   it('a changed activity', () => {
@@ -200,6 +198,18 @@ describe('why a form cannot be sent', () => {
     expect(order()).toEqual(['age', 'kg', 'goal', 'button']);
     expect(goal.at).toEqual({});
   });
+  it('stands under the whole answer of a question whose number lies on glass, never inside the glass', () => {
+    const age = input('age', [120, 200, 60, 60]),
+      glass = part('div', [100, 190, 120, 90], [part('label', [120, 200, 90, 60], [age])]),
+      answer = part('askn', [0, 100, 360, 250], [glass]),
+      step = part('div', [0, 100, 360, 400], [answer, part('turn', [0, 380, 360, 60])]);
+    const own = age.closest as (q: string) => unknown;
+    age.closest = (q: string) => (q === '.askn,.askw' ? answer : own(q));
+    refuse('Enter your age', age as never);
+    expect(step.kids.map((k) => (k.id === 'berr' ? 'line' : k.tag))).toEqual(['askn', 'line', 'turn']);
+    expect(glass.kids).toHaveLength(1);
+    expect(readFileSync('src/styles.css', 'utf8')).toContain('.askn+.berr,.askw+.berr{flex:none;');
+  });
   it('is a message at the top of the screen where there is no box, never over a button', () => {
     refuse('Tick the sets you did first');
     expect(page.message()).toContain('class="toast no"');
@@ -210,44 +220,5 @@ describe('why a form cannot be sent', () => {
     const src = readFileSync('src/feedback.ts', 'utf8');
     expect(src).toContain("addEventListener('input', (e) => said && e.target === said.at && unsay())");
     expect(src).toContain("addEventListener('click', (e) => said && !('type' in said.at) && performance.now() - said.t > 400 && said.at.contains(e.target as Node) && unsay())"); // not by the tap that brought it up
-  });
-});
-
-describe('the welcome', () => {
-  it('says in the app’s own words what its first two steps still need', async () => {
-    vWelcome();
-    app.ACT.wstep('1', { closest: () => ({ dataset: {}, querySelectorAll: () => [], querySelector: () => null }) } as never, {} as Event);
-    const data: Record<string, string> = { age: '', height: '', start: '', goal: '', activity: '', pace: '0.5' };
-    vi.stubGlobal('FormData', class { get = (k: string) => data[k] ?? null; }); // prettier-ignore
-    const age = box({ validity: { ...OK, valueMissing: true } }),
-      f = { dataset: { form: 'welcome', step: '1' } as Record<string, string>, querySelectorAll: () => [], querySelector: () => ({ querySelectorAll: () => [age], focus() {} }) };
-    const go = (n: number) => {
-      page.clear();
-      app.ACT.wstep(String(n), { closest: () => f } as never, {} as Event);
-      return page.message().replace(/<[^>]+>/g, '');
-    };
-    expect(go(2)).toBe('Choose male or female');
-    expect(age.focus).not.toHaveBeenCalled(); // that is no box to type in
-    app.ACT.psex('f', { setAttribute() {}, closest: () => null, parentElement: { classList: { remove() {} }, querySelectorAll: () => [] } } as never, {} as Event);
-    const said = [go(2)];
-    expect(age.focus).toHaveBeenCalledOnce();
-    for (const [k, v] of [['age', '16'], ['age', '130'], ['age', '30'], ['start', '29.9'], ['start', '70'], ['height', '1.65'], ['height', '165']] as const) {
-      data[k] = v;
-      said.push(go(2));
-    }
-    expect(said).toEqual([
-      'Enter your age',
-      'Cals and Reps is for adults aged 18 and over.',
-      'Enter your age in years, up to 100',
-      'Enter your current weight, between 30 and 300 kg',
-      'Enter your current weight, between 30 and 300 kg',
-      'Enter your height in cm, between 120 and 230',
-      'Enter your height in cm, between 120 and 230',
-      '',
-    ]);
-    expect(f.dataset.step).toBe('2');
-    expect(go(3)).toBe('Enter a goal weight between 30 and 300 kg');
-    data.goal = '60';
-    expect(go(3)).toBe('Choose your normal week, from mostly sitting to hard workouts');
   });
 });

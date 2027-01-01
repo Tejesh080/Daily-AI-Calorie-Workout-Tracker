@@ -1,6 +1,6 @@
 # Cals and Reps privacy policy
 
-Last updated: 28 December 2026
+Last updated: 29 December 2026
 
 Cals and Reps is a fitness and nutrition tracker. It is built so that your information is yours.
 {no accounts}
@@ -27,7 +27,7 @@ Your phone's own backup can hold a copy too. If backup is switched on in Android
 You need an account to start using the app, and signing in with Google is the only way to make one. A copy of your data is kept in it, so that you still have it if you lose your phone and can use it on another one. If you started before 28 December 2026 without an account, your log stays on your phone only, until you sign in.
 
 - **From Google:** your name, your email address, a link to your profile picture, and the number Google uses for your account. We never see your Google password.
-- **From the app:** your profile (sex, age, height, weights, how active you are, how you eat and which foods you leave out), daily targets and settings, food log, own foods, recipes and favourites, water and steps, weigh-ins, body measurements, finished workouts and training plan. If you used an earlier version, its meal plan and shopping list too. Steps, weigh-ins and workouts include those read from Health Connect, if you connected it.
+- **From the app:** your profile (sex, age, height, weights, how active you are, how you eat and which foods you leave out), daily targets and settings, food log, own foods, recipes and favourites, water and steps, weigh-ins, body measurements, finished workouts, your notes on exercises and training plan. If you used an earlier version, its meal plan and shopping list too. Steps, weigh-ins and workouts include those read from Health Connect, if you connected it.
 - **From the connection:** when you signed in, your IP address, and the kind of browser or phone, as sign-in systems note to keep accounts safe. The server's logs hold the same about each request, for a short time.
 - **Where it is kept:** in a database in Mumbai, India, run for us by Supabase. It travels there over an encrypted connection.
 - **What it is for:** to keep your copy, to bring it to the phones you sign in on, and to turn on AI food logging with a number of free uses a day for each account. It is not used for advertising and is not sold.
@@ -58,10 +58,6 @@ Error reports are off unless you turn them on. You are asked when you set up the
 ## AI food logging
 
 AI food logging is optional and only runs when you use it. When you describe a meal or take a photo for it, the text you typed or the photo is sent over an encrypted connection to the app's server (Supabase), which passes it to an outside AI service to work out the foods and their nutrition. Your name, email, weight, profile and food log are never sent to that service. The server does not keep your text or photo (a small copy of the photo stays on your device, see What the app stores); it keeps only a count of how many AI logs were used on a day, to apply the daily limit. That service's own privacy policy applies to the text or photo it receives.
-
-{workouts}
-When you tell the app on Train in your own words what you did in a workout, those words go the same way, to work out the exercises, sets and activities. If you then ask for a change, what the screen shows of that workout goes with it. Your body weight, your earlier workouts and what comes from Health Connect are never sent. The server keeps none of it, and counts it as one AI log of that day.
-{end}
 
 For a packaged food with a brand, the server also looks for the product's nutrition panel. It first sends the product's name and brand to Open Food Facts (openfoodfacts.org), and nothing else. If the product is not there, the AI service may search the web for it, using the food's name, the words you typed and the country your request came from. The server works out the country from the connection, only to find the product as it is sold there, and does not keep it. Open Food Facts and the websites see a request from the server or from the AI service, not from your phone. The check screen names the website the numbers came from and links to it.
 

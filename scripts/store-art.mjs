@@ -1,4 +1,4 @@
-// The Play Store's pictures, made from the app's own screenshots, font and colours: the feature graphic (1024 x 500) and
+// The Play Store's pictures, made from the app's own screenshots, font and rooms: the feature graphic (1024 x 500) and
 // seven phone pictures with a caption (1080 x 1920, 9:16). Retake the screenshots first (scripts/screenshots.mjs --india), then:
 //
 //   node scripts/store-art.mjs
@@ -14,37 +14,39 @@ const SHOTS = 'docs/screenshots/india',
 mkdirSync(OUT, { recursive: true });
 const data = (type, path) => `data:${type};base64,${readFileSync(path).toString('base64')}`;
 const shot = (f) => data('image/jpeg', `${SHOTS}/${f}.jpg`);
-const css = `@font-face{font-family:Text;src:url(${data('font/woff2', 'src/fonts/text.woff2')}) format('woff2');font-weight:400 700}
-*{box-sizing:border-box;margin:0}body{overflow:hidden;position:relative;font-family:Text;-webkit-font-smoothing:antialiased}
-.ph{position:absolute;background:#141513;box-shadow:0 60px 90px -50px rgba(40,34,20,.55)}.ph{overflow:hidden}.ph img{display:block;width:100%;height:auto}
-/* The screenshots have no status bar: this much of the page above them keeps the title clear of the round corner. */
-.ph div{height:100%;overflow:hidden}`;
+const room = (name) => `url(${data('image/webp', `src/rooms/${name}.webp`)}) center/100% 100%`;
+const css = `@font-face{font-family:Figures;font-weight:540 700;font-stretch:112%;src:url(${data('font/woff2', 'src/fonts/text.woff2')}) format('woff2')}
+@font-face{font-family:Text;font-weight:540 700;font-stretch:104%;src:url(${data('font/woff2', 'src/fonts/text.woff2')}) format('woff2')}
+*{box-sizing:border-box;margin:0}body{overflow:hidden;position:relative;color:#fff;font-family:Text;font-weight:570;-webkit-font-smoothing:antialiased}
+.ph{position:absolute;background:#15161A;box-shadow:0 60px 90px -40px rgba(0,0,0,.55),0 0 0 1.5px rgba(255,255,255,.2)}
+.ph img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}`;
 
 const feature = `<style>${css}
-body{width:1024px;height:500px;background:#0E0F0C;color:#F2F1EA}
+body{width:1024px;height:500px;background:${room('orange')}}
 .l{position:absolute;left:64px;top:0;bottom:0;width:470px;display:flex;flex-direction:column;justify-content:center}
 .l svg{width:64px;height:64px;border-radius:16px;margin-bottom:24px}
-h1{font:650 64px/1 Text;letter-spacing:-.04em;margin-left:-3px;white-space:nowrap}
-p{font-size:25px;line-height:1.35;margin-top:18px;color:#C9C8BF;text-wrap:balance}
-.ph{width:236px;height:472px;border-radius:36px;padding:7px;box-shadow:0 0 0 1px rgba(255,255,255,.14)}.ph div{border-radius:30px;padding-top:14px}</style>
+h1{font:700 60px/1 Figures;letter-spacing:-.04em;margin-left:-3px;white-space:nowrap}
+p{font-size:25px;line-height:1.35;margin-top:18px;text-wrap:balance}
+.ph{width:236px;height:472px;border-radius:27px;padding:7px}.ph img{border-radius:20px}</style>
 <div class="l">${readFileSync('public/icons/favicon.svg', 'utf8')}<h1>Cals and Reps</h1><p>Daily AI calories and workouts tracker</p></div>
-<div class="ph" style="left:548px;top:56px"><div style="background:#0E0F0C"><img src="${shot('14-today-dark')}"></div></div><div class="ph" style="left:806px;top:-34px"><div style="background:#EAE8E1"><img src="${shot('08-meals')}"></div></div>`;
+<div class="ph" style="left:548px;top:56px"><img src="${shot('01-today')}"></div><div class="ph" style="left:806px;top:-34px"><img src="${shot('08-meals')}"></div>`;
 
-const phone = (says, file, dark) => `<style>${css}
-body{width:1080px;height:1920px;background:${dark ? '#0E0F0C' : '#E8E6DE'};color:${dark ? '#F2F1EA' : '#141513'}}
-h1{position:absolute;left:84px;right:84px;top:92px;font:650 82px/1.08 Text;letter-spacing:-.035em;text-wrap:balance}
-.ph{left:150px;top:326px;width:780px;height:1546px;border-radius:104px;padding:18px;box-shadow:0 0 0 2px ${dark ? 'rgba(255,255,255,.16)' : 'transparent'},0 80px 120px -60px rgba(40,34,20,.5)}.ph div{border-radius:86px;padding-top:40px;background:${dark ? '#0E0F0C' : '#EAE8E1'}}</style>
-<h1>${says}</h1><div class="ph"><div><img src="${shot(file)}"></div></div>`;
+/** A phone in the room of its own screen, with a line over it. */
+const phone = (says, file, wall) => `<style>${css}
+body{width:1080px;height:1920px;background:${room(wall)}}
+h1{position:absolute;left:84px;right:84px;top:92px;font:700 78px/1.1 Figures;letter-spacing:-.035em;text-wrap:balance}
+.ph{left:150px;top:326px;width:780px;height:1546px;border-radius:86px;padding:16px}.ph img{border-radius:70px}</style>
+<h1>${says}</h1><div class="ph"><img src="${shot(file)}"></div>`;
 
 const JOBS = [
   ['feature-graphic', feature, 1024, 500],
-  ['1-today', phone('What you’ve eaten, and what’s left', '01-today'), 1080, 1920],
-  ['2-search', phone('13,000 foods, dal and dosa included', '03-log-food'), 1080, 1920],
-  ['3-dishes', phone('Dishes that fit the rest of your day', '08-meals'), 1080, 1920],
-  ['4-week', phone('Your week, and what to change', '11-progress'), 1080, 1920],
-  ['5-train', phone('Workout plans for the gym or home', '09-train'), 1080, 1920],
-  ['6-weight', phone('Your weight as a calm line', '12-weight'), 1080, 1920],
-  ['7-dark', phone('Dark when your phone is dark', '14-today-dark', true), 1080, 1920],
+  ['1-today', phone('What you’ve eaten, and what’s left', '01-today', 'orange'), 1080, 1920],
+  ['2-plate', phone('Your dinner on the thali, logged in one go', '03-plate', 'plate'), 1080, 1920],
+  ['3-search', phone('13,000 foods, dal and dosa included', '04-search', 'quiet'), 1080, 1920],
+  ['4-dishes', phone('Dishes that fit the rest of your day', '08-meals', 'evening'), 1080, 1920],
+  ['5-workout', phone('Gym or home, one set at a time', '10-workout', 'week'), 1080, 1920],
+  ['6-week', phone('Your week, and what to change', '13-progress', 'morning'), 1080, 1920],
+  ['7-weight', phone('Your weight as a calm line', '14-weight', 'gym'), 1080, 1920],
 ];
 const b = await chromium.launch();
 for (const [name, html, width, height] of JOBS) {

@@ -9,16 +9,18 @@ describe('food search focus', () => {
   it('Search food focuses it', () => {
     expect(wantsSearchFocus('search')).toBe(true);
   });
-  it('the + after a typed search focuses it, but not after the quick list', () => {
-    expect(wantsSearchFocus('quick', 'dal')).toBe(true);
-    expect(wantsSearchFocus('quick', '')).toBe(false);
+  it('“Add and pick another” after a typed search focuses it, but not after a food of the tiles', () => {
+    expect(wantsSearchFocus('more', 'dal')).toBe(true);
+    expect(wantsSearchFocus('more', '')).toBe(false);
   });
   it('going back focuses it only when a search was being typed', () => {
     expect(wantsSearchFocus('back', '')).toBe(false);
     expect(wantsSearchFocus('back', 'egg')).toBe(true);
   });
-  it('openLog does not focus on open and the + menu Search food asks for it', () => {
-    expect(readFileSync('src/views/quick.ts', 'utf8')).toMatch(/qsearch: \(\) => openLog\(slotNow\(\), logDay\(\), true\)/);
-    expect(readFileSync('src/views/food.ts', 'utf8')).not.toMatch(/openSheet\('food'\);\n\s*focusSoon/);
+  it('the + opens the sheet without the keyboard over it; only what says Search asks for it', () => {
+    const quick = readFileSync('src/views/quick.ts', 'utf8');
+    expect(quick).toContain('quickadd: () => openLog(slotNow(), logDay(), { plus: true }),');
+    expect(quick).toContain('qsearch: () => openLog(slotNow(), logDay(), { search: true }),');
+    expect(readFileSync('src/views/food.ts', 'utf8')).toContain("if (wantsSearchFocus(o.search ? 'search' : 'open')) focusSoon('#fq');");
   });
 });

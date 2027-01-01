@@ -16,8 +16,9 @@ vi.mock('../src/app', async (orig) => {
 let app: typeof import('../src/app'), ACT: typeof ActMap;
 const heard: Record<string, ((e: Event) => void)[]> = {};
 beforeAll(async () => {
-  const el = { innerHTML: '', addEventListener() {}, scrollIntoView() {}, closest: () => null, querySelector: () => null, querySelectorAll: () => [], classList: { add() {}, remove() {}, toggle() {} }, dataset: {}, style: { setProperty() {} } };
+  const el = { innerHTML: '', setAttribute() {}, addEventListener() {}, scrollIntoView() {}, closest: () => null, querySelector: () => null, querySelectorAll: () => [], classList: { add() {}, remove() {}, toggle() {} }, dataset: {}, style: { setProperty() {} } };
   vi.stubGlobal('CSS', { escape: (x: string) => x });
+  vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: () => '' })); // the wall of a workout changes colour with the rest
   vi.stubGlobal('window', { addEventListener: () => {}, scrollTo() {}, setInterval: () => 0, setTimeout, clearTimeout, matchMedia: () => ({ matches: true, addEventListener() {} }) });
   vi.stubGlobal('document', { addEventListener: (k: string, f: (e: Event) => void) => void (heard[k] ??= []).push(f), querySelector: () => el, querySelectorAll: () => [], getElementById: () => null, body: { classList: el.classList, dataset: {} }, documentElement: { dataset: {}, classList: el.classList, style: el.style } });
   app = await import('../src/app');
@@ -84,7 +85,7 @@ describe('numbers of a set that can only be a slip of the finger', () => {
       later();
       tap('tickset', k);
     }
-    expect([...new Set(said)]).toEqual(['600 kg is a lot for one set. If 600 kg is right, tap the tick again.', '250 reps is a lot for one set. If 250 is right, tap the tick again.', '1,200 seconds is a long hold. If 1200 s is right, tap the tick again.']);
+    expect([...new Set(said)]).toEqual(['600 kg is a lot for one set. If 600 kg is right, tap “Set 1 done” again.', '250 reps is a lot for one set. If 250 is right, tap “Set 2 done” again.', '1,200 seconds is a long hold. If 1200 s is right, tap “Set 1 done” again.']);
     expect(Object.values(s.ex).flat().map((x) => x.ok)).toEqual([1, 1, 1]);
   });
 });
@@ -102,7 +103,7 @@ describe('a weight that looks like a slip', () => {
     expect(s.ex.bench.map((x) => x.kg)).toEqual([425, 42.5, 42.5]);
     typed('bench|0|r', '8');
     tap('tickset', 'bench|0');
-    expect(said.at(-1)).toBe('Last time it was 42.5 kg. If 425 kg is right, tap the tick again.');
+    expect(said.at(-1)).toBe('Last time it was 42.5 kg. If 425 kg is right, tap “Set 1 done” again.');
     expect(s.ex.bench[0].ok).toBe(0);
     later();
     tap('tickset', 'bench|0');
@@ -126,7 +127,7 @@ describe('a weight that looks like a slip', () => {
     const s = open({ bench: [set(45, 8, 1), set(45, '')] });
     typed('bench|0|kg', '450');
     expect(s.ex.bench[0].ok).toBe(0);
-    expect(said).toEqual(['Last time it was 42.5 kg. Is 450 kg right? Then tick the set again.']);
+    expect(said).toEqual(['Last time it was 42.5 kg. Is 450 kg right? Then tap “Set 1 done” again.']);
     tap('tickset', 'bench|0');
     later();
     tap('tickset', 'bench|0');
@@ -137,7 +138,7 @@ describe('a weight that looks like a slip', () => {
     before(42.5);
     const s = open({ bench: [set(425, 8), set(42.5, 8, 1)] });
     tap('finish');
-    expect(said).toEqual(['Barbell bench press: last time it was 42.5 kg. If 425 kg is right, tick the set first.']);
+    expect(said).toEqual(['Barbell bench press: last time it was 42.5 kg. If 425 kg is right, tap “Set 1 done” first.']);
     expect(s.done).toBe(0);
   });
   it('is none for a normal step up, the first time, or light dumbbells', () => {
@@ -177,7 +178,7 @@ describe('the day of a workout that was typed in, not ticked', () => {
   const H = 3600e3;
   /** A workout opened this long ago, its sets still empty. */
   const opened = (hours: number) => Object.assign(open({ bench: [set(60, ''), set(60, '')] }), { t0: Date.now() - hours * H, date: iso(new Date(Date.now() - hours * H)) });
-  const reps = (box: string, value: string) => heard.input.forEach((f) => f({ target: { dataset: { set: box }, value } } as unknown as Event));
+  const reps = (box: string, value: string) => heard.input.forEach((f) => f({ target: { dataset: { set: box }, value, closest: () => null } } as unknown as Event));
   it('is the day it was opened, when it is finished the morning after', () => {
     const s = opened(14),
       was = [s.date, s.t0];

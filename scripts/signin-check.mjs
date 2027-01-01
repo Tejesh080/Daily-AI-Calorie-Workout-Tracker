@@ -12,6 +12,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
 const { chromium } = createRequire(import.meta.url)('playwright');
+import { answerQuestions, question } from './welcome.mjs';
 const REPO = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
 const NEW = 'https://calsandreps.vercel.app/', OLD = 'https://cut-to-90.vercel.app/', SB = 'https://yqgvnqeexiytedrwjkzw.supabase.co';
 const ALLOWED = [NEW, NEW + 'delete-account.html'];
@@ -46,9 +47,9 @@ async function world() {
 
   w.browser = await chromium.launch();
   /** One phone's browser. `net.mode`: ok, off, or stall; `net.left`: how many more answers of the server come before the signal is gone. */
-  w.phone = async (name, { google = ['priya@example.com'], save, width = 360, dark = false, big = 1, at = NEW, ...more } = {}) => {
+  w.phone = async (name, { google = ['priya@example.com'], save, width = 360, big = 1, at = NEW, ...more } = {}) => {
     const net = { mode: 'ok', left: Infinity, slow: 0 };
-    const ctx = await w.browser.newContext({ viewport: { width, height: 760 }, colorScheme: dark ? 'dark' : 'light', isMobile: true, hasTouch: true, serviceWorkers: 'block', acceptDownloads: true, ...more });
+    const ctx = await w.browser.newContext({ viewport: { width, height: 760 }, isMobile: true, hasTouch: true, serviceWorkers: 'block', acceptDownloads: true, ...more });
     if (save) await ctx.addInitScript(([s, o]) => { if (location.origin + '/' === o && !localStorage.getItem('seeded')) { localStorage.setItem('seeded', '1'); localStorage.setItem('cutto90.state', s); } }, [JSON.stringify(save), at]);
     if (big > 1) await ctx.addInitScript((k) => addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = 16 * k + 'px'; }), big);
     const site = async (route) => {
@@ -123,7 +124,7 @@ async function world() {
     const me = {
       name, ctx, p, net, errors,
       open: (path = '') => p.goto((at === OLD ? OLD : NEW) + path).then(() => p.waitForTimeout(700)),
-      tap: async (q) => { await p.locator(q).first().click({ timeout: 5000 }); await p.waitForTimeout(350); },
+      tap: async (q) => { await p.locator(q).first().click({ timeout: 5000 }); await p.waitForTimeout(450); /* the app drops a second tap on the same spot within 0.4 s */ },
       text: (q = 'body') => p.locator(q).first().innerText({ timeout: 3000 }),
       toast: () => p.evaluate(() => document.querySelector('#toastbox')?.innerText.trim() ?? ''),
       tab: () => p.evaluate(() => document.body.dataset.tab),
@@ -162,7 +163,8 @@ const only = process.argv[2]; const step = async (name, f) => { if (only && !nam
 await step('blank phone first', async () => {
   const b = await w.phone('blank', { google: [P, M] }), a = await w.phone('real', { save: state });
   await b.open(); await b.tap('[data-act="signin"]'); await b.google(P); await wait(1500);
-  ok(await b.p.locator('.s1').isVisible(), 'with an empty account the questions come next', await b.text('#view'));
+  await question(b.p, 1).catch(() => {});
+  ok(await b.p.locator('form[data-form=welcome][data-step="1"]').count() === 1, 'with an empty account the questions come next', await b.text('#view'));
   ok(await b.tab() === 'welcome' && /Signed in as priya@example.com/.test(await b.text('.wzback')), 'the welcome stays and says who is signed in', await b.text('.wzback'));
  
   ok((await w.rows(P)).length === 0, 'nothing of the blank phone is in the account', await w.rows(P));
@@ -173,19 +175,19 @@ await step('blank phone first', async () => {
   ok(!a.errors.length && !b.errors.length, 'no errors', [...a.errors, ...b.errors]); await a.ctx.close(); await b.ctx.close();
 });
 await step('new person', async () => {
-  // Nobody has an account yet: from Google's page through the three steps to Today, on a good line, a slow one and one that dies (28 December 2026).
+  // Nobody has an account yet: from Google's page through the questions to Today, on a good line, a slow one and one that dies (28 December 2026).
   for (const [how, net] of [['a good line', {}], ['a slow line', { slow: 1500 }], ['a line that dies after the sign-in', { left: 2 }]]) {
     const who = `new-${how.length}@example.com`, n = await w.phone(`new ${how}`, { google: [who] });
     await n.open(); await n.tap('[data-act="signin"]'); await n.tap('[data-act="signinok"]'); await n.p.waitForURL(/accounts\.google/); Object.assign(n.net, net);
     await n.p.getByRole('link', { name: who }).click(); await n.p.waitForURL(/vercel\.app/);
-    const t0 = Date.now(); await n.p.locator('.s1').waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
-    ok(await n.p.locator('.s1').isVisible(), `${how}: the questions come after ${Math.round((Date.now() - t0) / 100) / 10} s`, await n.text('#view'));
-    await n.tap('[data-act="psex"][data-k="m"]'); for (const [k, v] of [['age', '29'], ['start', '82'], ['height', '176']]) await n.p.fill(`.s1 [name=${k}]`, v);
-    await n.p.evaluate(() => { dispatchEvent(new Event('online')); document.dispatchEvent(new Event('visibilitychange')); });
-    await n.tap('.s1 [data-act="wstep"][data-k="2"]'); await wait(900);
-    ok(await n.p.locator('.s2').isVisible(), `${how}: Continue opens step 2, and it stays open`, [await n.toast(), await n.text('#view')]);
-    await n.p.fill('[name=goal]', '74'); await n.tap('[data-act="pactivity"] >> nth=1'); await n.tap('.s2 [data-act="wstep"][data-k="3"]');
-    await n.tap('[data-act="pdiet"] >> nth=0'); await n.tap('[data-act="pmove"][data-k="gym"]'); await n.tap('.s3 .btn >> nth=-1'); await wait(700);
+    const t0 = Date.now(); await question(n.p, 1).catch(() => {});
+    ok(await n.p.locator('form[data-form=welcome][data-step="1"]').count() === 1, `${how}: the questions come after ${Math.round((Date.now() - t0) / 100) / 10} s`, await n.text('#view'));
+    // The phone coming back to life in the middle of them (online, in front again) must not start them over.
+    await answerQuestions(n.p, { start: 82, goal: 74 }, async (k) => {
+      if (k === 2) await n.p.evaluate(() => { dispatchEvent(new Event('online')); document.dispatchEvent(new Event('visibilitychange')); });
+      if (k === 3) { await wait(900); ok(await n.p.locator('form[data-form=welcome][data-step="3"]').count() === 1, `${how}: the question after it stays open`, [await n.toast(), await n.text('#view')]); }
+    });
+    await wait(700);
     ok(await n.tab() === 'today', `${how}: Start opens Today`, [await n.toast(), await n.tab()]);
     ok(!n.errors.length, 'no errors', n.errors); await n.ctx.close();
   }
@@ -240,7 +242,7 @@ await step('sign out', async () => {
   const a = await w.phone('out', { save: state }); await a.open('#settings'); await a.tap('[data-act="signin"]'); await a.google(P); await wait(2500);
   const before = core(await a.state()), out = async () => { await a.p.evaluate(() => { location.hash = '#settings?account'; }); await wait(500); await a.tap('[data-act="signout"]'); };
   // No signal, and something the account does not have yet: nothing goes, the sheet says why, and the person is still signed in.
-  await a.offline(true); await a.p.evaluate(() => { location.hash = '#today'; }); await wait(400); await a.tap('[data-act="wopen"]'); await a.p.fill('form[data-form="wsheet"] [name="kg"]', '83.3'); await a.tap('form[data-form="wsheet"] .btn'); await wait(600);
+  await a.offline(true); await a.p.evaluate(() => { location.hash = '#today'; }); await wait(400); await a.tap('[data-act="wopen"]'); await a.p.fill('form[data-form="wsheet"] [name="kg"]', '83.3'); await a.tap('button[form="wform"]'); await wait(600);
   await out(); await a.tap('#sheet [data-act="signoutclear"]'); await wait(1500);
   ok(/not uploaded yet/.test(await a.text('#sheet')) && /Nothing was removed/.test(await a.text('#sheet')) && await a.tab() === 'settings', 'offline it says why and takes nothing away', await a.text('#sheet'));
   await a.offline(false); await wait(300); await a.tap('#sheet [data-act="signoutclear"]'); await wait(2500);
@@ -258,14 +260,14 @@ await step('two people', async () => {
   const a = await w.phone('family', { save: state, google: [P, M] }), m = await w.phone('mums', { google: [M] });
   await m.open(); await m.tap('[data-act="signin"]'); await m.google(M); await wait(1500);
   await a.open('#settings'); await a.tap('[data-act="signin"]'); await a.google(P); await wait(2500);
-  await a.offline(true); await a.p.evaluate(() => { location.hash = '#today'; }); await wait(300); await a.tap('[data-act="wopen"]'); await a.p.fill('form[data-form="wsheet"] [name="kg"]', '91.7'); await a.tap('form[data-form="wsheet"] .btn'); await wait(600);
+  await a.offline(true); await a.p.evaluate(() => { location.hash = '#today'; }); await wait(300); await a.tap('[data-act="wopen"]'); await a.p.fill('form[data-form="wsheet"] [name="kg"]', '91.7'); await a.tap('button[form="wform"]'); await wait(600);
   await a.p.evaluate(() => localStorage.removeItem('calsandreps-auth')); await a.offline(false); await a.p.goto('about:blank'); await a.open('#today');
   ok(/Sign in to keep your log/.test(await a.text('#view')), 'signed out with a log, Today says how to keep it', (await a.text('#view')).slice(0, 200)); const mums = (await w.rows(M)).length;
   await a.p.evaluate(() => { location.hash = '#settings'; }); await wait(400); await a.tap('[data-act="signin"]'); await a.google(M); await wait(1800);
   ok(/Whose log is this/.test(await a.text('#sheet')), 'the phone asks whose log it is', await a.text('#sheet')); if (process.env.SHOTS) await a.p.screenshot({ path: `${process.env.SHOTS}/whose.png` });
   await a.tap('#sheet [data-act="whoseaside"]'); await wait(3000);
   ok(!Object.keys(core(await a.state()).weights).length && (await w.rows(M)).length <= mums + 3, 'nothing of hers is on the phone or in the other account', [(await w.rows(M)).length, mums, await a.text('#view')]);
-  ok(/Step 1 of 3|Signed in as mum/.test(await a.text('#view')) && !/Getting what/.test(await a.text('#view')), 'an account with nothing in it goes on to the questions', await a.text('#view'));
+  ok((await a.p.locator('form[data-form=welcome][data-step="1"]').count() === 1 || /Signed in as mum/.test(await a.text('#view'))) && !/Getting what/.test(await a.text('#view')), 'an account with nothing in it goes on to the questions', await a.text('#view'));
   await a.tap('[data-act="wzout"]'); await wait(900); await a.tap('[data-act="signin"]'); await a.google(P); await wait(3000);
   const back = core(await a.state()), T = Object.keys(back.weights).sort().pop();
   ok(await a.tab() === 'today' && back.weights[T] === 91.7, 'and all of hers is back when she signs in, with what was never sent', [await a.tab(), back.weights[T]]);
@@ -280,8 +282,8 @@ await step('gone without a word', async () => {
   ok(/Sign in with Google/.test(await a.text('#view')) || !/gone@example/.test(await a.text('#view')), 'and the account is no longer on the screen', await a.text('#view')); await a.ctx.close();
 });
 await step('back to the meal', async () => {
-  const a = await w.phone('meal', { save: state }); await a.open('#today'); await a.tap('[data-act="logslot"][data-k="d"]'); await a.tap('[data-act="logdescribe"]'); await a.tap('#sheet [data-act="signin"]'); await a.google(P); await wait(3500);
-  ok(await a.tab() === 'today' && /dinner/i.test(await a.text('#sheet')), 'signing in on the way to a meal leads back to that meal', [await a.tab(), await a.text('#sheet')]); if (process.env.SHOTS) await a.p.screenshot({ path: `${process.env.SHOTS}/meal.png` });
+  const a = await w.phone('meal', { save: state }); await a.open('#today'); await a.p.evaluate(() => { const b = document.querySelector('.mealp [data-act="mealopen"][data-k="d"]'); if (b?.getAttribute('aria-expanded') === 'false') b.click(); }); await wait(500); await a.tap('[data-act="logslot"][data-k="d"]'); await a.p.fill('#fq', '2 roti and dal'); await wait(600); await a.tap('[data-act="fask"]'); await a.tap('#sheet [data-act="signin"]'); await a.google(P); await wait(3500);
+  ok(await a.tab() === 'today' && /dinner/i.test(await a.text('#sheet')) && /2 roti and dal/.test(await a.p.evaluate(() => document.querySelector('#sheet')?.innerHTML ?? '')), 'signing in on the way to a meal leads back to that meal, with the words typed for it', [await a.tab(), await a.text('#sheet')]); if (process.env.SHOTS) await a.p.screenshot({ path: `${process.env.SHOTS}/meal.png` });
   ok(!a.errors.length, 'no errors', a.errors); await a.ctx.close();
 });
 await step('emptied elsewhere', async () => {
@@ -296,7 +298,7 @@ await step('full account', async () => {
   const F = 'full@example.com', a = await w.phone('full', { save: state, google: [F] }); await a.open('#settings'); await a.tap('[data-act="signin"]'); await a.google(F); await wait(2500);
   const n = (await w.admin("select count(*)::int as n from public.sync_records where user_id = $1 and deleted_at is null", [w.people[F].id])).rows[0].n;
   await w.admin(`create or replace function public.sync_room() returns table (max_records integer, max_bytes bigint) language sql stable set search_path = '' as $$ select ${n}, 25000000::bigint $$`);
-  const log = async (q) => { await a.p.evaluate(() => { location.hash = '#today'; }); await wait(300); await a.tap('[data-act="logslot"][data-k="d"]'); await a.p.fill('#fq', q); await wait(900); await a.tap('#fres .radd'); await wait(300); await a.p.evaluate(() => document.querySelector('#sheet [data-act="closesheet"], #sheet .x')?.click()); };
+  const log = async (q) => { await a.p.evaluate(() => { location.hash = '#today'; }); await wait(300); await a.tap('.tabs .add'); await a.p.fill('#fq', q); await wait(900); await a.tap('#fres [data-act="ftake"]'); await wait(300); await a.tap('#sheet [data-act="fput"]'); };
   await log('banana'); await wait(4500);
   ok(/Your account is full/.test(await a.text('#view')), 'Today says that the account is full', (await a.text('#view')).slice(0, 200)); if (process.env.SHOTS) await a.p.screenshot({ path: `${process.env.SHOTS}/full.png` });
   await a.p.evaluate(async () => { document.querySelector('.mealopen, [data-act="mealopen"]'); });

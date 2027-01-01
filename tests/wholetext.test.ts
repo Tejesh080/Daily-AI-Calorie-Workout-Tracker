@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fitSaid } from '../src/ai';
 import { fromOFF } from '../src/foods';
 import { applyImport, readImport } from '../src/importcsv';
-import { defaultState, migrate, type State } from '../src/state';
+import { cleanNote, defaultState, migrate, type State } from '../src/state';
 import { cut, shortId } from '../src/util';
 import { sanitizeReply } from '../supabase/functions/ai-food/sanitize';
 
@@ -32,6 +32,13 @@ describe('text that is cut to a length', () => {
     expect(HALF.test(fitSaid(longer(500)))).toBe(false);
     expect(HALF.test(fitSaid('2 rotis', longer(500)))).toBe(false);
     expect(HALF.test(fitSaid(longer(490), 'no ghee'))).toBe(false);
+  });
+
+  it('in a note on an exercise, which then reads the same each time it is cleaned', () => {
+    expect(cleanNote(longer(200))).toBe('x'.repeat(199));
+    expect(cleanNote('Seat \ud83c')).toBe('Seat');
+    const once = cleanNote(` ${'x'.repeat(199)} and more`);
+    expect(cleanNote(once)).toBe(once); // a space left at the end would make it look changed at the next start, and be sent again
   });
 
   it('in a meal brought over from MyFitnessPal', () => {

@@ -1,8 +1,9 @@
+import { findMoves } from '../src/exsearch';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { S, setState } from '../src/app';
+import { MORE_EX } from '../src/data/moves';
 import { EX, HOME_EX, LIB, e1rm, liftScore } from '../src/data/workouts';
 import { typedExercise } from '../src/exercises';
-import { movementOf } from '../src/illustrations';
 import { choosePlan, programme } from '../src/logic';
 import { alternatives, nextStep, nextWeight, sessionPrs } from '../src/session';
 import { defaultState, type Session, type SetRow } from '../src/state';
@@ -13,10 +14,11 @@ import { progressAll } from './progressall';
 // people to take "the next dumbbell" for calf raises and to put "a plate on your back" in a wall sit, said "No new
 // bests" after more push-ups than ever, and its exercises were missing wherever only the gym list was read.
 
-let train: typeof import('../src/views/train'), progress: typeof import('../src/views/progress');
+let lookAt: typeof import('../src/views/setstage').lookAt, train: typeof import('../src/views/train'), progress: typeof import('../src/views/progress');
 beforeAll(async () => {
   vi.stubGlobal('document', { addEventListener: () => {} });
   train = await import('../src/views/train');
+  ({ lookAt } = await import('../src/views/setstage'));
   progress = await import('../src/views/progress');
   vi.unstubAllGlobals();
 });
@@ -32,13 +34,14 @@ const past = (id: string, ago: number, plan: Session['plan'], ex: Session['ex'],
   const date = addDays(t, -ago);
   return { id, day: 'HA', date, name, plan, ex, t0: Date.parse(date + 'T18:00'), t1: Date.parse(date + 'T18:25'), done: 1 };
 };
-/** The card of one exercise in a workout that is open now. */
+/** One exercise on show in a workout that is open now. */
 const card = (plan: NonNullable<Session['plan']>, k: string, kg: number | '' = '') => {
   const s: Session = { id: 'now', day: 'HA', date: t, name: 'Home A', plan, t0: Date.now(), done: 0, ex: Object.fromEntries(plan.map((x) => [x[0], open(x[1], x[0] === k ? kg : '')])) };
   S.lifts.now = s;
   S.active = 'now';
+  lookAt(s, k);
   const h = train.vSession(s);
-  return h.slice(h.indexOf(`id="ex-${k}"`)).split(/<div class="ex(?: [a-z ]+)?" id=/)[0];
+  return h.slice(h.indexOf(`id="ex-${k}"`)).split('<div class="smore">')[0];
 };
 
 describe('what to do next time', () => {
@@ -47,7 +50,10 @@ describe('what to do next time', () => {
     const plan = programme().s.HB.x;
     S.lifts.p = past('p', 7, plan, { calf: sets(3, '', 20), wallsit: sets(3, '', 45) }, 'Home B');
     expect(card(plan, 'calf')).toContain('Today, try a harder version or 2 more reps on each set');
-    expect(card(plan, 'calf')).toContain('<span>kg, if any</span>');
+    expect(card(plan, 'calf')).not.toMatch(/<span>kg|\|kg"/); // no box for kilos where nothing is weighed
+    expect(card(plan, 'calf')).toContain('data-act="addkg" data-k="calf"');
+    S.lifts.p = past('p', 7, plan, { calf: sets(3, 10, 20), wallsit: sets(3, '', 45) }, 'Home B');
+    expect(card(plan, 'calf')).toContain('<span>kg<span class="sr">, if any</span></span></label>'); // some was hung on last time
     expect(card(plan, 'wallsit')).toContain('Today, try 10 s longer<');
     for (const k of ['pullup', 'bss', 'knee', 'calf']) {
       S.lifts = { p: past('p', 7, [[k, 2, '8-12', 90]], { [k]: sets(2, '', 12) }) };
@@ -58,7 +64,7 @@ describe('what to do next time', () => {
     S.lifts.p = past('p', 7, [['pushup', 3, '5-15', 60]], { pushup: sets(3, 10, 15) });
     const c = card([['pushup', 3, '5-15', 60]], 'pushup', 10);
     expect(c).toContain('Today, try 2.5 kg more');
-    expect(c).toContain('Use 12.5&nbsp;kg for all sets');
+    expect(c).toContain('Use 12.5&nbsp;kg<span class="sr"> for all sets</span></button>');
     expect(c).not.toContain('harder version');
   });
   it('asks for no dumbbell on a barbell lift, and no plate on the back in a hold', () => {
@@ -133,11 +139,11 @@ describe('Strength on Progress', () => {
     S.lifts = { a: past('a', 0, [['bench', 1, '8-12', 90]], { bench: sets(1, 10, 20) }), b: past('b', 7, [['bench', 1, '8-12', 90]], { bench: sets(1, 10, 15) }) };
     expect(sessionPrs(S.lifts.a, Object.values(S.lifts), [['bench', 1, '8-12', 90]]).map((p) => p.r)).toEqual([20]);
   });
-  it('leaves holds out: a plank with a plate is no lift', () => {
+  it('leaves holds out: a plank with a plate is no lift', async () => {
     const p: Session['plan'] = [['plank', 1, '30-45 s', 45], ['bench', 1, '5-8', 150]];
     S.lifts = { a: past('a', 1, p, { plank: sets(1, 10, 45), bench: sets(1, 60, 8) }) };
-    expect(progress.liftChoices().map((c) => c.k)).toEqual(['bench']);
-    expect(progress.liftHistory('plank')).toEqual([]);
+    expect((await import('../src/views/trainprogress')).liftChoices().map((c) => c.k)).toEqual(['bench']);
+    expect((await import('../src/history')).liftHistory('plank')).toEqual([]);
   });
   it('is not shown to people who train at home or walk while no weight was lifted', () => {
     const p: Session['plan'] = [['pushup', 1, '5-15', 45]];
@@ -157,48 +163,39 @@ describe('Strength on Progress', () => {
     expect(h).not.toContain('Finish a workout to start');
     expect(h).toContain('Type the kilos you lift in a workout to see them here.');
   });
-  it('names a home exercise in its history', () => {
+  it('names a home exercise in its history', async () => {
     S.lifts = { a: past('a', 1, [['pushup', 1, '5-15', 45]], { pushup: sets(1, 10, 12) }) };
-    expect(progress.liftSheet('pushup').title).toBe('Push-up');
+    expect((await import('../src/views/exercise')).exerciseSheet('pushup').title).toBe('Push-up');
   });
 });
 
 describe('the exercises to choose from', () => {
   it('have the home ones too, for the same muscles and in the full list', () => {
-    expect(Object.keys(LIB)).toEqual([...Object.keys(EX), ...Object.keys(HOME_EX)]);
+    expect(Object.keys(LIB)).toEqual([...Object.keys(EX), ...Object.keys(HOME_EX), ...Object.keys(MORE_EX)]);
     expect(alternatives('pushup')).toContain('bench');
     expect(alternatives('bench')).toContain('pushup');
-    const h = train.exchangeSheet(past('a', 0, [['pushup', 1, '5-15', 45]], { pushup: open(1) }), 'pushup').body;
-    for (const k of ['chairdip', 'superman', 'wallsit', 'bench']) expect(h, k).toContain(`data-k="${k}"`);
-    expect(h).toContain('<b>Chair dip</b>');
+    const w = past('a', 0, [['pushup', 1, '5-15', 45]], { pushup: open(1) });
+    S.lifts = { a: w };
+    S.active = 'a';
+    const h = train.exchangeSheet(w, 'pushup').body;
+    expect(h).toContain('data-k="bench"'); // the same muscles stand first
+    const all = findMoves({ q: '', g: '', gear: '' });
+    for (const k of ['chairdip', 'superman', 'wallsit', 'bench']) expect(all, k).toContain(k);
+    expect(LIB.chairdip.n).toBe('Chair dip');
   });
   it('start with the ones that need no equipment for people who train at home', () => {
     S.prefs.move = 'home';
-    const h = train.exchangeSheet(past('a', 0, [['pushup', 1, '5-15', 45]], { pushup: open(1) }), null).body;
-    expect(h.indexOf('data-k="superman"')).toBeLessThan(h.indexOf('data-k="squat"'));
-    expect(alternatives('bwsquat', true)[0]).toBe('revlunge');
-    expect(alternatives('squat')[0]).toBe('legpress');
+    const all = findMoves({ q: '', g: '', gear: '' }, new Map(), true);
+    expect(all.indexOf('superman')).toBeLessThan(all.indexOf('squat'));
+    expect(alternatives('bwsquat', ['chair'])[0]).toBe('revlunge');
+    expect(alternatives('squat')[0]).toBe('frontsquat');
   });
   it('are known by the name typed, whatever the capitals, spaces and plurals', () => {
-    for (const [typed, k] of [['Lat pulldown', 'pulldown'], ['push ups', 'pushup'], ['Pushup', 'pushup'], ['  PLANK ', 'plank'], ['Bench press', 'bench'], ['Side plank', 'u:Side plank'], ['Cable fly', 'u:Cable fly']]) expect(typedExercise(typed), typed).toBe(k);
+    for (const [typed, k] of [['Lat pulldown', 'pulldown'], ['push ups', 'pushup'], ['Pushup', 'pushup'], ['  PLANK ', 'plank'], ['Bench press', 'bench'], ['Side plank', 'sideplank'], ['Shrugs', 'u:Shrug'], ['Sleeping bag lift', 'u:Sleeping bag lift']]) expect(typedExercise(typed), typed).toBe(k);
     expect(typedExercise(' ')).toBeNull();
   });
   it('stay the person\'s own when that name is already in their workouts, so its history goes on', () => {
     S.lifts = { a: past('a', 1, [['u:Lat pulldown', 1, '5-15', 45]], { 'u:Lat pulldown': sets(1, 40, 12) }) };
     expect(typedExercise('Lat pulldown')).toBe('u:Lat pulldown');
-  });
-});
-
-describe('the drawing', () => {
-  it('shows no gym equipment for an exercise that needs none', () => {
-    const own = Object.fromEntries(Object.entries(HOME_EX).map(([k, e]) => [k, movementOf(e.n, e.m)]));
-    expect(own).toEqual({ pushup: 'pushup', bwsquat: 'bwsquat', revlunge: 'bwlunge', bridge: 'bridge', chairdip: 'dip', superman: 'superman', wallsit: 'wallsit' });
-  });
-  it('is a raise for an upright row, and standing for a farmer\'s walk', () => {
-    expect(movementOf('Upright row', '')).toBe('raise');
-    expect(movementOf("Farmer's walk", '')).toBe('stand');
-    expect(movementOf('Incline walk', '')).toBe('cardio');
-    expect(movementOf('Dumbbell lunge', '')).toBe('lunge');
-    expect(movementOf('Bulgarian split squat', '')).toBe('lunge');
   });
 });

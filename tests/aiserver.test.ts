@@ -140,6 +140,21 @@ describe('a workout in one’s own words', () => {
     expect([r.status, (await r.json()).message]).toEqual([502, 'Couldn’t read that workout right now. Try again.']);
     expect(asked).toHaveLength(1);
   });
+  // What the real AI wrote once in 120 on 29 December 2026: a stray comma and quote in the name of the walk.
+  const SLIP = '{"moves":[],"others":[{"name":"Walk","},{"name":"Cycling","min":40}],"note":""}';
+  it('asks once more when a slip in the answer makes it unreadable, for the one use it was', async () => {
+    let n = 0;
+    service = () => says(n++ ? JSON.stringify(TOLD) : SLIP)();
+    const r = await post(start(), { text: 'bench 40 kg 8, 8 and a walk', workout: true });
+    expect([r.status, (await r.json()).others]).toEqual([200, [{ name: 'Walk', min: 20 }]]);
+    expect([used, asked.length]).toEqual([1, 2]);
+    expect(notes.join(' ')).toContain('others=1 asks=2');
+  });
+  it('and not a third time', async () => {
+    service = says(SLIP);
+    expect((await post(start(), { text: 'walked, then cycled 40 min', workout: true })).status).toBe(502);
+    expect(asked).toHaveLength(2);
+  });
 });
 
 describe('who may ask', () => {

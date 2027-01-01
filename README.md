@@ -1,9 +1,6 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-dark.jpg">
-  <img src="docs/readme/hero-light.jpg" width="100%" alt="Cals and Reps on two phones: today’s calories and protein, and a bench press workout">
-</picture>
+<img src="docs/readme/hero.jpg" width="100%" alt="Cals and Reps on two phones: today’s calories and protein, and a bench press workout">
 
 **Cals and Reps: daily AI calories and workouts tracker.**<br>
 A free app for losing fat while eating the food you already eat.<br>
@@ -33,25 +30,25 @@ You log what you eat, follow a workout plan and weigh in each morning.
 
 - **Food.** Over 13,000 foods, from oats and salmon to dal and dosa. What you eat most comes first, at the amount you had last time, and one tap logs it.
 - **Nutrients.** Calories, protein, carbs and fat, and up to 25 more: vitamins, minerals, fibre, sugars, saturated fat, cholesterol and omega-3.
-- **Workouts.** A gym plan for 3 or 4 days a week, or a plan for home that needs no equipment. Every exercise comes with a video, and the gym ones with a photo too.
+- **Workouts.** A gym plan for 3 or 4 days a week, or a plan for home that needs no equipment. Every exercise is shown in 3D by a man or a woman you can turn, also without internet.
 - **Weight.** The average of the last 7 days, so one salty dinner doesn’t worry you, and around when you reach your goal.
 - **Your data.** Your log is on your phone, so the app works without internet, and your Google sign-in keeps a copy for your next phone. No ads.
 
 ## Screens
 
 <p align="center">
-<img src="docs/screenshots/01-today.jpg" width="160" alt="Today: 750 of 2,240 calories left, 112 of 156 g protein, then nutrients and ideas for dinner">
-<img src="docs/screenshots/03-log-food.jpg" width="160" alt="Logging dinner: a search for salmon, with baked salmon first at 140 g as last time">
-<img src="docs/screenshots/04-food-detail.jpg" width="160" alt="Baked salmon, 140 g: 384 kcal, 36 g protein, and its vitamins and minerals">
+<img src="docs/screenshots/01-today.jpg" width="160" alt="Today: 750 of 2,240 calories left, 112 of 125 g protein, the four meals, water, steps and weight">
+<img src="docs/screenshots/03-plate.jpg" width="160" alt="Dinner on a plate: broccoli, rice and almonds, 443 calories to add">
+<img src="docs/screenshots/05-food.jpg" width="160" alt="Baked salmon, 140 g: 384 kcal, 36 g protein, and its vitamins and minerals">
 <img src="docs/screenshots/06-nutrients.jpg" width="160" alt="The day’s vitamins and minerals, each beside its daily target">
 <br>
-<img src="docs/screenshots/10-workout.jpg" width="160" alt="In a workout: barbell bench press with last time’s sets, the plates for each side and the rest timer">
-<img src="docs/screenshots/12-weight.jpg" width="160" alt="Weight: weigh-ins as dots, the 7-day average as a line, and around when the goal is reached">
-<img src="docs/screenshots/08-meals.jpg" width="160" alt="Explore on the Meals tab: dishes for this meal of the day, with their calories and protein">
-<img src="docs/screenshots/14-today-dark.jpg" width="160" alt="Today in dark mode">
+<img src="docs/screenshots/08-meals.jpg" width="160" alt="A dish that fits the rest of the day: tofu curry with rice, 554 calories and 43 g protein">
+<img src="docs/screenshots/10-workout.jpg" width="160" alt="In a workout: barbell bench press, last time’s sets, a wheel for the weight and the sets to do">
+<img src="docs/screenshots/13-progress.jpg" width="160" alt="Progress: the calories of the last seven days as tubes, with the target through them">
+<img src="docs/screenshots/14-weight.jpg" width="160" alt="Weight: 2.9 kg lighter in 30 days, as one line, and around when the goal is reached">
 </p>
 
-<p align="center"><sub>All 17 screens are in <a href="docs/screenshots/README.md">docs/screenshots</a>, and the same screens with Indian food in <a href="docs/screenshots/india/README.md">docs/screenshots/india</a>.</sub></p>
+<p align="center"><sub>All 15 screens are in <a href="docs/screenshots/README.md">docs/screenshots</a>, and the same screens with Indian food in <a href="docs/screenshots/india/README.md">docs/screenshots/india</a>.</sub></p>
 
 ## Features
 
@@ -67,7 +64,7 @@ You log what you eat, follow a workout plan and weigh in each morning.
 
 - **Search over 13,000 foods** by their everyday names: chapati, dahi, capsicum, fries, donut, flat white.
 - Amounts are what people have in a kitchen (a bowl, a glass, 2 chapatis, a tablespoon) or exact grams.
-- **One tap** on the + logs your usual amount. “Add and pick another” keeps the sheet open for the next food.
+- **One tap** puts a food on your thali at your usual amount. Take as many as you like and log them in one go.
 - **Copy** yesterday’s breakfast, or all of yesterday.
 - **Scan a barcode** (product data from Open Food Facts), **type the numbers from a food label**, or log **only the calories**.
 - **Recipes** from raw ingredients, and **save a meal** you eat often as one food.
@@ -85,7 +82,7 @@ You log what you eat, follow a workout plan and weigh in each morning.
 ### Workouts
 
 - **Three plans:** a gym plan for 4 days a week (upper body one day, legs the next), one for 3 days, and one for home with no equipment. If you like walking, set a step goal instead.
-- 22 gym exercises and 7 for home, each with a YouTube technique video and short tips. The gym ones have a photo too, the home ones a drawing.
+- 74 exercises for the gym and for home, each shown in 3D by a man or a woman you can turn, with short tips, your best set and your own note. 29 of them have a YouTube technique video too.
 - **Change the plan:** rename workouts, swap, add, remove or move exercises, change sets, reps and rest, or do two exercises with no rest between them.
 - **Change a workout on the day** (when a machine is busy, or with an exercise of your own) without touching the plan, or keep the change for next time.
 - **Plates for each side** of a 20 kg bar and **warm-up sets** under every barbell lift.
@@ -113,7 +110,7 @@ You log what you eat, follow a workout plan and weigh in each morning.
 - A **home screen widget** with calories left, protein and water.
 - **Steps from Health Connect.** The app asks to read steps only, and never writes anything.
 - Optional **reminders** to weigh in, log food and train.
-- Follows the phone’s **dark mode** and **text size**, and gives a short buzz when something is logged.
+- Follows the phone’s **text size**, and gives a short buzz when something is logged.
 - **Backups** and the food log spreadsheet saved through the share sheet, and **delete all my data** in Settings.
 
 ### Privacy
@@ -224,11 +221,11 @@ It is on for everyone who is signed in, with 10 free uses a day. More will come 
 - **Vanilla TypeScript** (strict) with **Vite 8**. No UI framework: each screen is a function that returns HTML, with one delegated click handler.
 - **Capacitor 8** wraps the same build as the Android app (target API 36, Android 8 and up).
 - **IndexedDB** on the device, with old saves always migrated forward.
-- **Google Sans Flex**, with its rounded ends, for every word, and the figures of **Red Hat Display** for big numbers. Size does the work, not weight, and colour is only for data.
+- **Mona Sans** for every word and every number, a little wider for titles, numbers and buttons. Size does the work, and nothing is thin or small.
 - **Vitest**, with about 2,000 tests, including guards for the wording, design tokens, animation length, accessibility, start-up speed, the content security policy and loading old backups.
 - **CI** on every pull request: lint, tests, type check, build, dependency audit and an Android build.
-- An **Android device check** drives every screen on Android 15 and 16 emulators in light, dark and large text.
-- An **axe-core** accessibility audit script for every tab and the main sheets, in light and dark mode.
+- An **Android device check** drives every screen on Android 15 and 16 emulators, with large text and on a narrow screen too.
+- An **axe-core** accessibility audit script for every tab and the main sheets.
 
 ```mermaid
 flowchart LR
@@ -294,7 +291,6 @@ src/
   styles.css         the theme tokens and all styles
 public/
   foods.json         the generated food database
-  demos/             a photo for each gym exercise
 scripts/             data builders, screenshots, accessibility audit, Android device check
 tests/               Vitest tests
 android/             the Capacitor Android project, with the home screen widget
@@ -333,13 +329,14 @@ Ideas and bug reports are welcome as issues. Before a pull request, read [CONTRI
 - **Barcode data:** [Open Food Facts](https://world.openfoodfacts.org/) (Open Database Licence).
 - **Barcode reader**, in browsers without one of their own: [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) (MIT) with [zxing-cpp](https://github.com/zxing-cpp/zxing-cpp) (Apache 2.0), licences in [public/licences.html](public/licences.html).
 - **Nutrient targets:** ICMR-NIN Nutrient Requirements for Indians, 2020.
-- **Exercise photos:** [Free Exercise DB](https://github.com/yuhonas/free-exercise-db). Technique videos play from YouTube and belong to their creators.
-- **Type:** [Google Sans Flex](https://github.com/googlefonts/googlesans-flex), the figures of [Red Hat Display](https://github.com/RedHatOfficial/RedHatFont) and the rupee sign of [Figtree](https://github.com/erikdkennedy/figtree) (SIL Open Font Licence, in [public/licences.html](public/licences.html)).
+- **Technique videos** play from YouTube and belong to their creators.
+- **Drawings of walks and sports**, and of sets, time and calories: [Phosphor Icons](https://phosphoricons.com) (MIT, in [public/licences.html](public/licences.html)).
+- **Type:** [Mona Sans](https://github.com/github/mona-sans), cut down to what the app writes (SIL Open Font Licence, in [public/licences.html](public/licences.html)).
 - Exercise figures, empty-state drawings and the icons in this README are original drawings.
 
 ## Licence
 
-The code is open source under the [MIT licence](LICENSE): use it, change it and share it, keeping the copyright notice. The food data, exercise photos, font and barcode reader listed under Credits keep their own terms.
+The code is open source under the [MIT licence](LICENSE): use it, change it and share it, keeping the copyright notice. The food data, font and barcode reader listed under Credits keep their own terms.
 
 ---
 

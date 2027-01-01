@@ -4,7 +4,7 @@ import { $, backSvg, esc, today, xSvg } from './util';
 import { MAX_MS, flash, flyIn, makeEntry, reduced, settle } from './motion';
 import { tumblers } from './tumbler';
 import { follow, glide, places } from './effects';
-import { dropMove, lensUp } from './glass';
+import { dropMove } from './glass';
 import { crashWanted, letCrashReports, noteError, noteScreen } from './crash';
 import { haptic, isNative, setHaptics } from './native';
 import { trackView } from './analytics';
@@ -150,6 +150,8 @@ export interface Head {
   sub?: string;
   title: string;
   extra?: string;
+  /** What `extra` holds leads back, and stands before the title. */
+  lead?: boolean;
 }
 const views: Partial<Record<Tab, () => string>> = {};
 const after: Partial<Record<Tab, () => void>> = {};
@@ -186,6 +188,7 @@ export function renderHead() {
   // How many letters the title has: a long one is drawn smaller, so it stays on one line (.ttl h1 in styles.css).
   $('#ttitle')?.style.setProperty('--n', String(h.title.length));
   set('#tpill', h.extra ?? '');
+  $('.top')?.classList.toggle('lead', !!h.lead);
   const tabs = $('.tabs');
   const i = TAB_INDEX[tab];
   if (tabs) {
@@ -196,13 +199,12 @@ export function renderHead() {
     // The icon of the tab that was chosen moves once, each in its own way (`.tabs a.just` in src/styles.css).
     if (was !== '' && +was !== x) flash(tabs.querySelector(`a[data-k="${IN_MEALS.includes(tab) ? 'meals' : tab}"]`));
     tabs.style.setProperty('--tx', String(x));
-    tabs.style.setProperty('--tg', x > 1 ? '64px' : '0px');
+    tabs.style.setProperty('--tg', x > 1 ? 'var(--slot)' : '0px');
     tabs.classList.toggle('noind', i == null);
   }
-  lensUp();
 }
 
-/** The header gets a hairline once the page has scrolled more than this many px. */
+/** The wall comes over the page under the header once it has scrolled more than this many px. */
 export const SCROLLED_PX = 4;
 export const headScrolled = (y: number) => y > SCROLLED_PX;
 let wasScrolled = false;
@@ -277,6 +279,8 @@ export function send(f: HTMLFormElement, fn: (f: HTMLFormElement) => void) {
 
 /** The part of a screen or a sheet that is on show, by its name in the code, for those that have parts. */
 export const partOf: Record<string, () => string> = {};
+/** The room a screen or a sheet stands in, by its name (src/room.ts). A sheet without one stands in that of the screen behind it. */
+export const roomOf: Record<string, () => string> = {};
 /** Tells the error reporter which screen is in front: names that stand in the code, never what is on the screen. */
 function tell() {
   const named = (k: string) => {
@@ -534,8 +538,10 @@ function leaveAfter(b: Element, ms: number) {
 /**
  * `back`: the sheet this one was opened from, said on a round button before the title; Android's back goes there too. `side`: a button beside the
  * title. `cover`: a picture that fills the top of the sheet from edge to edge; the title stands under it then, and the round button lies on it.
+ * `page`: it fills a phone's whole screen, as the ways to log food do, so nothing jumps from one of them to the next. `head`: what stands in the header
+ * in place of the title, which is then only read out. `foot`: the main button, always in sight under what scrolls.
  */
-type SheetFn = () => { title: string; body: string; sub?: string; back?: { act: string; to: string }; side?: string; cover?: string };
+type SheetFn = () => { title: string; body: string; sub?: string; back?: { act: string; to: string }; side?: string; cover?: string; page?: boolean; head?: string; foot?: string };
 const sheets: Record<string, SheetFn> = {};
 export const sheetView = (k: string, fn: SheetFn) => (sheets[k] = fn);
 export let sheet: string | null = null;
@@ -588,6 +594,19 @@ export function openSheet(k: string, back = false) {
   const b = other && !fresh ? $('.sheet-b') : null;
   if (b) b.scrollTop = back ? (scrolled[k] ?? 0) : 0;
 }
+/** Told before the open sheet is drawn again. */
+export const redrawing: (() => void)[] = [];
+/** Draws the foot of the open sheet again and nothing else: a box being typed in keeps its cursor, and the keyboard stays. */
+export function drawFoot() {
+  const p = $('#sheet .sheet-p');
+  if (!sheet || !p) return;
+  const html = sheets[sheet]().foot;
+  let f = p.querySelector('.sheet-f');
+  p.classList.toggle('foot', !!html);
+  if (!html) return f?.remove();
+  if (!f) p.append((f = Object.assign(document.createElement('div'), { className: 'sheet-f' })));
+  f.innerHTML = html;
+}
 /** A sheet title with more letters than this (a food's full name) is drawn at the size of a card's title. */
 const LONG_TITLE = 26;
 /** Draws the open sheet. `fresh` plays the slide-up; a re-render of an open sheet must not replay it. */
@@ -600,6 +619,7 @@ export function renderSheet(fresh = false) {
     return;
   }
   tell();
+  redrawing.forEach((f) => f());
   let s: ReturnType<SheetFn>;
   try {
     s = sheets[sheet]();
@@ -612,11 +632,12 @@ export function renderSheet(fresh = false) {
   const scroll = el.querySelector('.sheet-b')?.scrollTop ?? 0,
     was = document.activeElement as HTMLElement | null,
     held = !fresh && was && el.contains(was) ? was : null;
-  const words = `<div style="flex:1;min-width:0"><h2 id="sheet-t"${s.title.length > LONG_TITLE ? ' class="long"' : ''}>${s.title}</h2>${sub}</div>`,
-    side = s.side ?? '';
-  el.innerHTML = `<div class="sheet-bg" data-act="sheetbg" style="${fresh ? '' : 'animation:none'}"><div class="sheet-p${s.cover ? ' covered' : ''}" role="dialog" aria-modal="true" aria-labelledby="sheet-t" style="${fresh ? '' : 'animation:none'}">
+  const words = s.head != null ? `<h2 id="sheet-t" class="sr">${s.title}</h2>${s.head}` : `<div style="flex:1;min-width:0"><h2 id="sheet-t"${s.title.length > LONG_TITLE ? ' class="long"' : ''}>${s.title}</h2>${sub}</div>`,
+    side = s.side ?? '',
+    room = roomOf[sheet]?.();
+  el.innerHTML = `<div class="sheet-bg" data-act="sheetbg" style="${fresh ? '' : 'animation:none'}"><div class="sheet-p${s.cover ? ' covered' : ''}${s.page ? ' page' : ''}${s.foot ? ' foot' : ''}" ${room ? ` data-room="${room}"` : ''} role="dialog" aria-modal="true" aria-labelledby="sheet-t" style="${fresh ? '' : 'animation:none'}">
   <div class="sheet-h"><div>${s.back ? `<button class="x" data-act="${s.back.act}" aria-label="Back to ${s.back.to}">${backSvg}</button>` : ''}${s.cover ? '' : words + side}<button class="x" data-act="closesheet" aria-label="Close">${xSvg}</button></div></div>
-  <div class="sheet-b">${s.cover ? `${s.cover}<div class="sttl">${words}${side}</div>` : ''}${s.body}</div></div></div>`;
+  <div class="sheet-b">${s.cover ? `${s.cover}<div class="sttl">${words}${side}</div>` : ''}${s.body}</div>${s.foot ? `<div class="sheet-f">${s.foot}</div>` : ''}</div></div>`;
   if (!fresh) {
     const b = el.querySelector('.sheet-b');
     if (b) b.scrollTop = scroll;
@@ -776,7 +797,10 @@ export const drawTab = (t: Tab, sel: string) => () => {
 /** A redraw for arm() in sheet `k`: draws again what matches `sel` while that sheet is open. */
 export const drawSheet = (k: string, sel: string) => () => {
   const b = $('#sheet .sheet-b');
-  if (sheet !== k || !b || patch(b, sheets[k]().body, sel) || typing()) return;
+  if (sheet !== k || !b) return;
+  const s = sheets[k](),
+    f = $('#sheet .sheet-f');
+  if ((patch(b, s.body, sel) && (!f || patch(f, s.foot ?? '', sel))) || typing()) return;
   renderSheet();
 };
 

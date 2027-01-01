@@ -1,0 +1,5 @@
+// All 74 on sheets: node sheet.mjs OUT PART OF [turn]
+import { writeFileSync } from 'node:fs'; import { open } from './page.mjs';
+const [out, part, of, turn = '0'] = process.argv.slice(2), { page, end } = await open();
+const url = await page.evaluate(async ([p, n, by]) => { const all = window.keys(), l = all.slice(Math.floor((all.length * p) / n), Math.floor((all.length * (p + 1)) / n)), W = 300, cols = 8, c = Object.assign(document.createElement('canvas'), { width: W * cols, height: W * Math.ceil((l.length * 2) / cols) }), x = c.getContext('2d'); x.fillStyle = '#141516'; x.fillRect(0, 0, c.width, c.height); x.font = '600 14px sans-serif'; let i = 0; for (const k of l) for (const t of [0, 1]) { const X = (i % cols) * W, Y = Math.floor(i++ / cols) * W; x.drawImage(await window.shot(k, window.when(k, t), W, W, by), X, Y); x.fillStyle = '#bbb'; x.fillText(`${k} ${t}`, X + 8, Y + 18); } return c.toDataURL('image/png'); }, [+part, +of, +turn]);
+writeFileSync(out, Buffer.from(url.split(',')[1], 'base64')); await end();

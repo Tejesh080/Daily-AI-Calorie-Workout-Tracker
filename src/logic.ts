@@ -4,8 +4,9 @@ import { add, dietOf, nutrientGaps, proteinTarget, val, withProtein, zero, type 
 import { moveOf, touched, workoutDays, type DayLog, type Entry, type Move, type Session, type Slot, type State } from './state';
 import { addDays, cut, iso, parseDate, uid } from './util';
 import { planFor, scalePlanDay, type PlanMeal } from './data/plan';
-import { OLD_NAMES, PROG, blocks, canDo, defaultProgramme, dropRow, moveRow, newRow, planIdOf, planProgramme, swapRow, unblock, type PlanId, type Prescription, type Programme } from './data/workouts';
-import { cleanName, exOf, planOf, programme } from './session';
+import { saysWorkout } from './data/names';
+import { OLD_NAMES, PROG, blocks, canDo, defaultProgramme, dropRow, isTimed, moveRow, newRow, planIdOf, planProgramme, swapRow, topOfRange, unblock, type PlanId, type Prescription, type Programme } from './data/workouts';
+import { cleanName, exOf, loggedBack, planName, planOf, programme, type Beside } from './session';
 import { noteUse } from './usage';
 import { estimatedIn, fillFrom } from './estimate';
 import { byMeal, freshDishes, mealLines, type MealLine } from './dish';
@@ -235,15 +236,17 @@ export function prune(todayIso: string, uploaded?: (record: string) => boolean):
 export { wEntries, avg7, weeklyRate, stalled, type WEntry } from './trend';
 
 // ---------- training ----------
-export const sessions = (): Session[] =>
-  Object.values(S.lifts).sort((a, b) => (b.date + (b.t0 || 0)).localeCompare(a.date + (a.t0 || 0)));
+export const sessions = (): Session[] => Object.values(S.lifts).sort((a, b) => place(b).localeCompare(place(a)));
+/** Where a session stands among the others: its day, and when on it. */
+const place = (s: Session) => s.date + (s.t0 || 0);
 
-/** The dates in the last seven days (ending on the given day) with at least one finished session. A day counts once however many it has. */
+/** A finished session that counts for what this person set out to do: a workout, or, for someone who walks, whatever they did. The one test for every number of workouts in the app. */
+export const isTraining = (s: Session): boolean => !!s.done && (moveOf(S.prefs) === 'walk' || isWorkout(s));
+
+/** The dates in the last seven days (ending on the given day) with at least one of those. A day counts once however many it has. */
 export function trainedDates(d: string): Set<string> {
-  const from = addDays(d, -6),
-    // The phone notes a walk to the shop by itself: for someone who trains that is not a workout.
-    byItself = (s: Session) => s.hc && s.name === 'Walk' && moveOf(S.prefs) !== 'walk';
-  return new Set(sessions().filter((s) => s.done && !byItself(s) && s.date >= from && s.date <= d).map((s) => s.date));
+  const from = addDays(d, -6);
+  return new Set(sessions().filter((s) => isTraining(s) && s.date >= from && s.date <= d).map((s) => s.date));
 }
 
 /**
@@ -255,28 +258,35 @@ export function trainedLine(d: string): string {
   const n = trainedDates(d).size,
     walk = moveOf(S.prefs) === 'walk',
     days = workoutDays(S.prefs).length;
-  if (!n) return `No ${walk ? 'walk or sport' : 'workouts'} ${sessions().some((s) => s.done) ? 'in the last 7 days' : 'logged yet'}`;
+  if (!n) return `No ${walk ? 'walk or sport' : 'workouts'} ${sessions().some(isTraining) ? 'in the last 7 days' : 'logged yet'}`;
   if (walk) return `Walk or sport on ${n} of the last 7 days`;
   return `${n}${n <= days ? ` of ${days}` : ''} workout${n === 1 && n > days ? '' : 's'} in the last 7 days`;
 }
 
 /**
  * The ticked sets of an exercise in the last workout that had any. `of` is the workout they are for and never counts
- * itself; for a finished one, opened again to fix it, only the workouts before it do.
+ * itself; for a finished one, opened again to fix it, and for one typed in for an earlier day, only the workouts before it do.
  */
 export function lastSets(k: string, of?: Session) {
-  let before = !of?.done;
+  let before = !of?.done && !(of && loggedBack(of));
   for (const s of sessions()) {
     if (s.id === of?.id) {
       before = true;
       continue;
     }
+    // One that is not kept yet (a typed line) has no place in the list: what is older than it is before it.
+    before ||= !!of && place(s) < place(of);
     if (!before || !s.ex[k]) continue;
     const d = s.ex[k].filter((x) => x.ok);
     if (d.length) return d;
   }
   return null;
 }
+/** What a set is measured by, to see a slip of the finger (oddSet()): last time's sets, and the other sets of that workout that are ticked. */
+export const beside = (s: Session, ex: string, i: number): Beside => {
+  const range = planOf(s).find((e) => e[0] === ex)?.[2] ?? '';
+  return { last: lastSets(ex, s), today: (s.ex[ex] ?? []).filter((x, j) => x.ok && j !== i), top: topOfRange(range), timed: isTimed(range) };
+};
 /** The next gym session in the rotation of the person's own programme. Other activities do not move it on. */
 export function nextDay() {
   const p = programme(),
@@ -294,9 +304,10 @@ const inOrder = ({ order }: Programme, done?: Session) => (done ? order[(order.i
  * plans were put in plain words is read as the one the plan has now, or "Upper A" and "Upper body A" stand side by side.
  */
 export function sessionName(s: Session): string {
-  const now = s.name && OLD_NAMES.get(s.name);
-  if (now && now === (programme().s[s.day] ?? PROG[s.day])?.n) return now;
-  return s.name ?? PROG[s.day]?.n ?? programme().s[s.day]?.n ?? 'Activity';
+  const own = programme().s[s.day] ?? PROG[s.day],
+    now = s.name && OLD_NAMES.get(s.name),
+    n = now && now === own?.n ? now : (s.name ?? PROG[s.day]?.n ?? own?.n ?? 'Activity');
+  return planName(n, PROG[s.day]?.t ?? own?.t);
 }
 
 /**
@@ -304,10 +315,15 @@ export function sessionName(s: Session): string {
  * saves may not, and PROG or the person's programme still knows the session key.
  */
 export const isGymSession = (s: Session): boolean => !!(s.plan || PROG[s.day] || programme().s[s.day]);
+/**
+ * Whether a session is a workout wherever workouts are counted, coloured or marked. A walk or a sport is none: it has its own colour and its own minutes. Until 29 December 2026 each
+ * place had its own answer: with a game of badminton it said "3 of 4 workouts" at the top of Train and "1 of 4" in the week below, and with a walk the phone had counted by itself
+ * "5 of 4 workouts" in Progress. For someone who walks, all that is logged in minutes stands together.
+ */
+export const isWorkout = (s: Session): boolean => isGymSession(s) || (moveOf(S.prefs) !== 'walk' && saysWorkout(s.name ?? ''));
 
 /**
- * Logs something other than a gym session (a walk, a run, a sport, a home workout) as a finished session, so it
- * counts for the week. Returns null when the name is empty or the minutes are not between 1 and 600.
+ * Logs something other than a gym session (a walk, a run, a sport, a home workout) as a finished session, in minutes. Returns null when the name is empty or the minutes are not between 1 and 600.
  */
 export function logActivity(date: string, name: string, min: number, now = Date.now()): Session | null {
   const n = cleanName(name);
@@ -354,6 +370,16 @@ export function reopenSession(id: string): boolean {
   return true;
 }
 
+/** Moves a finished workout that was logged on the wrong day, with its clock. False for a day it is on already. */
+export function moveSession(s: Session, date: string): boolean {
+  if (!s.done || s.date === date) return false;
+  const by = parseDate(date).getTime() - parseDate(s.date).getTime();
+  s.date = date;
+  s.t0 += by;
+  if (s.t1 != null) s.t1 += by;
+  return true;
+}
+
 /** Closes a finished workout that was opened to fix it (Train was left, or another workout starts). True when one was. */
 export function leavePast(): boolean {
   if (!S.active || inProgress()) return false;
@@ -363,7 +389,10 @@ export function leavePast(): boolean {
 
 /** Marks a workout finished, keeping the name and exercises it was done with so later edits never change it. */
 export function finishSession(s: Session, now = Date.now()) {
-  if (!s.done) s.t1 ??= now; // one opened to fix it ended when it ended, or nobody knows when
+  if (loggedBack(s)) {
+    s.t0 = parseDate(s.date).getTime() + 12 * 3600e3; // nobody knows when that day it was, or for how long
+    delete s.back;
+  } else if (!s.done) s.t1 ??= now; // one opened to fix it ended when it ended, or nobody knows when
   s.done = 1;
   if (s.day !== 'other') {
     s.name ??= sessionName(s);

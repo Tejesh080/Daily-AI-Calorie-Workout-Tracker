@@ -150,6 +150,10 @@ describe('agreeing before Google opens', () => {
     expect(src().match(/\.signIn\(/g)).toHaveLength(1);
     expect(src()).toMatch(/async signinok\(\) \{[^}]*\.signIn\(/);
   });
+  it('says it is the connection, not a fault, when the code for signing in cannot be fetched without one', () => {
+    // The website fetches it at the first tap: offline it read “That didn’t work” and “Couldn’t sign in with Google”.
+    expect(src()).toMatch(/async signinok\(\)[\s\S]*?\.catch\(\(e: unknown\) => \{[\s\S]*?if \(navigator\.onLine === false\) return NO_NET;\s+reportError\(e\);/);
+  });
   it('says what goes into the account, where it is kept, why, and how to stop', async () => {
     const { signInSheet } = await import('../src/views/settings');
     const { title, body } = signInSheet();

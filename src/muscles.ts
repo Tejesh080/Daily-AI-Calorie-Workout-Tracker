@@ -10,6 +10,7 @@ const WORD: Record<string, Group> = {
   chest: 'Chest',
   'upper chest': 'Chest',
   back: 'Back',
+  'upper back': 'Back',
   'lower back': 'Back',
   shoulders: 'Shoulders',
   biceps: 'Biceps',
@@ -32,18 +33,24 @@ export function muscleGroups(list: string): Partial<Record<Group, number>> {
   return out;
 }
 
-/** Ticked sets per group in finished workouts from Monday to Sunday of the week holding `day`, in GROUPS order. */
-export function weekMuscleSets(sessions: Session[], day: string): { m: Group; sets: number }[] {
+/** Every exercise with ticked sets in the finished workouts from Monday to Sunday of the week holding `day`. */
+function weekMoves(sessions: Session[], day: string) {
   const mon = addDays(day, -((parseDate(day).getDay() + 6) % 7)),
     sun = addDays(mon, 6);
-  const tot: Partial<Record<Group, number>> = {};
-  for (const s of sessions) {
-    if (!s.done || s.date < mon || s.date > sun) continue;
-    for (const [k, rows] of Object.entries(s.ex)) {
-      const n = rows.filter((x) => x.ok).length;
-      if (!n) continue;
-      for (const [g, f] of Object.entries(muscleGroups(exOf(k).m)) as [Group, number][]) tot[g] = (tot[g] ?? 0) + n * f;
-    }
-  }
-  return GROUPS.filter((g) => tot[g]).map((g) => ({ m: g, sets: tot[g]! }));
+  const n = new Map<string, number>();
+  for (const s of sessions) if (s.done && s.date >= mon && s.date <= sun) for (const [k, rows] of Object.entries(s.ex)) n.set(k, (n.get(k) ?? 0) + rows.filter((x) => x.ok).length);
+  return [...n].filter(([, sets]) => sets).map(([k, sets]) => ({ k, sets, works: muscleGroups(exOf(k).m) }));
 }
+
+/** Ticked sets per group in finished workouts from Monday to Sunday of the week holding `day`, in GROUPS order. */
+export function weekMuscleSets(sessions: Session[], day: string): { m: Group; sets: number }[] {
+  const all = weekMoves(sessions, day);
+  return GROUPS.map((m) => ({ m, sets: all.reduce((t, x) => t + x.sets * (x.works[m] ?? 0), 0) })).filter((x) => x.sets);
+}
+
+/** Where those sets came from: the exercises that worked a group this week, most sets first, and whether its sets count half there. */
+export const weekMuscleMoves = (sessions: Session[], day: string, g: Group) =>
+  weekMoves(sessions, day)
+    .filter((x) => x.works[g])
+    .map((x) => ({ n: exOf(x.k).n, sets: x.sets, half: x.works[g] === 0.5 }))
+    .sort((a, b) => Number(a.half) - Number(b.half) || b.sets - a.sets);

@@ -1,6 +1,9 @@
 import { readThen } from './comeback';
 import { tidyPhotos } from './photos';
+import './rooms.css';
 import './styles.css';
+import './room';
+import { uncover } from './opening';
 import { FORMS, S, actOn, actionFor, beforeSettings, dayChanged, drawAdopted, flushSave, go, hashMoved, stepMoved, markSaved, markScrolled, render, reportError, route, setAfterSave, setState, sheet, sheetBack, storeFailed, tab, takeNewer, inner } from './app';
 import { bounced } from './bounce';
 import { submitForm } from './feedback';
@@ -12,8 +15,7 @@ import { cancelRestAlert, hideSplash, initNative, isNative, scheduleRestAlert, s
 import { restAlert } from './session';
 import { noteClosed, startCrashReports } from './crash';
 import { lookAtNumbers } from './datacheck';
-import { applyTextScale } from './textscale';
-import { setGlass } from './glass';
+import { applyTextScale, followBars } from './textscale';
 import { initKeyboard } from './keyboard';
 import { glideFrom, noteTap } from './motion';
 import { follow, noteFood } from './effects';
@@ -30,13 +32,14 @@ import './views/foodlog';
 import { lookForHealth, syncHealth } from './views/healthconnect';
 import { menu } from './menu';
 import { mealsBack, mealsInside } from './views/meals';
+import { trainBack, trainInside } from './views/traindays';
 import { restNow, resumeRest } from './views/train';
 import { openProgress } from './views/progress';
-import { askReports, backFromGoogle, fromSafari, reportsLater, canGoBack, welcomeBack } from './views/settings';
+import { askReports, backFromGoogle, fromSafari, reportsLater } from './views/settings';
+import { canGoBack, welcomeBack } from './views/welcome';
 import './views/mealmove';
 import './views/nutrition';
 import './views/quick';
-import './views/tell';
 import './views/recipe';
 import './views/pro';
 
@@ -152,7 +155,7 @@ window.addEventListener('hashchange', hashMoved);
 window.addEventListener('popstate', stepMoved);
 
 applyTextScale();
-setGlass();
+followBars();
 /** Work the first screen does not need waits until the phone is idle. */
 const idle = (f: () => void) => ((window as any).requestIdleCallback ? (window as any).requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 1500));
 (async () => {
@@ -182,6 +185,7 @@ const idle = (f: () => void) => ((window as any).requestIdleCallback ? (window a
     route();
   } finally {
     void hideSplash();
+    uncover();
     // The error reporter, before all that follows, so that a fault in it is reported too (errors before then are kept).
     idle(() => startCrashReports(isNative() ? 'android' : 'web'));
     lookAtNumbers(() => S, idle);
@@ -203,13 +207,13 @@ const idle = (f: () => void) => ((window as any).requestIdleCallback ? (window a
   if (resumeRest()) void cancelRestAlert();
   pushWidget(S, today());
   void initNative({
-    state: () => ({ sheetOpen: !!sheet, tab, step: canGoBack(), from: beforeSettings(), inside: tab === 'settings' ? !!inner() : mealsInside() }),
+    state: () => ({ sheetOpen: !!sheet, tab, step: canGoBack(), from: beforeSettings(), inside: tab === 'settings' ? !!inner() : tab === 'train' ? trainInside() : mealsInside() }),
     closeSheet: sheetBack,
     goStepBack: welcomeBack,
     goToday: () => go('today'),
     goMeals: () => go('meals'),
     goBefore: () => go(beforeSettings()),
-    goInside: () => (tab === 'settings' ? go('settings') : void mealsBack()),
+    goInside: () => (tab === 'settings' ? go('settings') : tab === 'train' ? trainBack() : void mealsBack()),
     onPause: () => {
       void scheduleRestAlert(restAlert(restNow(), Date.now()));
       void flushSave();

@@ -815,3 +815,78 @@ describe('lists that stand newest first', () => {
     }
   });
 });
+
+describe('notes on exercises', () => {
+  /** Two phones of one person, both with the note on the bench press. */
+  async function two() {
+    const server = new FakeServer(),
+      a = phone(server, sampleState());
+    a.s.prefs.notes = { bench: 'Seat on 4' };
+    await a.engine.sync();
+    const b = phone(server);
+    await b.engine.sync();
+    return { server, a, b };
+  }
+  const kept = (server: FakeServer) => server.live().filter((r) => r.id.startsWith('note:')).map((r) => [r.data!.k, r.data!.value]).sort(); // prettier-ignore
+
+  it('are all kept when one phone writes without a signal and the other one with it', async () => {
+    const { server, a, b } = await two();
+    expect(b.s.prefs.notes).toEqual({ bench: 'Seat on 4' });
+    a.s.prefs.notes = { ...a.s.prefs.notes, row: 'A wrote this with no signal' };
+    b.s.prefs.notes = { ...b.s.prefs.notes, curl: 'B wrote this' };
+    await b.engine.sync();
+    await a.engine.sync();
+    await b.engine.sync();
+    const all = { bench: 'Seat on 4', row: 'A wrote this with no signal', curl: 'B wrote this' };
+    expect(a.s.prefs.notes).toEqual(all);
+    expect(b.s.prefs.notes).toEqual(all);
+    expect(kept(server)).toEqual(Object.entries(all).sort());
+  });
+  it('stay when a setting is changed on the other phone, and the setting comes over', async () => {
+    const { a, b } = await two();
+    a.s.prefs.notes = { ...a.s.prefs.notes, row: 'Slow' };
+    b.s.prefs.waterGoal = 3000;
+    await b.engine.sync();
+    await a.engine.sync();
+    await b.engine.sync();
+    for (const p of [a, b]) {
+      expect(p.s.prefs.notes).toEqual({ bench: 'Seat on 4', row: 'Slow' });
+      expect(p.s.prefs.waterGoal).toBe(3000);
+    }
+  });
+  it('go from the other phone and the account when they are emptied', async () => {
+    const { server, a, b } = await two();
+    delete a.s.prefs.notes;
+    await a.engine.sync();
+    await b.engine.sync();
+    expect(b.s.prefs.notes).toBeUndefined();
+    expect(kept(server)).toEqual([]);
+  });
+  it('of a phone that was used before it signed in go up beside those of the account', async () => {
+    const { server, a } = await two(),
+      own = { ...sampleState(), days: {}, lifts: {}, active: null } as State;
+    own.prefs = { ...own.prefs, notes: { bench: 'Mine', 'u:Shrugs': 'Straps' } };
+    const c = phone(server, own);
+    await c.engine.sync();
+    await a.engine.sync();
+    for (const p of [a, c]) expect(p.s.prefs.notes).toEqual({ bench: 'Seat on 4', 'u:Shrugs': 'Straps' });
+  });
+  it('fit the account under any name, and nothing made up gets in', async () => {
+    const { a, b } = await two(),
+      long = `u:${'\u{1F4AA}'.repeat(40)}`;
+    a.s.prefs.notes = { ...a.s.prefs.notes, [long]: 'Long name' };
+    await a.engine.sync();
+    expect(a.engine.unsent()).toBe(false);
+    await b.engine.sync();
+    expect(b.s.prefs.notes?.[long]).toBe('Long name');
+    delete a.s.prefs.notes![long];
+    await a.engine.sync();
+    await b.engine.sync();
+    expect(b.s.prefs.notes).toEqual({ bench: 'Seat on 4' });
+    const before = JSON.stringify(b.s);
+    for (const data of [{ k: '__proto__', value: 'x' }, { k: 'row', value: '  ' }, { k: 'row', value: 5 }, { value: 'x' }, { k: 'squat', value: 'of another name' }]) applyRecord(b.s, 'profile', 'note:row', data);
+    expect(JSON.stringify(b.s)).toBe(before);
+    applyRecord(b.s, 'profile', 'note:row', { k: 'row', value: 'y'.repeat(900) });
+    expect(b.s.prefs.notes?.row).toHaveLength(200);
+  });
+});

@@ -4,9 +4,10 @@ import { dayLog, peekDay } from '../logic';
 import { flashLater } from '../motion';
 import { haptic, isNative, onIos } from '../native';
 import { STEP_GOAL_HELP, clearSteps, parseStepGoal, parseSteps, stepGoal, stepWeek, stepsDone, stepsOf, stepsShown } from '../steps';
-import { DAYS, addDays, dayLabel, dowOf, esc, fmt, today } from '../util';
-import { NO_BAR } from './statblock';
-import { stepRing } from './things';
+import { $, DAYS, addDays, dayLabel, dayWord, dowOf, esc, fmt, today } from '../util';
+import { letters, pills } from './pills';
+import { shoe, tube } from './things';
+import { numEms } from './todaybits';
 import { refuse } from '../feedback';
 
 // The steps sheet, opened from the Steps tile on Today: the count for the day, the last week and the daily goal.
@@ -22,16 +23,13 @@ export function openSteps(d = today()) {
   void lookForHealth();
 }
 
-/** Seven bars for the week ending on the day, each as tall as its share of the goal. */
-function weekBars(d: string, goal: number) {
-  const week = stepWeek(d, S.days, goal);
-  const top = Math.max(goal, ...week.map((x) => x.n ?? 0));
-  return `<div class="stbars" style="--g:${(goal / top).toFixed(3)}" role="img" aria-label="${week.filter((x) => x.done).length} of these 7 days reached the goal">${week
-    .map((x) => {
-      const h = x.n != null ? Math.max(4, (x.n / top) * 100) : x.done ? (goal / top) * 100 : 0;
-      return `<span><span>${h ? `<i class="${x.done ? 'on' : ''}" style="height:${h.toFixed(1)}%"></i>` : NO_BAR}</span>${x.date === d ? `<b>${DAYS[dowOf(x.date)][0]}</b>` : DAYS[dowOf(x.date)][0]}</span>`;
-    })
-    .join('')}</div>`;
+/** Seven tubes for the week ending on the day, the goal a line of dots. A day ticked without a number reached it. */
+function week(d: string, goal: number) {
+  const days = stepWeek(d, S.days, goal);
+  return `<div class="wkpls" role="img" aria-label="${days.filter((x) => x.done).length} of these 7 days reached the goal">${pills(
+    days.map((x) => x.n ?? (x.done ? goal : null)),
+    { kind: 'pro', target: goal },
+  )}${letters(days.map((x) => (x.date === d ? `<b>${DAYS[dowOf(x.date)][0]}</b>` : DAYS[dowOf(x.date)][0])))}</div>`;
 }
 
 /** Apple lets only apps from its App Store read the steps an iPhone counts, no website. */
@@ -49,23 +47,51 @@ export function stepsSheet() {
   return {
     title: 'Steps',
     sub: d === today() ? '' : esc(dayLabel(d)),
-    body: `<div class="card hero stsum wsum"><div><small>${d === today() ? 'So far today' : 'That day'}</small><b class="num">${fmt(stepsShown(L, goal))}</b><small class="num">${ticked ? 'Goal reached' : `of ${fmt(goal)} steps`}</small></div>${weekBars(d, goal)}${stepRing('sheet', stepsShown(L, goal) / goal, { count: stepsShown(L, goal), goal })}</div>
-    <form data-form="stepsave" class="form" style="margin-top:14px" novalidate><label class="full">Steps on your phone or watch${d === today() ? '' : ' that day'}<input name="n" type="text" inputmode="numeric" autocomplete="off" maxlength="9" value="${n ?? ''}" placeholder="e.g. 7,500"></label><button class="btn wide full">Save</button>${hint ? `<p class="note full" style="margin:0">${hint}</p>` : ''}</form>
+    body: `<form id="stform" data-form="stepsave" novalidate><div class="card hero stsum wsum stnow"><label class="sbox stbox" style="--w:${numEms(n == null ? '0' : fmt(n))}">Steps on your phone or watch${d === today() ? '' : ' that day'}<input name="n" type="text" inputmode="numeric" autocomplete="off" maxlength="9" value="${n == null ? '' : fmt(n)}" placeholder="0"></label>${shoe}<small class="num">${ticked ? 'Goal reached' : `of ${fmt(goal)} steps`}</small></div></form>
+    ${tube('stsheet', stepsShown(L, goal) / goal, 'pro', { thick: true })}
+    ${hint ? `<p class="note" style="margin:10px 0 0">${hint}</p>` : ''}
+    ${week(d, goal)}
     <form data-form="stepgoal" class="form stgoal" novalidate><label>Daily goal<input name="goal" type="text" inputmode="numeric" autocomplete="off" maxlength="7" value="${goal}"></label><button class="ghost">Set goal</button></form>
     ${healthCard()}`,
+    foot: '<div class="fput"><button class="btn wide" form="stform">Save</button></div>',
   };
 }
 sheetView('steps', stepsSheet);
+
+// The big box is as wide as what stands in it.
+const wide = (t: HTMLInputElement) => t.closest<HTMLElement>('.stbox')?.style.setProperty('--w', String(numEms(t.value || '0')));
+if (typeof document !== 'undefined')
+  document.addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement;
+    if (t.name === 'n') wide(t);
+  });
 
 forms({
   stepsave(f) {
     const raw = String(new FormData(f).get('n') || '').trim();
     const d = date || today();
-    if (!raw) {
+    // Save stands at the foot of the sheet, under the goal as well: a goal typed there is saved with it, and if the count
+    // is as it was, the goal is all that changes.
+    const box = $<HTMLInputElement>('#sheet [name="goal"]'),
+      goal = box?.value && box.value !== box.defaultValue ? parseStepGoal(box.value) : undefined;
+    if (goal === null) return refuse(STEP_GOAL_HELP, '#sheet [name="goal"]');
+    // Only the goal changed: the count and its day are left alone.
+    if (goal && raw.replace(/[\s,]/g, '') === String(stepsOf(peekDay(d)) ?? '')) {
+      S.prefs.stepGoal = goal;
+      save();
+      closeSheet();
+      render(true);
+      haptic('success');
+      toast(`Goal set to ${fmt(goal)} steps a day`);
+      return;
+    }
+    // Both boxes are read before either is written: a count that is refused leaves the goal as it was.
+    const n = raw ? parseSteps(raw) : null;
+    if (raw && n == null) return refuse('Enter a whole number of steps, like 7500');
+    if (goal) S.prefs.stepGoal = goal;
+    if (n == null) {
       clearSteps(peekDay(d));
     } else {
-      const n = parseSteps(raw);
-      if (n == null) return refuse('Enter a whole number of steps, like 7500');
       const L = dayLog(d);
       L.st = n;
       L.typed = 1;
@@ -76,7 +102,8 @@ forms({
     if (raw) flashLater(() => [document.querySelector('#view .th-shoe')]); // it takes a step
     render(true);
     haptic('success');
-    toast(raw ? 'Steps saved' : 'Steps cleared');
+    // A day that is not today is said: the sheet may have stood over midnight, and Today behind it shows the new day.
+    toast(!raw ? 'Steps cleared' : d === today() ? 'Steps saved' : `Steps saved for ${dayWord(d)}`);
     if (!raw) void syncHealth(); // the phone's own count comes back
   },
   stepgoal(f) {
@@ -84,8 +111,16 @@ forms({
     if (n == null) return refuse(STEP_GOAL_HELP);
     S.prefs.stepGoal = n;
     save();
+    // A count typed above and not saved yet goes into its box in the sheet drawn again.
+    const box = $<HTMLInputElement>('#sheet [name="n"]'),
+      typed = box && box.value !== box.defaultValue ? box.value : null;
     render(true);
     openSheet('steps');
+    const now = typed == null ? null : $<HTMLInputElement>('#sheet [name="n"]');
+    if (now) {
+      now.value = typed!;
+      wide(now);
+    }
     haptic('success');
     toast(`Goal set to ${fmt(n)} steps a day`);
   },

@@ -1,8 +1,10 @@
+import { MORE_EX, factsOf } from './moves';
+
 export interface Exercise { n: string; m: string; v: string; c: string[] }
 
-/** v = YouTube video id for the technique demo; demo photos live in public/demos/<key>.jpg */
+/** v = YouTube video id for the technique demo. The pictures are the 3D man’s (src/moves/pics.ts). */
 export const EX: Record<string, Exercise> = {
-  bench: { n: 'Barbell bench press', m: 'Chest, triceps, shoulders', v: 'vcBig73ojpE', c: ['Eyes under the bar, shoulder blades pulled back and down', 'Feet flat on the floor, hands a little wider than your shoulders', 'Lower the bar to your lower chest, elbows about 45 degrees from your body, then press up'] },
+  bench: { n: 'Barbell bench press', m: 'Chest, triceps, shoulders', v: 'vcBig73ojpE', c: ['Lie with your eyes straight under the bar, shoulder blades pulled back and down', 'Feet flat on the floor, hands a little wider than your shoulders', 'Lift the bar off the hooks and bring it over your shoulders', 'Lower it to your lower chest, elbows about 45 degrees from your body, then press up'] },
   row: { n: 'Bent over barbell row', m: 'Back, biceps', v: 'rqTOAM8WoeM', c: ['Bend at the hips to about 45 degrees and keep your back flat', 'Pull the bar to your belly button, elbows going back', 'Lower it slowly, without swinging your body'] },
   ohp: { n: 'Seated dumbbell shoulder press', m: 'Shoulders, triceps', v: 'qEwKCR5JCog', c: ['Bench upright, back flat against the pad', 'Start with the dumbbells at ear height, elbows slightly forward', 'Press up without arching your back or banging the dumbbells together'] },
   pulldown: { n: 'Lat pulldown', m: 'Back, biceps', v: 'SALxEARiMkw', c: ['Thighs tight under the pads, lean back slightly', 'Pull the bar to your upper chest, elbows going down to your sides', 'Let it go up slowly until your arms are straight'] },
@@ -21,7 +23,7 @@ export const EX: Record<string, Exercise> = {
   facepull: { n: 'Rope face pull', m: 'Shoulders, back', v: 'ljgqer1ZpXg', c: ['Rope at forehead height, thumbs towards you', 'Pull it to your face until your hands are beside your ears', 'Pause and squeeze the back of your shoulders'] },
   hammer: { n: 'Hammer curl', m: 'Biceps, forearms', v: 'zC3nLlEvin4', c: ['Hold the dumbbells with your thumbs up', 'Keep your elbows still and lift to your shoulders', 'Lower slowly'] },
   deadlift: { n: 'Deadlift', m: 'Hips, hamstrings, back', v: 'ntr64W6ZWB0', c: ['Bar over the middle of your feet, shins close to it', 'Grip the bar, chest up, and pull gently until it feels tight', 'Push the floor away with the bar close to your legs, and stand tall without leaning back'] },
-  bss: { n: 'Bulgarian split squat', m: 'Thighs, hips', v: 'hiLF_pF3EJM', c: ['Top of your back foot on the bench, front foot a big step ahead', 'Drop the back knee straight down', 'Push up through the front heel'] },
+  bss: { n: 'Bulgarian split squat', m: 'Thighs, hips', v: 'hiLF_pF3EJM', c: ['Top of your back foot on a chair or bench, front foot a big step ahead', 'Drop the back knee straight down', 'Push up through the front heel'] },
   hipthrust: { n: 'Barbell hip thrust', m: 'Hips', v: 'pF17m_CXfL0', c: ['Upper back on the edge of the bench, padded bar over your hips', 'Chin down, push your hips up until your body is flat', 'Squeeze your bottom for 1 second at the top'] },
   knee: { n: 'Hanging knee raise', m: 'Abs', v: 'l7OroezzX9k', c: ['Hang with straight arms, shoulders pulled down', 'Bring your knees to your chest and curl your hips up', 'Lower slowly, without swinging'] },
 };
@@ -138,8 +140,10 @@ export function canDo(range: string): boolean {
 }
 /** Exercises held for time, by their name: the plank and the wall sit, and the person's own "Side plank" or "Dead hang" (not "Hang clean"). */
 const HOLD = /\b(planks?|holds?|hangs?|wall sits?|l-?sits?)\s*(\(.*\))?$/i;
+/** Quick and small, as jumping jacks: eight of them are none. */
+const quick = (k: string) => { const { effort, size } = factsOf(k); return effort === 'fast' && size === 'small'; }; // prettier-ignore
 /** The row an exercise starts with when it is added, to change there: three sets of 8 to 12, or of a hold. */
-export const newRow = (k: string, name: string): Prescription => (HOLD.test(name) ? [k, 3, '30-45 s', 60] : [k, 3, '8-12', 90]);
+export const newRow = (k: string, name: string): Prescription => (HOLD.test(name) ? [k, 3, '30-45 s', 60] : quick(k) ? [k, 3, '20-30', 60] : [k, 3, '8-12', 90]);
 /** A row with another exercise in it. Sets, reps, rest and its superset stay, but a hold is never counted in reps, nor reps in seconds. */
 export function swapRow(row: Prescription, k: string, name: string): Prescription {
   const out = [k, ...row.slice(1)] as Prescription,
@@ -158,9 +162,8 @@ export const liftScore = (kg: number, reps: number) => e1rm(kg, reps) + (kg * Ma
 
 /**
  * Exercises for the home plan: no equipment, your own weight. Each has a real technique video (checked on 23 December
- * 2026: it may be shown in other apps, and plays in India and Australia) but no photo yet, so their drawing
- * (src/illustrations.ts) stands where the gym exercises have theirs. Muscles use the words src/muscles.ts knows, so
- * they count in sets per muscle.
+ * 2026: it may be shown in other apps, and plays in India and Australia). Muscles use the words src/muscles.ts knows, so they
+ * count in sets per muscle.
  */
 export const HOME_EX: Record<string, Exercise> = {
   pushup: { n: 'Push-up', m: 'Chest, triceps, shoulders', v: 'IODxDxX7oi4', c: ['Hands a little wider than your shoulders', 'Keep your body in one straight line and squeeze your bottom', 'Lower your chest until it is a fist away from the floor, then press up', 'Too hard? Put your hands on a bed or table'] },
@@ -173,9 +176,7 @@ export const HOME_EX: Record<string, Exercise> = {
 };
 
 /** Every exercise the app knows, for picking one, matching a name and finding others for the same muscles. */
-export const LIB: Record<string, Exercise> = { ...EX, ...HOME_EX };
-/** Exercises of the gym list done with your own weight, unless some is added. */
-export const OWN_WEIGHT = ['pullup', 'knee', 'calf', 'bss', 'plank'];
+export const LIB: Record<string, Exercise> = { ...EX, ...HOME_EX, ...MORE_EX };
 
 export type PlanId = 'gym4' | 'gym3' | 'home';
 /** The built-in plans a person can choose on the Train tab: what each is called, what you do in it, and who it suits. */

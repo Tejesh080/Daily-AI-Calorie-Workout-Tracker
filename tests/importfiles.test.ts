@@ -105,11 +105,12 @@ describe('dates', () => {
 describe('exercise names from other apps', () => {
   it('become the exercise they are, and never one that is done with something else', () => {
     const k = (n: string) => exerciseKey(n);
-    expect(k('Incline Bench Press (Barbell)')).toBe('u:Incline Bench Press (Barbell)');
+    expect(k('Incline Bench Press (Barbell)')).toBe('u:Incline barbell press'); // the name the search has for it
     expect(k('Incline Bench Press (Dumbbell)')).toBe('incline');
     expect(['Hammer Curl (Dumbbell)', 'Face Pull (Cable)', 'Seated Row (Cable)', 'Seated Cable Row - V Grip (Cable)', 'Push Up', 'Squat (Bodyweight)', 'Bench Dip', 'Leg Press', 'Seated Overhead Press (Dumbbell)', 'Triceps Pushdown', 'Glute Bridge', 'Pull Up (Band)'].map(k)).toEqual(['hammer', 'facepull', 'cablerow', 'cablerow', 'pushup', 'bwsquat', 'chairdip', 'legpress', 'ohp', 'pushdown', 'bridge', 'pullup']);
-    expect(k('Pull Up (Assisted)')).toBe('u:Pull Up (Assisted)'); // its weight is taken off, not added
-    expect(k('Bench Press (Dumbbell)')).toBe('u:Bench Press (Dumbbell)');
+    expect(k('Pull Up (Assisted)')).toBe('u:Assisted pull-up machine'); // its weight is taken off, not added
+    expect(k('Bench Press (Dumbbell)')).toBe('dbbench');
+    expect(k('Bench Press (Smith Machine)')).toBe('u:Smith machine bench press');
   });
 });
 

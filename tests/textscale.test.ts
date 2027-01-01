@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { applyTextScale, textScaleFrom } from '../src/textscale';
-import { GROUPS } from '../src/muscles';
+import { applyTextScale, followBars, textScaleFrom } from '../src/textscale';
 
 describe('text scale from the phone setting', () => {
   it('is 1 at the normal size', () => {
@@ -52,7 +51,7 @@ describe('the large text mark on the page', () => {
     expect(apply(24, new Set(['bigtext', 'hugetext'])).classes).toEqual(new Set(['tight', 'bigtext']));
     // Beside the numbers, "Plank" and "Breakfast" were split and a meal's name ran down the card a word a line.
     const css = readFileSync('src/styles.css', 'utf8');
-    for (const r of ['.dmn{overflow-wrap:normal}', '.hugetext .exh .exw{flex:1 1 60%}', '.hugetext .prs li span{flex-basis:100%}', '.hugetext .lift{']) expect(css, r).toContain(r);
+    for (const r of ['.hugetext .nmac{flex-direction:column}', '.hugetext .exh .exw{flex:1 1 60%}', '.hugetext .prs li span{flex-basis:100%}', '.hugetext .lift{']) expect(css, r).toContain(r);
   });
   it('leaves normal and slightly larger text unmarked, and drops the mark when the phone goes back', () => {
     expect(apply(16).classes.has('bigtext')).toBe(false);
@@ -66,7 +65,7 @@ describe('the unit beside a big number', () => {
     const css = readFileSync('src/styles.css', 'utf8');
     // Big numbers may stay as they are, being large already. Small text may not be frozen.
     expect(css.match(/[^{}]*\{[^{}]*calc\(var\(--fs-(?:label|note|body)\) \/ var\(--ts,1\)\)[^{}]*\}/g)).toBeNull();
-    for (const r of ['.hnum>small', '.tbig small', '.flsum>div:first-child>b small', '.sbu', '.nth b small'])
+    for (const r of ['.hnum>small', '.sbu', '.nth b small'])
       expect(css, r).toMatch(new RegExp(`\\n${r.replace(/[.>:]/g, '\\$&')}\\{[^}]*\\* min\\(var\\(--ts,1\\), ?1\\.5\\) \\/ var\\(--ts,1\\)\\)`));
   });
 });
@@ -74,15 +73,9 @@ describe('the unit beside a big number', () => {
 // The review of 23 December 2026, at 150% on a 360 px phone.
 describe('names and numbers at 1.3 times and more', () => {
   const css = readFileSync('src/styles.css', 'utf8');
-  it('gives each muscle a ring with room for the longest name under it: "Hamstring / s"', () => {
-    const [, least] = css.match(/\n\.musc ul\{[^}]*repeat\(auto-fill,minmax\(calc\((\d+)px \* var\(--ts,1\)\),1fr\)\)/)!;
-    expect(Math.max(...GROUPS.map((g) => g.length))).toBe('Hamstrings'.length); // 5.0 em wide, in the size of a label
-    expect(+least).toBeGreaterThanOrEqual(5 * 13);
-    expect(css).toMatch(/\.mrn\{white-space:nowrap[;}]/);
-  });
   it('puts a target on a line of its own under each of the three dials, and beside them from 1.65 times on', () => {
     expect(css).toMatch(/\n\.mc \.of\{[^}]*white-space:nowrap\}/);
-    expect(css).toMatch(/\n\.hugetext \.nmac\{grid-template-columns:minmax\(0,1fr\)\}/);
+    expect(css).toMatch(/\n\.hugetext \.mc\{display:grid;grid-template-columns:auto minmax\(0,1fr\)/);
     // the dial and the number in it grow by the same, so the number stays inside
     expect(css).toMatch(/\n\.dial\{[^}]*width:calc\(78px \* min\(var\(--ts,1\),1\.15\)\)/);
     expect(css).toMatch(/\n\.dial b\{[^}]*font-size:calc\(var\(--fs-num\) \* min\(var\(--ts,1\), 1\.15\)/);
@@ -90,13 +83,6 @@ describe('names and numbers at 1.3 times and more', () => {
 });
 
 describe('the vitamins and minerals at large text', () => {
-  it('has its count under its name, as every card that opens: beside it, "Vitamins" and "minerals" broke in two', () => {
-    for (const f of ['src/views/train.ts']) {
-      const cards = [...readFileSync(f, 'utf8').matchAll(/<details class="card[^>]*>.*?<\/summary>/g)].map((m) => m[0]);
-      expect(cards.length, f).toBeGreaterThan(0);
-      for (const c of cards) expect(c, f).toMatch(/^<details class="card sesd"[^>]*><summary><span><span class="ct">.*<\/span><small>.*<\/small><\/span><\/summary>$/);
-    }
-  });
   it('breaks a long amount only after its comma: on one line, "0.35 of 160 mg, maybe more" pushed the sheet sideways', () => {
     // At every size: with the two largest only, "1,072 mg, maybe more, limit 2,000 mg" ran 39 px out of its card at 150%.
     const src = readFileSync('src/views/micro.ts', 'utf8');
@@ -135,9 +121,36 @@ describe('big numbers in a row of three', () => {
     // The three share one size, as large as the longest of them can be in its column (--w, from numEms()). Set for the longest
     // number there could be, "19", "42" and "11,875" were all a third smaller than they had to be.
     expect(css).toMatch(/@supports \(width:1cqi\)\{\.dstats b\{font-size:calc\(min\(var\(--fs-big\)[^;}]*, 97cqi \/ var\(--w,3\.37\)\) \/ var\(--ts,1\)\)\}\}/);
-    for (const f of ['train', 'progress']) expect(readFileSync(`src/views/${f}.ts`, 'utf8'), f).toContain('--w:${Math.max(...stats.map(([, v]) => numEms(v)))}');
+    for (const f of ['train', 'pastworkout']) expect(readFileSync(`src/views/${f}.ts`, 'utf8'), f).toContain('--w:${Math.max(...stats.map(([, v]) => numEms(v)))}');
     expect(css).toMatch(/\.dstats>div\{container-type:inline-size/);
     // and so does the word under it: "minute / s" at 320 px and the largest text
     expect(css).toMatch(/\.dstats small\{font-size:calc\(min\(var\(--fs-note\) \* var\(--ts,1\), 25cqi\) \/ var\(--ts,1\)\)\}\}/);
+  });
+});
+
+// The page reaches under the phone's clock and its row of buttons. What measures the room has to hear when Android says how high they are (31 December 2026).
+describe('the bars of the phone', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('count as another size of the window when they come or change, and nothing else on the root does', () => {
+    const props: Record<string, string> = {},
+      sent: string[] = [];
+    let changed = () => {};
+    vi.stubGlobal('document', { documentElement: { style: { getPropertyValue: (k: string) => props[k] ?? '' } } });
+    vi.stubGlobal('dispatchEvent', (e: Event) => sent.push(e.type));
+    vi.stubGlobal('MutationObserver', class {
+      constructor(f: () => void) { changed = f; }
+      observe() {}
+    }); // prettier-ignore
+    followBars();
+    const write = (k: string, v: string) => ((props[k] = v), changed());
+    write('--ts', '1.3');
+    write('--kb', '280px');
+    expect(sent).toEqual([]);
+    write('--safe-area-inset-top', '24px');
+    write('--safe-area-inset-bottom', '48px');
+    expect(sent).toEqual(['resize', 'resize']);
+    write('--safe-area-inset-bottom', '48px');
+    expect(sent).toHaveLength(2);
+    expect(readFileSync('src/main.ts', 'utf8')).toContain('\nfollowBars();');
   });
 });

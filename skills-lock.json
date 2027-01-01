@@ -1,0 +1,13 @@
+{
+  "skills": {
+    "supermemory": {
+      "commit": "529d3bd632bae70651f74a75eb34eb56b6228ac2",
+      "computedHash": "87a360686b69d5bf3fd3b477e374077a1eea2c19b77c8876f79f38cc5da32b51",
+      "installMode": "copy",
+      "skillPath": "supermemory/SKILL.md",
+      "source": "supermemoryai/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

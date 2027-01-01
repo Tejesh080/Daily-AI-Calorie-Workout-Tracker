@@ -1,14 +1,14 @@
 import { S, act, render, save, toast } from '../app';
 import { retarget, setTargets, weekCheckIn, type Advice, type CheckIn } from '../checkin';
-import { ateOn, dayTotals, sessions, wEntries } from '../logic';
+import { ateOn, dayTotals, isTraining, sessions, wEntries } from '../logic';
 import { haptic } from '../native';
 import { kcalFloor, val } from '../nutrients';
 import { moveOf, workoutDays } from '../state';
-import { DAYS, addDays, daysBetween, dowOf, fmt, nice, parseDate, today, withUnits } from '../util';
-import { weekBars } from './emblems';
+import { DAYS, addDays, daysBetween, dowOf, fmt, nice, parseDate, tickSvg, today, withUnits } from '../util';
 import { focusHtml } from './patterns';
-import { openProgress } from './progress';
-import { statBlock, statGrid } from './statblock';
+import { letters, pills } from './pills';
+import { aim, bigNum, openProgress } from './progress';
+import { tube } from './things';
 
 // The weekly check-in card at the top of Progress. It appears once there is at least a week of history.
 
@@ -28,7 +28,7 @@ export function checkIn(): CheckIn | null {
     },
     es: wEntries(S.weights),
     workouts: sessions()
-      .filter((s) => s.done)
+      .filter(isTraining)
       .map((s) => s.date),
     planned: workoutDays(S.prefs).length,
     adjusted: S.prefs.adjusted,
@@ -65,8 +65,6 @@ function adviceHtml(a: Advice, c: CheckIn, solid = true) {
   }
 }
 
-const tile = (num: string, unit: string, label: string, hit: boolean) => statBlock(num, unit, label, { hit });
-
 /**
  * What the week did to the weight, in the same words on Today and on Progress. The average itself stands in Trends only:
  * this week ends yesterday, so its average was 0.1 kg off the one a card further down.
@@ -85,6 +83,15 @@ function foodWords(c: CheckIn) {
 /** Where the target needs nothing from them, there is room for one thing about the food. */
 const QUIET = ['ok', 'few', 'wait'];
 
+/** The days the week on show is made of, for the line under the title. */
+export function weekOf() {
+  const c = checkIn();
+  return c && `Your week, ${range(c.from, c.to)}`;
+}
+/** One of the three things of the week that are counted: a tube, how many of how many, and what. A tick stays with the last word: a hard space does not hold it there. */
+const count = (id: string, n: number, of: number, what: string, hit: boolean, dot = '') =>
+  `<span class="mtr">${of ? tube(`wk-${id}`, n / of, 'pro') : ''}<span class="mtra num"><b>${n}</b>${of ? ` <span>of ${of}</span>` : ''}</span> <span class="mtrn">${dot}${hit ? what.replace(/\S+$/, (last) => `<span class="nw">${last}&nbsp;${tickSvg}</span><span class="sr"> reached</span>`) : what}</span></span> `;
+
 export function checkinCard(c: CheckIn) {
   const T = S.targets,
     w = [c.wNow == null ? 'No weigh-ins this week.' : weightWords(c), foodWords(c)].filter(Boolean).join(' ');
@@ -94,19 +101,14 @@ export function checkinCard(c: CheckIn) {
       has = !!S.days[d]?.e.length;
     return { letter: DAYS[dowOf(d)][0], kcal: has ? val(t, 'kcal') : null, pro: has && val(t, 'protein') >= T.protein * 0.9 - 1e-9 };
   });
-  const focus = QUIET.includes(c.advice.k) ? focusHtml() : '';
-  return `<div class="card hero ckin"><div class="ckh"><h2>Your week</h2><small class="num">${range(c.from, c.to)}</small></div>
-  ${weekBars(days, T.kcal)}
-  <p class="rkey"><span><i style="--c:var(--eaten)"></i><span>Calories</span></span><span><i class="dash"></i><span>Target</span></span><span><i style="--c:var(--pro)"></i><span>Enough protein</span></span></p>
-  ${statGrid([
-    tile(String(c.logged), 'of 7', 'days logged', c.logged >= 5),
-    tile(c.avgKcal == null ? '\u2013' : fmt(c.avgKcal), c.avgKcal == null ? '' : 'kcal', `a day (target ${fmt(T.kcal)})`, c.avgKcal != null && Math.abs(c.avgKcal - T.kcal) <= T.kcal * 0.1),
-    tile(String(c.proteinDays), 'of 7', 'days with enough protein', c.proteinDays >= 5),
-    c.planned
-      ? tile(String(c.workouts), `of ${c.planned}`, 'workouts', c.workouts >= c.planned)
-      : tile(String(c.workouts), '', moveOf(S.prefs) === 'walk' ? `day${c.workouts === 1 ? '' : 's'} with a walk or sport` : `workout${c.workouts === 1 ? '' : 's'}`, false),
-  ])}
-  ${w ? `<p class="ckw">${withUnits(w)}</p>` : ''}</div>
+  const focus = QUIET.includes(c.advice.k) ? focusHtml() : '',
+    near = c.avgKcal != null && Math.abs(c.avgKcal - T.kcal) <= T.kcal * 0.1;
+  return `<section class="pgs wkw"><h2 class="sr">Your week</h2>
+  ${c.avgKcal == null ? bigNum('pgk', '', 'No food was logged this week') : bigNum('pgk', fmt(c.avgKcal), `calories a day${aim('target', T.kcal, near)}`)}
+  <div class="wkfig">${pills(days.map((d) => d.kcal), { kind: 'eat', target: T.kcal, over: 1.05, room: 0.96 })}</div>
+  ${letters(days.map((d) => d.letter), days.map((d) => d.pro))}
+  <div class="pgt">${count('l', c.logged, 7, 'days logged', c.logged >= 5)}${count('p', c.proteinDays, 7, 'enough protein', c.proteinDays >= 5, '<em class="on"></em>')}${count('w', c.workouts, c.planned, moveOf(S.prefs) === 'walk' && !c.planned ? `day${c.workouts === 1 ? '' : 's'} with a walk or sport` : `workout${c.workouts === 1 ? '' : 's'}`, !!c.planned && c.workouts >= c.planned)}</div>
+  ${w ? `<p class="ckw">${withUnits(w)}</p>` : ''}</section>
   <div class="card cknext"><h2>For this week</h2><div class="ckadv">${adviceHtml(c.advice, c)}</div>${focus}</div>`;
 }
 

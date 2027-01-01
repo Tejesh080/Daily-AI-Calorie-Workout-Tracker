@@ -376,6 +376,13 @@ describe('day and time labels', () => {
     expect(dayLabel('2026-11-24', '2026-11-26')).toBe('Tue 24\u00a0Nov');
     expect(dayLabel('2025-12-31', '2026-11-26')).toBe('Wed 31\u00a0Dec 2025');
   });
+  it('gives a date its year where the next such day could be meant, and leaves it short otherwise', async () => {
+    const { niceBack } = await import('../src/util');
+    expect(niceBack('2026-01-03', '2027-01-01')).toBe('3\u00a0Jan 2026'); // “lighter since 3 Jan”, read on 1 January
+    expect(niceBack('2025-12-24', '2026-12-21')).toBe('24\u00a0Dec 2025');
+    expect(niceBack('2026-10-03', '2027-01-01')).toBe('3\u00a0Oct');
+    expect(niceBack('2026-01-03', '2026-12-31')).toBe('3\u00a0Jan');
+  });
   it('shows clock times the 12-hour way', async () => {
     const { timeLabel, clock12 } = await import('../src/util');
     expect(timeLabel('09:49')).toBe('9:49 am');

@@ -9,6 +9,7 @@ import { defaultState } from '../src/state';
 standIn();
 const app = await import('../src/app');
 const settings = await import('../src/views/settings');
+const welcome = await import('../src/views/welcome');
 const { vProgress } = await import('../src/views/progress').then((m) => ({ vProgress: m.weightCard }));
 const profile = { sex: 'm' as const, age: 30, heightCm: 178, startKg: 100, goalKg: 75, activity: 1.55, pace: 0.5, diet: 'veg' as const };
 beforeEach(() => {
@@ -75,12 +76,12 @@ describe('the profile in Settings', () => {
   it('leaves other weigh-ins alone, and the loss since the start with them', () => {
     save({ age: '31' });
     expect(app.S.weights).toEqual({ '2026-08-01': 100, '2026-12-16': 82.4, '2026-12-19': 82, '2026-12-21': 81.6 });
-    expect(vProgress()).toContain('since start (100&nbsp;kg)');
+    expect(vProgress()).toContain('Start 100&nbsp;kg');
   });
 });
 
 describe('the welcome', () => {
   it('still asks for the current weight, which is the start', () => {
-    expect(settings.vWelcome()).toContain('Current weight (kg)');
+    expect(welcome.vWelcome()).toContain('aria-label="Current weight in kg"');
   });
 });

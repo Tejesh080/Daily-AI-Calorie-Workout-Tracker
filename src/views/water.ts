@@ -5,7 +5,7 @@ import { haptic } from '../native';
 import { undoable, refuse } from '../feedback';
 import { GLASS, MAX_DAY, WATER_GOAL_HELP, addWater, mlText, parseMl, parseWaterGoal, waterDone, waterGoal, waterOf, waterWeek } from '../water';
 import { DAYS, dayLabel, dayWord, dowOf, esc, onDay, today } from '../util';
-import { NO_BAR } from './statblock';
+import { letters, pills } from './pills';
 
 // The water sheet, opened from the Water card on Today: the day's water, the last week, any amount, and the goal.
 
@@ -43,16 +43,13 @@ export function logWater(d: string, ml: number) {
   haptic(ml > 0 ? 'success' : 'tap');
 }
 
-/** Seven bars for the week ending on the day, each as tall as its share of the goal. */
-function weekBars(d: string, goal: number) {
-  const week = waterWeek(d, S.days, goal);
-  const top = Math.max(goal, ...week.map((x) => x.ml));
-  return `<div class="stbars wt" style="--g:${(goal / top).toFixed(3)}" role="img" aria-label="${week.filter((x) => x.done).length} of these 7 days reached the goal">${week
-    .map((x) => {
-      const h = x.ml ? Math.max(4, (x.ml / top) * 100) : 0;
-      return `<span><span>${h ? `<i class="${x.done ? 'on' : ''}" style="height:${h.toFixed(1)}%"></i>` : NO_BAR}</span>${x.date === d ? `<b>${DAYS[dowOf(x.date)][0]}</b>` : DAYS[dowOf(x.date)][0]}</span>`;
-    })
-    .join('')}</div>`;
+/** Seven tubes for the week ending on the day, the goal a line of dots. */
+function week(d: string, goal: number) {
+  const days = waterWeek(d, S.days, goal);
+  return `<div class="wkpls" role="img" aria-label="${days.filter((x) => x.done).length} of these 7 days reached the goal">${pills(
+    days.map((x) => x.ml || null),
+    { kind: 'wat', target: goal },
+  )}${letters(days.map((x) => (x.date === d ? `<b>${DAYS[dowOf(x.date)][0]}</b>` : DAYS[dowOf(x.date)][0])))}</div>`;
 }
 
 export function waterSheet() {
@@ -62,7 +59,7 @@ export function waterSheet() {
   return {
     title: 'Water',
     sub: d === today() ? '' : esc(dayLabel(d)),
-    body: `<div class="card hero stsum wsum"><div><small>${d === today() ? 'So far today' : 'That day'}</small><b class="num">${mlText(ml).replace(/ (\w+)$/, '<span class="sbu"> $1</span>')}</b><small class="num">${waterDone(ml, goal) ? 'Goal reached' : `of ${mlText(goal)}`}</small></div>${weekBars(d, goal)}${tumbler('sheet', ml / goal, goal)}</div>
+    body: `<div class="card hero stsum wsum"><div><small>${d === today() ? 'So far today' : 'That day'}</small><b class="num">${mlText(ml).replace(/ (\w+)$/, '<span class="sbu"> $1</span>')}</b><small class="num">${waterDone(ml, goal) ? 'Goal reached' : `of ${mlText(goal)}`}</small></div>${week(d, goal)}${tumbler('sheet', ml / goal, goal)}</div>
     <div class="wbtns" style="margin-top:14px"><button class="ghost" data-act="h2osub"${ml ? '' : ' disabled'} aria-label="Take away a glass, ${GLASS} ml">−</button><button class="btn" data-act="h2oadd" data-k="${GLASS}">+ Glass<small>${GLASS} ml</small></button><button class="ghost" data-act="h2oadd" data-k="500">+ Bottle<small>500 ml</small></button></div>
     <form data-form="h2oamt" class="form stgoal" novalidate><label>Another amount (ml)<input name="ml" type="text" inputmode="decimal" autocomplete="off" maxlength="9" placeholder="e.g. 200"></label><button class="ghost">Add</button></form>
     <form data-form="h2ogoal" class="form stgoal" novalidate><label>Daily goal (ml)<input name="goal" type="text" inputmode="numeric" autocomplete="off" maxlength="6" value="${goal}"></label><button class="ghost">Set goal</button></form>

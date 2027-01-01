@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest';
+import { cleanOut } from '../src/leaveout';
 import { defaultState, migrate, type Entry, type State } from '../src/state';
 import { SyncEngine, emptyMeta, type SyncMeta, type SyncServer } from '../src/sync/engine';
 import { toRecords } from '../src/sync/records';
 import { FakeServer } from './fakeserver';
 
+const { setState } = await import('../src/app');
+const { logLine, readLine } = await import('../src/setline');
+
 // Three phones of one person change whatever they like for weeks, with a signal that comes and goes, answers that get
 // lost after the server has taken what was sent, and an app that is closed at any moment (26 December 2026). In the end
-// all three show the same, nothing that was logged is missing, and nothing that was deleted has come back.
+// all three show the same, nothing that was logged is missing, and nothing that was deleted has come back. Saved
+// workouts and shopping items go up as a list each, so one can come back after a lost answer; none may go missing. A line
+// typed into a day's workout is never missing and never there more often than it was typed.
 
 /** The same "random" numbers for the same seed, so that a run that fails can be repeated. */
 function dice(seed: number) {
@@ -67,6 +73,10 @@ async function run(seed: number, steps: number) {
   };
   let n = 0;
   const made = new Set<string>();
+  /** The lines typed into a day's workout, by day, exercise, weight and reps: how many sets each says, once per time typed. */
+  const typed = new Map<string, number[]>();
+  /** Whether "Delete all my data" took workouts away, with whatever another phone had typed into them. */
+  let wiped = false;
   /** Who has deleted something, by its id. Put back by the one who did, it is as if nothing had happened. */
   const gone = new Map<string, Set<Phone>>();
   /** Deleted on one phone while another was putting it back: either may have been last, so either is right. */
@@ -82,7 +92,7 @@ async function run(seed: number, steps: number) {
       d = one(DAYS),
       day = (s.days[d] ??= { e: [] }),
       any = foods(s);
-    switch (upTo(16)) {
+    switch (upTo(23)) {
       case 0: case 1: case 2: {
         const id = `e${++n}`;
         made.add(id);
@@ -130,13 +140,57 @@ async function run(seed: number, steps: number) {
       }
       case 11: return void (s.targets = { ...s.targets, kcal: 1500 + upTo(900) });
       case 12: return void (s.prefs = { ...s.prefs, currency: one(['INR', 'AUD'] as const) });
+      case 15: {
+        // A note on an exercise is written, or emptied.
+        const { [d]: _was, ...rest } = s.prefs.notes ?? {};
+        s.prefs = { ...s.prefs, notes: chance(0.3) ? rest : { ...rest, [d]: `Note ${++n}` } };
+        return void (Object.keys(s.prefs.notes!).length || delete s.prefs.notes);
+      }
+      case 17: {
+        const id = `myw${++n}`;
+        made.add(id);
+        return void (s.prefs = { ...s.prefs, mine: [...(s.prefs.mine ?? []), { id, n: `Workout ${n}`, x: [['bench', 3, '8-12', 90]] }] });
+      }
+      case 18: {
+        const m = s.prefs.mine?.length && one(s.prefs.mine);
+        if (!m) return;
+        const { mine, ...rest } = s.prefs,
+          left = mine!.filter((x) => x !== m);
+        s.prefs = { ...rest, ...(left.length && { mine: left }) };
+        return drop(m.id, p);
+      }
+      case 19: {
+        const k = one(['egg', 'fish', 'nuts']),
+          { out = [], ...rest } = s.prefs,
+          now = cleanOut(out.includes(k) ? out.filter((x) => x !== k) : [...out, k]); // in the order the app keeps them
+        return void (s.prefs = { ...rest, ...(now && { out: now }) });
+      }
+      case 20: {
+        const id = `item${++n}`;
+        made.add(id);
+        return void (s.shop = { ...s.shop, items: [...s.shop.items, { id, name: id, qty: '', store: '', product: id, pack: null, use: 1 }] });
+      }
       case 14: {
         if (chance(0.9)) return;
         // "Delete all my data": all of it goes, here and in the account, and the form is shown again.
         for (const { e } of any) drop(e.id, p);
         for (const f of s.myFoods) drop(String(f.id), p);
+        for (const m of s.prefs.mine ?? []) drop(m.id, p);
+        for (const i of s.shop.items) drop(i.id, p);
         p.s = defaultState();
+        wiped = true;
         return void (p.undo = undefined);
+      }
+      case 21: case 22: {
+        // Few weights and reps, so that two phones often type the very same line.
+        const k = one(['bench', 'squat']),
+          kg = one([40, 50]),
+          sets = one([1, 3]),
+          reps = one([5, 8]),
+          at = `${d} ${k} ${kg} ${reps}`;
+        setState(s);
+        logLine(readLine(`${k} ${kg} ${sets}x${reps}`)!, d);
+        return void typed.set(at, [...(typed.get(at) ?? []), sets]);
       }
       default: return void (s.shop.have = chance(0.5) ? {} : { atta: 1 });
     }
@@ -156,7 +210,7 @@ async function run(seed: number, steps: number) {
   }
   bad = 0;
   for (let i = 0; i < 3; i++) for (const p of phones) await sync(p);
-  return { phones, server, made, gone, unsure };
+  return { phones, server, made, gone, unsure, typed: wiped ? new Map<string, number[]>() : typed };
 }
 
 /** The same in one order of its names, without what says nothing. */
@@ -171,15 +225,24 @@ describe('three phones on one account, with a bad signal', () => {
     FROM = Number(process.env.SYNC_FROM ?? 1);
   it('end up the same, with everything that was logged and nothing that was deleted', async () => {
     for (let seed = FROM; seed < FROM + RUNS; seed++) {
-      const { phones, server, made, gone, unsure } = await run(seed, 120);
+      const { phones, server, made, gone, unsure, typed } = await run(seed, 120);
       const [a, b, c] = phones.map(shows);
       expect(b, `run ${seed}`).toEqual(a);
       expect(c, `run ${seed}`).toEqual(a);
-      const here = new Set([...Object.values(phones[0].s.days).flatMap((d) => d.e.map((e) => e.id)), ...phones[0].s.myFoods.map((f) => String(f.id))]);
+      const here = new Set([...Object.values(phones[0].s.days).flatMap((d) => d.e.map((e) => e.id)), ...phones[0].s.myFoods.map((f) => String(f.id)), ...(phones[0].s.prefs.mine ?? []).map((m) => m.id), ...phones[0].s.shop.items.map((i) => i.id)]);
       expect([...made].filter((id) => !gone.has(id) && !here.has(id)), `lost in run ${seed}`).toEqual([]);
-      expect([...gone.keys()].filter((id) => here.has(id) && !unsure.has(id)), `back from the dead in run ${seed}`).toEqual([]);
+      expect([...gone.keys()].filter((id) => here.has(id) && !unsure.has(id) && !/^(myw|item)/.test(id)), `back from the dead in run ${seed}`).toEqual([]);
       expect(phones.map((p) => p.engine.unsent()), `waiting in run ${seed}`).toEqual([false, false, false]);
       expect(server.live()).toHaveLength(a.length);
+      // Every different line is there, and no line more often than it was typed.
+      const wrong = [...typed].filter(([at, lines]) => {
+        const [d, k, kg, reps] = at.split(' ');
+        const sets = Object.values(phones[0].s.lifts).filter((x) => x.date === d).flatMap((x) => x.ex[k] ?? []).filter((r) => r.kg === Number(kg) && r.r === Number(reps)).length;
+        const least = [...new Set(lines)].reduce((n, x) => n + x, 0),
+          most = lines.reduce((n, x) => n + x, 0);
+        return sets < least || sets > most;
+      });
+      expect(wrong, `typed lines in run ${seed}`).toEqual([]);
     }
   });
 });

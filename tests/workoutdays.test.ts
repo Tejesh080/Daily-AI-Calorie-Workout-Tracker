@@ -56,9 +56,9 @@ describe('someone who walks', () => {
     expect(remind.remindCard(true)).not.toContain('data-remind="gym"');
   });
   it('is not told their workouts take turns, or to start one from the + menu', () => {
-    expect(quick.quickSheet().body).not.toContain('data-act="qtrain"');
+    expect(quick.extras()).not.toContain('data-act="qtrain"');
     app.S.prefs.move = 'gym';
-    expect(quick.quickSheet().body).toContain('data-act="qtrain"');
+    expect(quick.extras()).toContain('data-act="qtrain"');
   });
   it('is held to no number of workouts in the weekly check-in', () => {
     app.S.lifts.a = walk('a', addDays(t, -2));
@@ -84,7 +84,10 @@ describe('the weekly check-in', () => {
   it('counts a day once however many workouts and walks it has', () => {
     app.S.weights[addDays(t, -20)] = 90;
     const d = addDays(t, -2);
-    app.S.lifts = { g: gym('g', d), w: walk('w', d), x: walk('x', addDays(t, -3)) };
+    app.S.lifts = { g: gym('g', d), h: gym('h', d), w: walk('w', d), x: walk('x', addDays(t, -3)) };
+    app.S.prefs.move = 'gym';
+    expect(ck.checkIn()!.workouts).toBe(1); // a walk is no workout: "5 of 4 workouts" stood here (29 December 2026)
+    app.S.prefs.move = 'walk';
     expect(ck.checkIn()!.workouts).toBe(2);
   });
 });

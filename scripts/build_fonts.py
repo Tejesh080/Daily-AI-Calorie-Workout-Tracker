@@ -1,72 +1,98 @@
 #!/usr/bin/env python3
-"""Cuts the app's two typefaces down to what the app uses (src/fonts/). Only needed when a typeface changes.
+"""Cuts the app's typeface down to what the app uses (src/fonts/). Only needed when the typeface changes.
 
   pip install fonttools brotli
-  npm pack @fontsource-variable/google-sans-flex@5.3.5 @fontsource-variable/red-hat-display@5.3.1   (then unpack both)
-  python3 scripts/build_fonts.py <google-sans-flex folder> <red-hat-display folder>
+  npm pack @fontsource-variable/mona-sans@6.0.2   (then unpack it)
+  python3 scripts/build_fonts.py <mona-sans folder>
 
-- text.woff2: Google Sans Flex, for every word. The ends of its strokes are round (its ROND axis stands at 100), its
-  weights go from 400 to 700, and it has the letters of the Latin alphabets. Its figures of one width come without the
-  comma and the space of one width that belong to them: "2 slices, about 60 g" had holes after the comma.
-- figures.woff2: Red Hat Display, for big numbers: the figures and the marks that stand in a number, no letters.
+One typeface, Mona Sans, for every word and every number:
 
-Both are under the SIL Open Font Licence, which allows this and asks for the licence to go along (public/licences.html).
-Neither has a reserved name. rupee.woff2 is the rupee sign of Figtree, which both lack.
+- text.woff2: the letters of the Latin alphabets, figures and marks. Its weights go from 540 to 700 and its widths from 104
+  to 112. Words are set at 104; titles, big numbers and buttons are a little wider (the family Figures in src/styles.css is
+  the same file).
+- rupee.woff2 and micro.woff2: one letter each, the rupee sign and the µ of µg, which the free package keeps in other files.
+  Without them every phone would put its own in front of a price and a vitamin.
+
+It is under the SIL Open Font Licence, which allows this and asks for two things: the licence goes along (public/licences.html),
+and a changed copy may not carry the reserved name "Mona". So the copies are called Cals Text inside the files.
 """
 import sys
 from pathlib import Path
 
 from fontTools.subset import Options, Subsetter
 from fontTools.ttLib import TTFont
+from fontTools.ttLib.tables._g_l_y_f import Glyph, GlyphComponent
+from fontTools.ttLib.tables.TupleVariation import TupleVariation
 from fontTools.varLib.instancer import instantiateVariableFont
 
 OUT = Path(__file__).resolve().parent.parent / 'src' / 'fonts'
-DIGITS = {'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'}
+AXES = {'wdth': (104, 104, 112), 'wght': (540, 600, 700)}
+NAME = 'Cals Text'
+MICRO, MU = 0xB5, 0x3BC
 
 
-def cut(font: TTFont, chars, features) -> None:
+def rename(font: TTFont) -> None:
+    table = font['name']
+    for rec in list(table.names):
+        if rec.nameID in (1, 3, 4, 16):
+            table.setName(NAME, rec.nameID, rec.platformID, rec.platEncID, rec.langID)
+        elif rec.nameID in (6, 25):
+            table.setName(NAME.replace(' ', ''), rec.nameID, rec.platformID, rec.platEncID, rec.langID)
+        elif 'Mona' in str(rec) and rec.nameID not in (0, 13, 14):
+            table.removeNames(rec.nameID, rec.platformID, rec.platEncID, rec.langID)
+
+
+def even_figures(font: TTFont) -> None:
+    """Figures that are all equally wide (tnum), for a column of numbers and a clock that runs. The typeface has the ones of its
+    sister for computer code there, with a stroke through the zero; here they are its own figures, each in the middle of the
+    same room: 650 thousandths of the letter size, 700 at the wider width."""
+    glyphs, widths = font['glyf'], font['hmtx']
+    records = font['GSUB'].table
+    at = next(r.Feature.LookupListIndex[0] for r in records.FeatureList.FeatureRecord if r.FeatureTag == 'tnum')
+    table = records.LookupList.Lookup[at].SubTable[0]
+    for figure, even in getattr(table, 'ExtSubTable', table).mapping.items():
+        part = GlyphComponent()
+        part.glyphName, part.x, part.y, part.flags = figure, round((650 - widths[figure][0]) / 2), 0, 0x0004
+        glyph = Glyph()
+        glyph.numberOfContours, glyph.components = -1, [part]
+        glyphs[even] = glyph
+        glyph.recalcBounds(glyphs)
+        widths[even] = (650, glyph.xMin)
+        font['gvar'].variations[even] = [TupleVariation({'wdth': (0.0, 1.0, 1.0)}, [(0, 0), (0, 0), (50, 0), (0, 0), (0, 0)])]
+    del font['HVAR']  # a table of widths beside the outlines, which would still have the old ones
+
+
+def build(font: TTFont, name: str, chars, even: bool = False) -> None:
     o = Options()
-    o.layout_features = features
+    o.layout_features = ['kern', 'mark', 'mkmk', 'ccmp', 'locl', 'liga', 'tnum', 'pnum']
     o.name_IDs = ['*']
     o.notdef_outline = True
     o.hinting = False
     s = Subsetter(o)
     s.populate(unicodes=chars)
     s.subset(font)
-
-
-def tidy(font: TTFont) -> None:
-    """The figures of one width (tnum) change the ten digits and nothing else, and no word turns into Google's logo."""
-    gsub = font['GSUB'].table
-    for rec in gsub.FeatureList.FeatureRecord:
-        for i in list(rec.Feature.LookupListIndex):
-            for sub in gsub.LookupList.Lookup[i].SubTable:
-                sub = getattr(sub, 'ExtSubTable', sub)
-                if rec.FeatureTag == 'tnum':
-                    for g in [g for g in getattr(sub, 'mapping', {}) if g.split('.')[0] not in DIGITS]:
-                        del sub.mapping[g]
-                elif rec.FeatureTag == 'calt' and any(x.LigGlyph.endswith('.logo') for v in getattr(sub, 'ligatures', {}).values() for x in v):
-                    rec.Feature.LookupListIndex.remove(i)
-                    break
-
-
-def save(font: TTFont, name: str) -> None:
+    font = instantiateVariableFont(font, AXES)
+    if even:
+        even_figures(font)
+    rename(font)
     font.flavor = 'woff2'
     OUT.mkdir(exist_ok=True)
     font.save(OUT / name)
     print(name, (OUT / name).stat().st_size, 'bytes,', len(font.getBestCmap()), 'characters')
 
 
-def main(sans: str, red: str) -> None:
-    text = TTFont(Path(sans) / 'files' / 'google-sans-flex-latin-rond-normal.woff2')
-    tidy(text)
-    cut(text, sorted(text.getBestCmap()), ['kern', 'mark', 'mkmk', 'ccmp', 'locl', 'liga', 'calt', 'tnum', 'pnum'])
-    save(instantiateVariableFont(text, {'ROND': 100, 'wght': (400, 450, 700)}), 'text.woff2')
-
-    figures = TTFont(Path(red) / 'files' / 'red-hat-display-latin-wght-normal.woff2')
-    cut(figures, [ord(c) for c in '0123456789,.:%+-–−/×¼½¾'], ['kern', 'tnum', 'pnum'])
-    save(instantiateVariableFont(figures, {'wght': (400, 500, 700)}), 'figures.woff2')
+def main(mona: str) -> None:
+    file = lambda part: TTFont(Path(mona) / 'files' / f'mona-sans-{part}-standard-normal.woff2')
+    text = file('latin')
+    # the letters of Vietnamese stay out: the app is in English and its foods are written in English letters
+    build(text, 'text.woff2', [c for c in text.getBestCmap() if not 0x1EA0 <= c <= 0x1EFF], True)
+    build(file('latin-ext'), 'rupee.woff2', [0x20B9])
+    extra = file('extra')
+    for table in extra['cmap'].tables:
+        if MU in table.cmap:
+            table.cmap[MICRO] = table.cmap[MU]  # the app writes the sign for a millionth, which looks the same
+    build(extra, 'micro.woff2', [MICRO])
 
 
 if __name__ == '__main__':
-    main(*sys.argv[1:3])
+    main(sys.argv[1])

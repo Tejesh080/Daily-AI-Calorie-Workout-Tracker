@@ -27,6 +27,7 @@ async function load() {
       ...(await import('../src/views/train')),
       ...(await import('../src/views/progress')),
       ...(await import('../src/views/settings')),
+      ...(await import('../src/views/welcome')),
       ...(await import('../src/views/water')),
       ...(await import('../src/views/weight')),
     };
@@ -72,7 +73,7 @@ describe('tab outlines', () => {
   it("puts a card's title in the card, one level under the screen's", async () => {
     const v = await load();
     const html = v.vTrain();
-    expect(html).toMatch(/<div class="card hero nextup"><h2>Next: /);
+    expect(html).toMatch(/<div class="sec wsec"><h2>My workouts<\/h2>/);
     // A card that is one big button cannot hold a heading element: its heading stands before it, for screen readers.
     expect(html).toMatch(/<h2 class="sr">Your plan<\/h2><button class="card planc"/);
   });

@@ -6,30 +6,20 @@ import { peakOf, smoothPath, type TrendPt } from '../src/trend';
 // day worth a ring, and a chart that draws in once. "Peak" means the day that is a win, never just the biggest number.
 
 const day = (i: number) => `2026-12-${String(i + 1).padStart(2, '0')}`;
-const wpts = (avgs: (number | null)[]): TrendPt[] => avgs.map((a, i) => ({ d: day(i), v: a, a }));
 const vpts = (vs: (number | null)[]): TrendPt[] => vs.map((v, i) => ({ d: day(i), v, a: null }));
 const css = readFileSync('src/styles.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 
-describe('the day worth a ring', () => {
-  it('rings the lowest weight average, once it is below where the range began', () => {
-    expect(peakOf('w', wpts([88, 87.6, 87.1, 87.4, 86.9, 87.2]))).toBe(4);
-    // a weight that only went up has nothing to ring: the start was never beaten
-    expect(peakOf('w', wpts([85, 85.4, 85.9, 86.2]))).toBe(-1);
-    // a flat month neither
-    expect(peakOf('w', wpts([85, 85.02, 84.98, 85.01]))).toBe(-1);
-    // too few averages to say
-    expect(peakOf('w', wpts([88, 87]))).toBe(-1);
-    // days without an average are passed over
-    expect(peakOf('w', wpts([88, null, 87, null, 86.5, null]))).toBe(4);
-  });
-  it('rings the best day of protein, steps and water, the latest if two tie', () => {
+describe('the day worth a word', () => {
+  it('is the best of protein, steps and water, the latest if two tie', () => {
     expect(peakOf('p', vpts([120, 160, null, 150]))).toBe(1);
     expect(peakOf('s', vpts([8000, 10500, 9000, 10500]))).toBe(3);
     expect(peakOf('h', vpts([1500, null, 2250]))).toBe(2);
     expect(peakOf('p', vpts([null, 140, null]))).toBe(-1);
+    expect(peakOf('p', vpts([0, 0, 0]))).toBe(-1);
   });
-  it('never rings calories: the day with the most eaten is no win', () => {
+  it('is never one of calories: the day with the most eaten is no win. The weight has none either, its line says it', () => {
     expect(peakOf('k', vpts([1800, 2600, 2100]))).toBe(-1);
+    expect(peakOf('w', vpts([80, 79, 81]))).toBe(-1);
   });
 });
 
@@ -72,19 +62,9 @@ describe('the smooth weight line', () => {
 
 describe('the chart on Progress', () => {
   const src = readFileSync('src/views/progress.ts', 'utf8');
-  it('says in words which day is ringed, so it is not a mystery mark', () => {
-    expect(src).toContain("'Lowest average'");
-    expect(src).toContain("'Best day'");
-  });
   it('draws in once for each new chart, and still on a drag or a resize', () => {
-    expect(src).toContain("s.classList.toggle('draw', !s.dataset.k);");
-    expect(src).toMatch(/if \(s\.dataset\.k === key\) return;/);
-    expect(css).toMatch(/#tchart\.draw \.tline\{stroke-dasharray:1 1;animation:tdraw 280ms/);
-    expect(css).toMatch(/#tchart\.draw \.tbar\{[^}]*animation:tgrow 280ms/);
-    expect(css).toMatch(/#tchart\.draw \.tpkr\{animation:tripple 300ms/);
-  });
-  it('fills under the weight line with its own colour, fading to nothing', () => {
-    expect(src).toContain('<linearGradient id="tglowfill" x1="0" y1="0" x2="0" y2="1">');
-    expect(css).toContain('.tg0{stop-color:var(--pro);stop-opacity:.24}.tg1{stop-color:var(--pro);stop-opacity:0}');
+    expect(src).toContain("fig.classList.toggle('draw', !fig.dataset.k);");
+    expect(css).toMatch(/\.tfig\.draw \.tl\{stroke-dasharray:1 1;animation:tdraw 280ms/);
+    expect(css).toMatch(/\.tfig\.draw \.pls i\{animation:tgrow 260ms/);
   });
 });

@@ -214,6 +214,19 @@ describe('two windows of the website side by side', () => {
   };
   const stored = async () => (await start()).loadState();
 
+  it('keep a workout saved in one when the other took away the only one it knew, and the foods left out in both', async () => {
+    const mine = (id: string, n: string) => ({ id, n, x: [['bench', 3, '8-12', 90] as [string, number, string, number]] });
+    const [one, two] = await both({ prefs: { plan: true, gymDays: [1, 2, 4, 5], haptics: true, currency: 'INR', mine: [mine('my1', 'Push day')] } });
+    one.S.prefs.mine = [...one.S.prefs.mine!, mine('my2', 'Legs day')];
+    one.S.prefs.out = ['peanuts'];
+    await one.flushSave();
+    delete two.S.prefs.mine;
+    two.S.prefs.out = ['egg'];
+    expect(await two.flushSave()).toBe(true);
+    const end = await stored();
+    expect([end.prefs.mine?.map((m) => m.n), [...(end.prefs.out ?? [])].sort()]).toEqual([['Legs day'], ['egg', 'peanuts']]);
+  });
+
   it('keep what was logged in either of them, on the same day too', async () => {
     const [one, two] = await both({ days: { [D]: { e: [food('dal'), food('roti'), food('rice')] } } });
     one.S.days[D].e.push(food('curd'));
@@ -259,10 +272,10 @@ describe('two windows of the website side by side', () => {
   it.each(['is put together with this one’s', 'is taken as this one is looked at'])('open a meal on Today only for food logged here, when the other one’s save %s', async (how) => {
     const [one, two] = await both({ days: { [D]: { e: [food('dal', 300, { slot: 'd' })] } } });
     const today = await import('../src/views/today'); // the second window's, the last to start
-    const isOpen = (meal: string) => (today.vToday().split('<li class="dmeal').find((p) => p.includes(`>${meal}</span>`)) ?? '').includes('aria-expanded="true"');
+    const isOpen = (meal: string) => (today.vToday().split('<li>').find((p) => p.includes(`>${meal}</span>`)) ?? '').includes('aria-expanded="true"');
     today.seeDiary(); // as at start-up
     today.showDay(D);
-    expect(isOpen('Dinner')).toBe(true);
+    expect(isOpen('Dinner')).toBe(false); // no meal is open until its plate is tapped or it gets food
     one.S.days[D].e.push(food('rice', 200, { slot: 'l' }));
     await one.flushSave();
     if (how === 'is taken as this one is looked at') expect(await two.takeNewer()).toBe(true);

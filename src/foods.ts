@@ -48,17 +48,34 @@ let byId = new Map<number | string, Food>();
 let loading: Promise<Food[]> | null = null;
 
 export const dbReady = () => foods !== null;
-let byName: { of: Food[]; by: Map<string, Food> } | null = null;
-/** The database foods of these names. The table is gone through once: the same list is asked for each time (src/sources.ts). */
+let byName: { of: Food[]; lists: Map<readonly string[], Map<string, Food>> } | null = null;
+/** The database foods of these names. The table is gone through once for each list, and whoever asks brings the same one every time (src/sources.ts, src/everyday.ts). */
 export function namedFoods(names: readonly string[]): Map<string, Food> {
   if (!foods) return new Map();
-  if (byName?.of !== foods) {
+  if (byName?.of !== foods) byName = { of: foods, lists: new Map() };
+  let by = byName.lists.get(names);
+  if (!by) {
     const want = new Set(names);
-    byName = { of: foods, by: new Map(foods.filter((f) => want.has(f.name)).map((f) => [f.name, f])) };
+    byName.lists.set(names, (by = new Map(foods.filter((f) => want.has(f.name)).map((f) => [f.name, f]))));
   }
-  return byName.by;
+  return by;
 }
 
+/** Told once the foods are there after all. The website fetches them, and where it could not, it asks again as soon as there is a connection. */
+export const foodsCame: (() => void)[] = [];
+let asksAgain = false;
+function askAgain(url: string) {
+  if (asksAgain) return;
+  asksAgain = true;
+  const again = () => {
+    asksAgain = false;
+    void loadDB(url).then(
+      () => foodsCame.forEach((f) => f()),
+      () => {},
+    );
+  };
+  globalThis.addEventListener?.('online', again, { once: true });
+}
 export function loadDB(url = 'foods.json'): Promise<Food[]> {
   if (foods) return Promise.resolve(foods);
   if (!loading) {
@@ -70,6 +87,7 @@ export function loadDB(url = 'foods.json'): Promise<Food[]> {
       .then((raw) => buildDB(raw))
       .catch((e) => {
         loading = null;
+        askAgain(url);
         noteFault('foods', e);
         throw e;
       });
@@ -853,6 +871,9 @@ function wholePortion(f: Pick<Food, 'portions'>, g: number, min: number): { n: n
   return null;
 }
 
+/** Whether an amount is counted in pieces, one of them or more: then a tap more or less is a piece. */
+export const byPiece = (f: Pick<Food, 'portions'>, g: number) => !!wholePortion(f, g, 1);
+
 /** How many chapatis 72 g are, of a food with a 36 g chapati: only for two or more, a single portion stays a chip. */
 export function portionCount(f: Pick<Food, 'portions'>, g: number): { n: number; label: string } | null {
   const m = wholePortion(f, g, 2);
@@ -866,6 +887,12 @@ export function amountSaid(f: Pick<Food, 'portions'>, g: number): string {
   const t = p.n > 1 ? severalOf(p.n, p.label) : p.one;
   if (/ ml\)/.test(t)) return t;
   return t.endsWith(')') ? `${t.slice(0, -1)}, ${grams(g)})` : `${t} (${grams(g)})`;
+}
+
+/** The same without the grams, where there is little room: "2 chapatis", "1 cup", else "80 g". */
+export function amountShort(f: Pick<Food, 'portions'>, g: number): string {
+  const p = wholePortion(f, g, 1);
+  return p ? (p.n > 1 ? severalOf(p.n, p.label) : p.one).replace(/ \([^)]*\)$/, '') : grams(g);
 }
 
 /** What the + and − on the amount screen change by: one portion while the amount is whole portions, else a round step. */

@@ -1,7 +1,9 @@
-import { cleanDay, cleanEntry, cleanFav, cleanFood, cleanMealPlan, cleanPrefs, cleanProfile, cleanProgramme, cleanSession, cleanShop, cleanTargets, isDate, isObj, touched, type DayLog, type State } from '../state';
-import { sameAsDefault } from '../data/workouts';
+import { NOTES_MAX, cleanDay, cleanEntry, cleanFav, cleanFood, cleanMealPlan, cleanNote, cleanPrefs, cleanProfile, cleanProgramme, cleanSession, cleanShop, cleanTargets, isDate, isObj, touched, type DayLog, type Session, type SetRow, type State } from '../state';
+import { sameAsDefault, type Prescription } from '../data/workouts';
+import { arrived, merge } from '../merge';
 import { cleanTape } from '../tape';
-import { canName, cut, nice } from '../util';
+import { ownName } from '../session';
+import { canName, cut, hasKey, nice, shortId } from '../util';
 
 // The app's save, split into small records for sync. Each record matches one row in
 // public.sync_records (see supabase/migrations). Kept on this phone only: recent foods and
@@ -31,8 +33,78 @@ export type RecMap = Map<string, Rec>;
 const TAPE_ID = 'tape-';
 /** What the record of a favourite is called, before its id. It is of the kind of the person's own foods, so the server knows no new one. */
 const FAV_ID = 'fav-';
+/** What the record of a note on an exercise is called, before the exercise. It is of the kind of the settings, for the same reason. */
+const NOTE_ID = 'note:';
+/** One of the person's own can have a name too long for an id, so the record says itself which exercise it is of. */
+const noteId = (k: string) => shortId(NOTE_ID + k);
 
 export const recKey = (kind: Kind, id: string) => `${kind}/${id}`;
+
+/** A workout of lines typed for a day (src/setline.ts), and the one of those that every phone calls the same. */
+const TYPED = /^\d{4}-\d\d-\d\d-line(-|$)/,
+  TYPED_FIRST = /^\d{4}-\d\d-\d\d-line(-0)?$/;
+
+/**
+ * Records that hold several things of their own: the settings with the saved workouts and the foods left out, the plan with
+ * its days, a day's water and steps, the measurements, the shopping list, the ticks of a week and the lines typed into a
+ * workout. Changed on two phones, these are put together (mergeRecord()); in any other, the phone that sends last has it.
+ */
+export const holdsParts = (kind: Kind, id: string) => kind === 'day' || kind === 'shop' || kind === 'prep' || (kind === 'profile' && (id === 'prefs' || id === 'programme')) || (kind === 'weight' && id.startsWith(TAPE_ID)) || (kind === 'session' && TYPED.test(id));
+
+/** Records named after a day or a setting, which every phone can have made for itself, rather than by an id of their own. */
+const SHARED = new Set<Kind>(['profile', 'day', 'weight', 'prep', 'shop']);
+export const sharedId = (kind: Kind, id: string) => SHARED.has(kind) || (kind === 'session' && TYPED_FIRST.test(id));
+
+/** A record's parts, without those that say nothing. */
+const parts = (data?: RecData) => Object.fromEntries(Object.entries(data ?? {}).filter(([, v]) => v != null));
+
+/**
+ * A record changed here and elsewhere since both had it as `was`: each part is as the one that changed it has it, and where
+ * both changed the same one, this phone's stays. Saved workouts and shopping items go one by one, foods left out one by one.
+ * `sent`: what went up from here without an answer (null: a deletion); what of it the account shows did arrive.
+ */
+export function mergeRecord(kind: Kind, was: RecData | undefined, mine: RecData, theirs: RecData, sent?: RecData | null): RecData {
+  if (kind === 'session') return mergeTyped(was, mine, theirs, sent);
+  // A day whose meals are all shown again has no `hide` at all, which must not take a meal hidden elsewhere with it.
+  const all = (d?: RecData | null) => ({ ...(kind === 'day' && { hide: {} }), ...parts(d ?? undefined) });
+  const began = sent === undefined ? all(was) : arrived(all(was), all(sent), all(theirs));
+  return merge(began, all(mine), all(theirs)) as RecData;
+}
+
+/** Each set with the line it came from. One without (added by hand, or typed before sets said so) goes by what it says, and by how many before it say the same. */
+function named(sets: SetRow[]): SetRow[] {
+  const seen = new Map<string, number>();
+  return sets.map((r) => {
+    if (r.id) return r;
+    const says = `~${r.kg}x${r.r}`;
+    seen.set(says, (seen.get(says) ?? 0) + 1);
+    return { ...r, id: `${says}#${seen.get(says)}` };
+  });
+}
+
+/**
+ * A typed workout changed on two phones: every line either of them added stays, and one typed on both counts once, or as
+ * often as the phone that typed it most. Its sets are merged one by one, and the exercises and the name follow from them.
+ */
+function mergeTyped(was: RecData | undefined, mine: RecData, theirs: RecData, sent?: RecData | null): RecData {
+  const side = (d?: RecData | null) => d && { ...parts(d), ex: Object.fromEntries(Object.entries((d.ex ?? {}) as Session['ex']).map(([k, sets]) => [k, named(sets)])) };
+  const a = side(mine)!,
+    b = side(theirs)!;
+  const began = sent === undefined ? side(was) : arrived(side(was), side(sent) ?? {}, b);
+  const both = merge(began, a, b) as unknown as Session;
+  const ex = Object.fromEntries(
+    Object.entries(both.ex ?? {})
+      .filter(([, sets]) => sets.length)
+      .map(([k, sets]) => [k, sets.map(({ id, ...r }): SetRow => (id!.startsWith('~') ? r : { ...r, id }))]),
+  );
+  if (!Object.keys(ex).length) return {}; // every exercise was taken out, on one phone or the other
+  // This phone's row of an exercise where both have one, in this phone's order.
+  const rows = new Map<string, Prescription>(),
+    listed = (d: RecData) => (d.plan ?? []) as Prescription[];
+  for (const x of [...listed(a), ...listed(b)]) if (ex[x[0]] && !rows.has(x[0])) rows.set(x[0], x);
+  const plan = [...rows.values()].map(([k, , range, rest]): Prescription => [k, Math.min(20, ex[k].length), range, rest]);
+  return { ...both, ex, plan, name: ownName(plan) };
+}
 
 /** Every synced record in the save, keyed by kind/id. */
 export function toRecords(s: State): RecMap {
@@ -43,8 +115,11 @@ export function toRecords(s: State): RecMap {
   // Reading steps from Health Connect and sending error reports are allowed phone by phone, so those are not synced. Nor is
   // the part of Meals used last: the settings are one record, and a look at Saved would send this phone's older ones over
   // newer ones.
-  const { health: _thisPhone, crash: _saidHere, meals: _lastPart, ...prefs } = s.prefs;
+  const { health: _thisPhone, crash: _saidHere, meals: _lastPart, notes, ...prefs } = s.prefs;
   put('profile', 'prefs', { value: prefs });
+  // Each note on an exercise is a record of its own. As a part of the settings, a phone that had been without a signal put
+  // its own notes in the place of all that were written on another one since (28 December 2026).
+  for (const [k, value] of Object.entries(notes ?? {})) put('profile', noteId(k), { k, value });
   // The person's own programme, once it differs from the built-in one. The default is in the code, not in sync.
   if (s.prog && !sameAsDefault(s.prog)) put('profile', 'programme', { value: s.prog });
   if (s.mealplan) put('profile', 'mealplan', { value: s.mealplan });
@@ -71,7 +146,7 @@ export function recName(r: Rec): string {
   const { name, date } = r.data;
   if (r.kind === 'session' && typeof date === 'string') return `The workout of ${nice(date, true)}`;
   if (r.kind === 'shop') return 'Your shopping list';
-  if (r.kind === 'profile') return r.id === 'mealplan' ? 'Your meal plan' : 'Your training plan';
+  if (r.kind === 'profile') return r.id.startsWith(NOTE_ID) ? 'Your note on an exercise' : r.id === 'mealplan' ? 'Your meal plan' : 'Your training plan';
   return typeof name === 'string' && name ? cut(name, 40) : 'Something you saved';
 }
 
@@ -91,9 +166,18 @@ export function applyRecord(s: State, kind: Kind, id: string, data: RecData | nu
         if (p) s.targets = cleanTargets(s.targets, p.sex);
       } else if (data && id === 'targets') s.targets = cleanTargets(data.value, s.profile?.sex);
       else if (data && id === 'prefs') {
-        const { health: _otherPhone, crash: _saidThere, meals: _otherPart, ...prefs } = cleanPrefs((data.value ?? {}) as State['prefs']);
-        const { health, crash, meals } = s.prefs;
-        s.prefs = { ...prefs, ...(health && { health }), ...(crash !== undefined && { crash }), ...(meals && { meals }) };
+        const { health: _otherPhone, crash: _saidThere, meals: _otherPart, notes: _ownRecords, ...prefs } = cleanPrefs((data.value ?? {}) as State['prefs']);
+        const { health, crash, meals, notes } = s.prefs;
+        s.prefs = { ...prefs, ...(health && { health }), ...(crash !== undefined && { crash }), ...(meals && { meals }), ...(notes && { notes }) };
+      } else if (id.startsWith(NOTE_ID)) {
+        const notes = { ...s.prefs.notes },
+          k = data ? data.k : Object.keys(notes).find((x) => noteId(x) === id),
+          note = data && cleanNote(data.value);
+        if (typeof k !== 'string' || !canName(k) || noteId(k) !== id || (data && !note)) return;
+        if (!note) delete notes[k];
+        else if (hasKey(notes, k) || Object.keys(notes).length < NOTES_MAX) notes[k] = note;
+        if (Object.keys(notes).length) s.prefs.notes = notes;
+        else delete s.prefs.notes;
       } else if (id === 'programme') {
         // Deleted on the other phone (or reset to the built-in programme there): go back to the default here too.
         if (!data) delete s.prog;
@@ -109,15 +193,16 @@ export function applyRecord(s: State, kind: Kind, id: string, data: RecData | nu
       }
       return;
     case 'entry': {
+      const { day, ...raw } = (data ?? {}) as RecData & { day: string };
+      // A record from a phone on an older version is made whole, as a backup would be. One that cannot be read changes
+      // nothing: the food stays on this phone.
+      const e = data ? cleanEntry(raw, day) : null;
+      if (data && (!e || !isDate(day))) return;
       for (const log of Object.values(s.days)) {
-        const i = log.e.findIndex((e) => e.id === id);
+        const i = log.e.findIndex((x) => x.id === id);
         if (i >= 0) log.e.splice(i, 1);
       }
-      if (data) {
-        const { day, ...raw } = data as RecData & { day: string };
-        // A record from a phone on an older version is made whole, as a backup would be.
-        const e = cleanEntry(raw, day);
-        if (!e || !isDate(day)) return;
+      if (e) {
         const log = dayLog(s, day);
         log.e.push(e);
         log.e.sort((a, b) => a.t - b.t);
@@ -188,15 +273,21 @@ export function diffRecords(prev: RecMap, next: RecMap): Op[] {
 
 /**
  * What a phone that had data of its own before it first signed in keeps beside the account's: water, steps and hidden
- * meals the account has none of for that day, the parts of a body it alone has measured, and its own shopping items and ticks. The account wins where both have one.
+ * meals the account has none of for that day, the parts of a body it alone has measured, its own shopping items and ticks, and the workouts it saved and
+ * the foods it leaves out. The account wins where both have one.
  */
 export function mergeFirst(s: State, kind: Kind, id: string, data: RecData): RecData {
+  if (kind === 'session' && holdsParts(kind, id) && s.lifts[id]) return mergeTyped(undefined, { ...s.lifts[id] }, data);
   if (kind === 'day') {
     const here = s.days[id];
     const own: RecData = { steps: here?.steps ?? null, st: here?.st ?? null, w: here?.w ?? null, hide: here?.hide ?? null, ...(here?.typed && data.st == null && { typed: 1 }) };
     return Object.fromEntries(Object.entries({ ...own, ...data }).map(([k, v]) => [k, v ?? own[k] ?? null]));
   }
   if (kind === 'weight' && id.startsWith(TAPE_ID)) return { ...s.tape?.[id.slice(TAPE_ID.length)], ...data }; // part by part
+  if (kind === 'profile' && id === 'prefs' && isObj(data.value)) {
+    const { mine, out } = s.prefs;
+    return { value: { ...data.value, ...(mine && { mine: merge(undefined, mine, data.value.mine) }), ...(out && { out: merge(undefined, out, data.value.out) }) } };
+  }
   if (kind === 'shop') {
     const theirs = cleanShop(data);
     const got = new Set(theirs.items.map((i) => i.id));

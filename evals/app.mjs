@@ -1,5 +1,5 @@
 // The AI test in the app: the real app in a browser, the real server code (supabase/functions/ai-food) and the real AI.
-// For every case of evals/appcases.mjs it does what a person does, adds the meal, and reads the food log that was saved.
+// For every case of evals/appcases.mjs it does what a person does, adds the meal, and reads what was saved.
 // Needs the key and the address of the AI service, a build in dist/ and Playwright. Run by hand: Actions, AI test set, with the kinds in "app".
 //   ONLY=label,pack   which kinds   TIMES=3   how often each   AT=5   how many at once   EFFORT=low   to try more thinking
 import { chromium } from 'playwright';
@@ -129,20 +129,20 @@ async function meal(c, key) {
     }), { profile: { sex: 'm', age: 30, heightCm: 178, startKg: 82, goalKg: 75, activity: 1.55, pace: 0.5, diet: 'nonveg' }, targets: { kcal: 2240, protein: 156, carbs: 264, fat: 62, fibre: 30 }, days: {}, prefs: { crash: false, move: 'gym', gymDays: [0, 2, 4] } });
     await p.goto(`${APP}/#today`);
     await p.waitForSelector('#view .hero');
-    await p.click('.diary [data-act=logslot] >> nth=1');
+    await p.click('.tabs .add');
     const file = c.image || c.wiki || c.file ? await photo(c) : null,
       viaButton = c.kind === 'label' && c.button;
     const t0 = Date.now();
     if (file && !viaButton) {
-      await p.click('#fai .qcam');
+      await p.click('#sheet [data-act=logsnap]');
       await p.setInputFiles('#aifpick', file);
       await p.waitForSelector('.aishot.has', { timeout: 20000 });
       if (c.text) await p.fill('#ait', c.text);
+      await p.click('[data-act=aiask]');
     } else {
-      await p.click('#fai .qask');
-      await p.fill('#ait', c.text ?? `1 serving of ${c.name}`);
+      await p.fill('#fq', c.text ?? `1 serving of ${c.name}`);
+      await p.click('[data-act=fask]');
     }
-    await p.click('[data-act=aiask]');
     await p.waitForSelector('#aiadd, .aierr, #sheet .warn', { timeout: 90000 });
     const s1 = (Date.now() - t0) / 1000;
     // The numbers of a product found online come a moment later: a person sees them arrive before they tap.
@@ -161,7 +161,7 @@ async function meal(c, key) {
     }
     let want = null;
     if (c.kind === 'fix') {
-      const kcal = async () => Number((await words('#aiadd')).match(/([\d,]+)\s*kcal/)[1].replace(/,/g, ''));
+      const kcal = async () => Number((await words('#aiadd')).match(/([\d,]+)\s*calorie/)[1].replace(/,/g, ''));
       const parts = extractJson((said.get(key) ?? []).findLast((x) => x.startsWith('AI ')).replace(/^AI \d+ ms: /, '')).items;
       let before = await kcal();
       if (c.chip) {
@@ -172,7 +172,7 @@ async function meal(c, key) {
         const t = Date.now();
         await p.fill('#aifix', c.say);
         await p.click('[data-act=aiagain]');
-        await p.waitForFunction((n) => !document.querySelector('.tpill') && document.querySelector('#aiadd') && !document.querySelector('#aifix')?.value && n, 1, { timeout: 90000 });
+        await p.waitForFunction((n) => !document.querySelector('.aithink') && document.querySelector('#aiadd') && !document.querySelector('#aifix')?.value && n, 1, { timeout: 90000 });
         await p.waitForFunction(() => !/Looking up/.test(document.querySelector('#sheet')?.textContent ?? ''), null, { timeout: 40000 });
         s2 = (Date.now() - t) / 1000;
       }
@@ -201,7 +201,7 @@ function judge(c, r) {
   if (r.told) why.push(r.told);
   const names = r.es.map((e) => e.name).join(', ');
   for (const n of [c.is, ...(c.needs ?? [])].filter(Boolean)) if (!n.test(names)) why.push(`no ${n.source}`);
-  const button = Number(/([\d,]+) ?kcal/.exec(r.shown.add)?.[1].replace(/,/g, ''));
+  const button = Number(/([\d,]+) ?calorie/.exec(r.shown.add)?.[1].replace(/,/g, ''));
   if (Math.abs(button - r.kcal) > 1.5) why.push(`the button said ${button}, the log has ${r.kcal.toFixed(0)}`);
   if (c.kind === 'label') {
     const e = r.es[0];
@@ -244,7 +244,8 @@ await new Promise((ok) => setTimeout(ok, 300));
 out.sort((a, b) => jobs.findIndex((j) => j.key === a.key) - jobs.findIndex((j) => j.key === b.key));
 const n0 = (x) => (x == null ? '-' : Math.round(x));
 log('RESULT | case | logged | g | kcal | P C F | right | seconds | what was off');
-for (const { c, key, r, why } of out) log(`${why.length ? 'WRONG' : 'right'} | ${key} | ${(r.es ?? []).map((e) => `${e.name} ${n0(e.g)}g ${n0(e.v[0])}`).join('; ') || `nothing: ${r.said}`} | ${n0(r.g)} | ${n0(r.kcal)} | ${n0(r.protein)} ${n0(r.carbs)} ${n0(r.fat)} | ${c.per100 ? Object.values(c.per100).slice(0, 4).join(' ') : c.lo ? `${c.lo}-${c.hi}` : c.atMost != null ? `<=${c.atMost}` : (c.kcal ?? (r.want?.kcal ? Math.round(r.want.kcal) : 'none'))} | ${r.s?.toFixed(1) ?? '-'}${r.s2 ? `+${r.s2.toFixed(1)}` : ''} | ${why.join('; ')} | ${r.shown?.amount ?? ''} | ${r.shown?.pieces ?? ''}`);
+for (const { c, key, r, why } of out)
+  log(`${why.length ? 'WRONG' : 'right'} | ${key} | ${(r.es ?? []).map((e) => `${e.name} ${n0(e.g)}g ${n0(e.v[0])}`).join('; ') || `nothing: ${r.said}`} | ${n0(r.g)} | ${n0(r.kcal)} | ${n0(r.protein)} ${n0(r.carbs)} ${n0(r.fat)} | ${c.per100 ? Object.values(c.per100).slice(0, 4).join(' ') : c.lo ? `${c.lo}-${c.hi}` : c.atMost != null ? `<=${c.atMost}` : (c.kcal ?? (r.want?.kcal ? Math.round(r.want.kcal) : 'none'))} | ${r.s?.toFixed(1) ?? '-'}${r.s2 ? `+${r.s2.toFixed(1)}` : ''} | ${why.join('; ')} | ${r.shown?.amount ?? ''} | ${r.shown?.pieces ?? ''}`);
 for (const kind of [...new Set(out.map((x) => (x.c.button ? 'label button' : x.c.kind)))]) {
   const l = out.filter((x) => (x.c.button ? 'label button' : x.c.kind) === kind),
     s = l.map((x) => (x.c.button ? x.r.s2 : x.r.s)).filter(Boolean).sort((a, b) => a - b);

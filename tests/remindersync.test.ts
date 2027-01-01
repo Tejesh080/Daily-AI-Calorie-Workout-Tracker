@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { standIn } from './page';
-import { defaultState } from '../src/state';
+import { defaultState, type Session } from '../src/state';
+import { today } from '../src/util';
 
 // Reminders come with the account since 26 December 2026. On the new phone they were on in Settings, and nothing had ever
 // asked for its permission, so none was shown.
@@ -48,5 +49,22 @@ describe('reminders that come with the account', () => {
     app.S.days[d] = { e: [1, 2, 3].map((n) => ({ id: `e${n}`, slot: 'b' as const, name: 'Dal', fid: null, g: 100, v: [100], t: Date.now() })) };
     await fromAccount();
     expect(phone.plans.at(-1)!.length).toBe(before - 1);
+  });
+  // The phone notes every walk to the shop, and one of them called off that day's workout (29 December 2026).
+  it('to train is not called off by a walk the phone counted by itself, and is by a sport or a workout', async () => {
+    const T = today(),
+      planned = async (x?: Partial<Session>) => {
+        app.S.lifts = x ? { a: { id: 'a', day: 'other', date: T, ex: {}, t0: Date.now(), done: 1, ...x } } : {};
+        await fromAccount();
+        return phone.plans.at(-1)!.length;
+      };
+    app.S.prefs.gymDays = [0, 1, 2, 3, 4, 5, 6];
+    app.S.prefs.remind = { gym: '23:59' };
+    const all = await planned();
+    expect(all).toBeGreaterThan(5);
+    expect(await planned({ name: 'Walk', min: 12, hc: 1 })).toBe(all);
+    expect(await planned({ name: 'Walk', min: 40 })).toBe(all - 1); // typed in: this is what they did today
+    expect(await planned({ name: 'Badminton', min: 60, hc: 1 })).toBe(all - 1);
+    expect(await planned({ day: 'UA', plan: [['bench', 3, '5-8', 150]] })).toBe(all - 1);
   });
 });

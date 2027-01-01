@@ -5,7 +5,7 @@ import { EX, HOME_EX, PLANS, planIdOf, planProgramme } from '../src/data/workout
 import { choosePlan, planForMove, progRename } from '../src/logic';
 import { exOf, programme } from '../src/session';
 import { muscleGroups } from '../src/muscles';
-import { exVisual } from '../src/illustrations';
+import { pairOf } from '../src/moves/pics';
 import { addDays, today } from '../src/util';
 
 // Phase 4 of the product plan (21 December 2026): plans for everyone. A 3-day gym plan for beginners and a home
@@ -33,7 +33,7 @@ describe('the built-in plans', () => {
     edited.s.HA.n = 'My home day';
     expect(planIdOf(edited)).toBeNull();
   });
-  it('use only exercises the app knows, and home ones count in sets per muscle and have a drawing and a video', () => {
+  it('use only exercises the app knows, and home ones count in sets per muscle and have pictures and a video', () => {
     for (const id of ['gym3', 'home'] as const)
       for (const s of Object.values(planProgramme(id).s)) for (const [k] of s.x) expect(EX[k] ?? HOME_EX[k], k).toBeTruthy();
     for (const [k, e] of Object.entries(HOME_EX)) {
@@ -42,7 +42,7 @@ describe('the built-in plans', () => {
       expect(e.c.length, k).toBeGreaterThan(1);
       expect(Object.keys(muscleGroups(e.m)).length, `${k}: ${e.m}`).toBeGreaterThan(0);
       expect(exOf(k).n).toBe(e.n);
-      expect(exVisual(k, e.n, e.m)).toContain('class="exart"');
+      expect(pairOf(k), k).toBeTruthy();
     }
     const ids = Object.values({ ...EX, ...HOME_EX }).map((e) => e.v);
     expect(new Set(ids).size, 'each exercise has a video of its own').toBe(ids.length);
@@ -106,11 +106,11 @@ describe('walking as a plan', () => {
     const h = train.vTrain();
     expect(h).toContain('<h2>Walking</h2>');
     expect(h).toContain('Add a workout plan');
-    expect(h).not.toContain('<h2>Next: ');
+    expect(h).not.toContain('class="tnext"'); // the next workout of a plan (31 December 2026)
     // The Walking card has the button already; the card "Other activity" under it had the same one again.
     expect(h.match(/data-act="actopen"/g)).toHaveLength(1);
     S.prefs.move = 'gym';
-    expect(train.vTrain()).toContain('<h2>Next: ');
+    expect(train.vTrain()).toContain('class="tnext"');
   });
   it('shows the plan chooser with the current plan marked, and warns before replacing a changed plan', () => {
     choosePlan('home');

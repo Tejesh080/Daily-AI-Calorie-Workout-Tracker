@@ -33,11 +33,11 @@ describe('the workout list on Progress', () => {
     S.lifts = { g: gym, h: home };
     const html = progressAll(progress);
     expect(html).not.toContain('kg moved');
-    expect(html).toContain('2 sets<br><small>52 min</small>');
-    expect(html).toContain('1 set<br><small>25 min</small>');
+    expect(html).toContain('2 sets<br><small>about 5 min</small>');
+    expect(html).toContain('1 set<br><small>about 5 min</small>');
   });
   it('leaves kilos out of a past bodyweight workout, and keeps them for one with weights', async () => {
-    const { pastSets } = await load(() => import('../src/views/progress'));
+    const { pastSets } = await load(() => import('../src/views/pastworkout'));
     const home: Session = { id: 'h', day: 'HA', date: '2026-12-17', t0: 0, t1: 20 * 60000, done: 1, plan: [['pushup', 2, '8-15', 60]], ex: { pushup: [{ kg: '', r: 12, ok: 1 }, { kg: '', r: 10, ok: 1 }] } };
     expect(pastSets(home)).not.toContain('kg in total');
     const gym: Session = { ...home, plan: [['bench', 1, '5-8', 150]], ex: { bench: [{ kg: 60, r: 8, ok: 1 }] } };
@@ -76,34 +76,33 @@ describe('Settings', () => {
 describe('the + menu', () => {
   it('logs water and steps too, as its spoken name promises', async () => {
     const q = await load(() => import('../src/views/quick'));
-    const body = q.quickSheet().body;
-    expect(body).toContain('<b>Log water</b>');
-    expect(body).toContain('<b>Log steps</b>');
-    expect(readFileSync('index.html', 'utf8')).toContain('aria-label="Add: food, weight, water, steps or activity"');
+    const body = q.extras();
+    for (const w of ['Water', 'Steps', 'Weight']) expect(body).toContain(`<b>${w}</b>`);
+    expect(readFileSync('index.html', 'utf8')).toContain('aria-label="Add: food, weight, water, steps or a workout"');
   });
   it('takes someone in the middle of a workout to it, instead of offering to start one', async () => {
     const q = await load(() => import('../src/views/quick'));
     const { S } = await import('../src/app');
-    expect(q.quickSheet().body).toContain('<b>Start workout</b>');
+    expect(q.extras()).toContain('<b>Start workout</b>');
     S.lifts.s1 = { id: 's1', day: 'UA', date: '2026-12-22', ex: {}, t0: 1, done: 0 };
     S.active = 's1';
-    expect(q.quickSheet().body).toContain('<b>Open workout</b>');
-    expect(q.quickSheet().body).not.toContain('Start workout');
+    expect(q.extras()).toContain('<b>Open workout</b>');
+    expect(q.extras()).not.toContain('Start workout');
     // A past workout open to be fixed is not a workout in progress.
     S.lifts.s1.done = 1;
-    expect(q.quickSheet().body).toContain('<b>Start workout</b>');
+    expect(q.extras()).toContain('<b>Start workout</b>');
     S.active = null;
     delete S.lifts.s1;
   });
 });
 
 describe('Train', () => {
-  it('keeps Add a workout under the list, with no Reset that would swap a home plan for the gym one', async () => {
-    const { vTrain } = await load(() => import('../src/views/train'));
+  it('keeps Add a workout with the plans, and no Reset that would swap a home plan for the gym one', async () => {
+    const { plansSheet, vTrain } = await load(() => import('../src/views/train'));
     const html = vTrain();
-    expect(html).toContain('data-act="progadd"');
+    expect(plansSheet().body).toContain('data-act="progadd"');
+    expect(html).toContain('data-act="wknew"');
     expect(html).not.toContain('Reset to default');
-    expect(html.indexOf('data-act="progadd"')).toBeGreaterThan(html.indexOf('<h2>Coming up</h2>'));
   });
 });
 

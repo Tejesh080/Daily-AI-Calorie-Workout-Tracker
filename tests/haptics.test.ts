@@ -89,7 +89,7 @@ describe('haptics, the rest', () => {
   });
   it('starting a workout buzzes', () => {
     const src = readFileSync('src/views/train.ts', 'utf8');
-    const start = src.slice(src.indexOf('function startSession('), src.indexOf('const cur = () =>'));
+    const start = src.slice(src.indexOf('function openWorkout('), src.indexOf('const cur = () =>'));
     expect(start).toMatch(/haptic\('press'\)/);
   });
   it('a new state (a restore, Delete all data) applies its own vibration setting at once', () => {
@@ -121,10 +121,22 @@ describe('vibration', () => {
     for (const h of ['wkday', 'daytoday', 'foodlog', 'mealopen']) expect(handler(today, h), h).not.toContain('haptic(');
     for (const h of ['nutri', 'nutr', 'nutrback', 'nsrc', 'nkey', 'nrange']) expect(handler(srcOf('views/nutrition.ts'), h), h).not.toContain('haptic(');
     expect(handler(srcOf('views/foodlog.ts'), 'flday')).not.toContain('haptic(');
-    expect(handler(srcOf('views/quick.ts'), 'quickadd')).not.toContain('haptic(');
+    expect(srcOf('views/quick.ts')).not.toContain('haptic('); // the + opens a sheet, and so do the things at its end
   });
   it('ticks on a choice, and buzzes when food is logged and before a delete', () => {
     expect(srcOf('feedback.ts')).toContain("haptic('success')");
     expect(srcOf('app.ts')).toContain("haptic('warning')");
+  });
+  it('never asks a browser to buzz before the first tap: it refuses, and writes an error (31 December 2026, coming back from Google)', async () => {
+    const real = await vi.importActual<typeof import('../src/native')>('../src/native'),
+      vibrate = vi.fn();
+    vi.stubGlobal('navigator', { vibrate, userActivation: { hasBeenActive: false } });
+    real.haptic('tap');
+    expect(vibrate).not.toHaveBeenCalled();
+    for (const nav of [{ vibrate, userActivation: { hasBeenActive: true } }, { vibrate }]) {
+      vi.stubGlobal('navigator', nav);
+      real.haptic('tap');
+    }
+    expect(vibrate).toHaveBeenCalledTimes(2);
   });
 });

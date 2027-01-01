@@ -29,6 +29,9 @@ export const nice = (s: string, year = false) => {
   return `${d.getDate()}\u00a0${MON[d.getMonth()]}${year ? ' ' + d.getFullYear() : ''}`;
 };
 
+/** A day that may lie far back: "3 Jan", and "3 Jan 2026" where the next 3 January could be meant without its year. */
+export const niceBack = (d: string, t = today()) => nice(d, d.slice(0, 4) !== t.slice(0, 4) && daysBetween(d, t) > 183);
+
 /** "Today", "Yesterday", "Tomorrow", or the day and date ("Tue 24 Nov"), with the year once it is not this year. */
 export function dayLabel(d: string, t = today()): string {
   if (d === t) return 'Today';
@@ -70,10 +73,17 @@ export function portionName(label: string) {
   return s.replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').replace(/[\s,]+$/, '') || label;
 }
 
+/** A camera, wherever a photo can be taken or chosen. */
+export const camSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4Z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 /** Joins each number to its unit ("220 g", "1 L", "3 min"), so that a line never ends between the two. */
 export const withUnits = (s: string) => s.replace(/(\d) (g|kg|mg|ml|L|kcal|min|s)(?![\w-])/g, '$1\u00a0$2');
 /** An amount of food: "1,250 g", and "2.5 g" for a small one. */
+/** "145 calories", "1 calorie". */
+export const calories = (n: number, gap = ' ') => `${fmt(n)}${gap}calorie${Math.round(n) === 1 ? '' : 's'}`;
 export const grams = (g: number) => `${(g < 100 ? Math.round(g * 10) / 10 : Math.round(g)).toLocaleString(LOCALE)} g`;
+
+/** Whether an object has this key itself: "constructor" is a name somebody can type. Object.hasOwn came with Chrome 93. */
+export const hasKey = (o: object, k: string): boolean => Object.prototype.hasOwnProperty.call(o, k);
 
 export const sum = <T>(a: readonly T[], f: (x: T) => number) => a.reduce((s, x) => s + f(x), 0);
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -124,6 +134,7 @@ export const tickSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 
 export const backSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>';
 export const upSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
 export const downSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>';
+export const minusSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>';
 export const plusSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 
 /** A weight change with its sign ("−2.5", "+1.0"), or no sign when it rounds to zero, so it never reads "-0.0". */

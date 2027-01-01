@@ -32,7 +32,7 @@ describe('num()', () => {
 
 describe('the boxes of a workout set', () => {
   const on: Record<string, ((e: unknown) => void)[]> = {};
-  let app: typeof import('../src/app'), train: typeof import('../src/views/train');
+  let app: typeof import('../src/app'), train: typeof import('../src/views/train'), lookAt: typeof import('../src/views/setstage').lookAt;
   beforeAll(async () => {
     vi.stubGlobal('document', { addEventListener: (k: string, f: (e: unknown) => void) => (on[k] ??= []).push(f), querySelector: () => null, querySelectorAll: () => [], getElementById: () => null });
     vi.stubGlobal('window', { setTimeout: () => 0, addEventListener: () => {} });
@@ -40,6 +40,7 @@ describe('the boxes of a workout set', () => {
     vi.stubGlobal('CSS', { escape: (x: string) => x });
     app = await import('../src/app');
     train = await import('../src/views/train');
+    ({ lookAt } = await import('../src/views/setstage'));
   });
   let s: Session;
   beforeEach(() => {
@@ -65,7 +66,8 @@ describe('the boxes of a workout set', () => {
     expect(s.ex.bench.map((x) => [x.kg, x.r])).toEqual([['', ''], ['', 8], ['', '']]);
   });
   it('are text boxes with a number keyboard, since a number box drops the comma', () => {
-    const html = train.vSession(s);
+    // One set is on show at a time (31 December 2026).
+    const html = [0, 1, 2].map((i) => (lookAt(s, 'bench', i), train.vSession(s))).join('');
     expect(html.match(/type="text" inputmode="decimal"[^>]*data-set="bench\|\d\|kg"/g)).toHaveLength(3);
     expect(html.match(/type="text" inputmode="numeric"[^>]*data-set="bench\|\d\|r"/g)).toHaveLength(3);
   });

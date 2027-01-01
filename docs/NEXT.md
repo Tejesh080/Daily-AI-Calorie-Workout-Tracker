@@ -1,26 +1,44 @@
 # Where the build stands and what comes next
 
-Read this first in a new session, then `AGENTS.md`, and of `docs/rules/` only the file of the part you work on. Start a new session for each larger job: every step reads the whole conversation again. Updated 28 December 2026. Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
+Read this first in a new session, then `AGENTS.md`, and of `docs/rules/` only the file of the part you work on. Start a new session for each larger job: every step reads the whole conversation again. Updated 31 December 2026. Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
 
 **The current plan is `docs/PLAN.md`**: the audit fixes still to do (Part A), the text cleanup (Part B), the look of the app (Part C), and the owner's decisions. The owner chose to build it in that order, one item per pull request, at most two at once. On 13 December the owner accepted every pick in section 8, and Parts C and most of D were built (#208 to #224); what is left and what waits on the owner is in the Status section. The sections below are the history up to 9 December.
+
+## Start here, 31 December 2026
+
+**The app has a new look, Molten Sun, whole and finished on the branch `feature/molten-sun`, and `main` still has the old one.** The owner chose it from ten prototypes (“Yes this looks good, save the old look safely and om new branch build this look carefully one by one”). Nothing of it goes to `main` before the owner has tried it on a phone and says yes. The old look is kept in the branch `old-look`, which stands where `main` stood on 31 December.
+
+What it is and why: `docs/superpowers/specs/2026-12-31-molten-sun-design.md`; what was built in which order: `docs/superpowers/plans/2026-12-31-molten-sun.md`; its rules: `docs/rules/design.md` and the file of each part. A few things to know before changing it: one look by day and night; each screen has a room of its own (`src/room.ts`), which never answers a finger; titanium only on the +, the tick, the wheel, the footprints and two rims; lime only for data; the opening plays once at a cold start and a tap skips it.
+
+To look at it on a phone: every preview on Vercel has two pages for that (`scripts/example.mjs`). `/new.html` opens the app as a new person finds it, with the opening, the questions and the target; Google knows no preview, so there “Agree and sign in” goes straight to the questions. `/example.html` opens it with a log of several weeks. Each takes away what was tried before.
+
+Not tried yet: a real phone in the hand (how smooth the opening, the glass and the wheel are on a cheap one, and any iPhone; the Android check and the iPhone scripts passed on 31 December), and the tests of the AI with real pictures. A new logo and pictures made with AI come later, from the owner; until then the app icon stays blue.
+
+A change to the app while this waits: build it on `feature/molten-sun` if it touches a screen, or the two looks drift apart.
 
 ## Start here, 28 December 2026
 
 **Google is the only way in, and the old web address is closed** (owner, 28 December 2026: “there should be only one option to sign in, that’s Google ... remove access via continue without account ... close all the open ends”). The start page has one button; no start without an account and no tester code; a backup is restored after signing in. Whoever has a log without an account keeps it, and Today asks them to sign in. The old address leads straight to the new one. What that asks of the store: a Google account for the reviewers, and Supabase Pro sooner (`docs/RELEASE_CHECKLIST.md`). Rules: `docs/rules/accounts.md`.
 
-**On main and live** is what the last test app says (Settings, About); the owner says yes before each push to main, to the live server or to the live database. Work goes on in the branch `claude/ecstatic-hawking-tj8ocg`.
+**On main and live** is what the last test app says (Settings, About); the owner says yes before each push to main, to the live server or to the live database. Work goes on in the branch `feature/molten-sun` (31 December).
 
-**Ready, and switched off: "Tell it your workout" on Train.** After training, someone types or says what they did, the AI writes it down as exercises and sets, and they check it before it is saved. The app, the server part, the texts and the tests are done, and the real AI read 40 told workouts three times each without a fault (120 of 120). It is off (`TELL_WORKOUT` in `src/config.ts`) until the owner says yes to three things: the cost, the new paragraph in the privacy policy, and the deploy of `ai-food`. The order is in `docs/superpowers/specs/2026-12-28-tell-your-workout-design.md`, "To switch it on".
+**Train, made again** (owner, 29 December 2026: “It is really hard to use that section … So rework completely on this section”, then “yes, put Train on main and switch on the AI logging but before doing any of it, do a deep analysis and cross-check everything … make it apple level classy”). Three parts (Workouts, Progress, Exercises), every day can be opened and shows everything that was done, a search on the first screen, a workout put together from it, logging for earlier days, “Do it again”, and the progress of training inside Train. The body with the muscles of each workout, a ring and meters for the week, plates on the bar, and movements that say what changed. What the check found and what was decided: `docs/superpowers/specs/2026-12-29-train-rework-design.md`; rules: the last ones in `docs/rules/training.md` and “Train in pictures” in `docs/rules/design.md`. Not tried on a real phone yet.
 
-**Two small decisions on Train wait for the owner:**
-- A tick with nothing typed: log last time's reps, so one tap is enough on a day like the last one. Recommended.
-- Under 10 kg the advice says a weight that dumbbells do not have: say "try the next weight up" there, without a number. Recommended.
+**Train, made new, with the 3D woman, is in the app** (owner, 29 December 2026: “Firstly push the previously built things to main and completely eliminate the AI workout feature”, “add all the other things u built recently”). What it is and its rules: “Train, made new” in `docs/rules/training.md`. The drawing it was built from: `prototypes/2026-12-29-train-new/`; how the woman and the covers are made: `prototypes/2026-12-29-woman/` and `-covers/`. Next, wanted by the owner: about 75 more exercises (kettlebell, bands, gym machines, arms, legs, core, stretching and yoga), the list goes to the owner before any is made. A trainer or a physio has to look at the movements, hers and his, and at the 28 workouts before the Play Store.
 
-**More AI for Train, in the order I would build it, after the launch:** a photo of the plan a trainer wrote, turned into a plan of the app; "Change today's workout" in one's own words (no bench free, 30 minutes only; pain means stop and see a doctor or physio); "Why am I stuck?", where the app works out every number and the AI only writes the sentence. "Build my plan" and "Scan a machine" need more than the 29 exercises there are now. The AI never sets a weight: progression stays rule based and tested.
+**A second look at Train, 29 December 2026** (owner: “Fix these issues”): its faults are fixed (the typed line, missing pictures, words, large text; rules in `docs/rules/training.md`). Seven of nine changes to the look are built (30 December 2026). Four decisions wait for the owner (`docs/superpowers/plans/2026-12-29-train-second-look.md`): how far the clock of a workout is believed, days narrower than 48 px, the part of the server that still reads workouts, and sets ticked with nothing typed.
 
-**Without AI, and good:** a note for each exercise with the sessions before it, and a card about keeping one's strength while losing weight.
+**The AI for workouts is gone** (owner, 29 December 2026: “completely eliminate the AI workout feature for now it doesn't make any sense”). It was called “Tell it your workout”. AI logging is for meals only; `docs/rules/ai.md` says what is left on the server and why.
 
-**Parked by the owner:** the iPhone app until Android is ready for production, and photos of the exercises.
+**A small decision on Train waits for the owner:** under 10 kg the advice says a weight that dumbbells do not have (`src/session.ts` adds 1 kg). Recommended: say "try the next weight up" there, without a number.
+
+**Being built: Train, made better** (owner, 28 December 2026: “just think of making this training section better with more workout ideas and symbols of how to do the workouts and how many calories burnt roughly ... utilize the ai capabilities a lot”). The design is `docs/superpowers/specs/2026-12-28-train-better-design.md`, with four plans in `docs/superpowers/plans/`, each of which goes live alone. **The first one is being built on the branch `claude/stoic-rubin-25qyp9`** (“yes, build it with my 3D man, start with bench and pull-up”): `2026-12-28-train-1-show.md`, 74 exercises shown by the 3D man, a page for each, rough calories; the photos go, which settles “new exercise photos” below. It is finished, the bugs a review found in it are fixed, and it went to main on 28 December 2026 because the owner asked for it. **No trainer or physio has looked at the movements yet; that is due before the Play Store.** On 29 December 2026 the steps of all 74 were held against the film (owner: “Check them and fix them one by one carefully”): 43 movements and the words of four exercises were corrected, a test keeps them together (`tests/movesay.test.ts`), and the man can be brought a little closer. It went to main that day because the owner asked for it. Not begun: `-2-ideas.md` (18 workouts by time and things, less typing, the bar drawn), `-4-ai.md` (the AI trainer, in place of the list right below), `-5-return.md` (the rest on the lock screen, medals).
+
+**More AI for Train, in the order I would build it, after the launch:** a photo of the plan a trainer wrote, turned into a plan of the app; "Change today's workout" in one's own words (no bench free, 30 minutes only; pain means stop and see a doctor or physio); "Why am I stuck?", where the app works out every number and the AI only writes the sentence. "Build my plan" and "Scan a machine" needed more than 29 exercises; the 74 of the branch are enough. The AI never sets a weight: progression stays rule based and tested.
+
+**Without AI, and good:** a card about keeping one's strength while losing weight.
+
+**Parked by the owner:** the iPhone app until Android is ready for production.
 
 **Offered, no answer yet:** a line on Train that beginners may like the 3-day plan, splitting the long Android check, comparing cheaper AI models, a rest countdown on the lock screen, plainer everyday dishes in Explore, a new app icon.
 
@@ -42,7 +60,7 @@ Read this first in a new session, then `AGENTS.md`, and of `docs/rules/` only th
 
 **The owner's six points of 27 December 2026** are on main and live (`8aaefff`): no light that moves over cards, no flash of the +, no "Move, copy or save", icons in Settings, a new swipe on foods, and Micronutrients with tiles, a dial and a page for each: `docs/superpowers/specs/2026-12-27-micronutrients-design.md`. The clean-up of the same day went before them (`7a40660`).
 
-**The muscles in 3D** (owner, 28 December 2026: “keep the premium look and put it on main”): the card "Muscles this week" on Train shows each trained muscle on a dark metal body, lit in lime, in a ring of liquid that counts its sets. It plays once when it comes into sight. Not yet seen on a real phone. How the pictures are made: `scripts/muscles_3d/README.md`; the rules: `docs/rules/design.md`.
+**The muscles in 3D** (owner, 28 December 2026): the card "Muscles this week" on Train is one body in real 3D, made from the owner's own Tripo model, that turns with a finger; the trained muscles are lit, with names and sets, and a tap goes close and lists the exercises. It takes the place of the ten small pictures. The owner saw the first version on a phone and asked for more quality and clean trunks; the second one, with clean trunks and 1.5 million triangles, is the one in the app. How smoothly it turns on a phone has not been measured. How it is made: `scripts/muscles_3d/README.md`; the rules: `docs/rules/design.md`.
 
 **A daily check** of the website and the server runs on GitHub (Daily check in the Actions tab) and writes to the owner when something is down.
 
@@ -226,7 +244,7 @@ Then the repo's front page: the README rewritten with a banner, the screens, com
 
 Then what a new iPhone showed that the owner's phone did not (23 December 2026): nothing logged, Home workouts chosen, light mode. The three bars of the calorie card from the first day, a technique video and the large picture for the seven home exercises, no hard line under the clock, a finer grain, the tab bar nearer to the edge, and gym photos no longer stretched.
 
-**Before Google Play: new exercise photos.** The 22 photos in `public/demos/` have to be replaced, because where they first came from cannot be shown, and the 7 home exercises (`HOME_EX`) have none. The owner decided on pictures made by an AI image model, start and end of each movement, one style for all 29, and will make the key; it goes in through the secure form, never into the repo or the chat. First a trial of push-up and squat for the owner to see, then the rest, each checked for right form. Never give the old photos to the model. A photo is `public/demos/<key>.jpg`, 960 by 320, two moments beside each other, with its entry in `FACE` (`src/illustrations.ts`); `player()` and `exThumb()` ask `k in EX` whether there is one, so that test has to change with the first home photo.
+**The exercise photos are settled** (28 December 2026): the 22 old ones are gone from the branch `claude/stoic-rubin-25qyp9`, and the 3D man shows all 74 exercises. Until that branch is on main the old photos are still in the live app.
 
 ## Next, in this order
 
@@ -234,7 +252,7 @@ Do one item per pull request.
 
 1. **Real-phone checks the emulator can't do.** The owner installs the latest debug APK (artifact `cals-and-reps-debug-apk` from the "Build installable test app" run on `main`). Check: the home screen widget updates after logging food and water, and switches to an empty day after midnight; the rest alert shows with the phone locked; importing a real Strong, Hevy or MyFitnessPal export works. Fix whatever they report.
 2. **Animation and transition polish.** Done (see Motion in `AGENTS.md`). The theme is now Warm Paper (`docs/superpowers/specs/2026-12-09-warm-paper-theme-design.md`); motion lives in `src/motion.ts`. Cover tab changes, sheets opening and closing, ticking a set, logging food, the rings and bars filling, and the toasts. Respect reduced motion. Keep everything under 300 ms and never block a tap.
-3. **Images.** Done (see Pictures in `AGENTS.md`). Exercise visuals for exercises without a demo photo (`public/demos/`), and simple empty-state illustrations (no food yet, no workouts yet, no weigh-ins yet). Draw them as original SVG in the app's style, with no stock or copyrighted art.
+3. **Images.** Done (see Pictures in `AGENTS.md`). Simple empty-state illustrations (no food yet, no workouts yet, no weigh-ins yet). Draw them as original SVG in the app's style, with no stock or copyrighted art.
 4. **Accessibility audit.** Done (see Accessibility in `AGENTS.md`; `scripts/axe.mjs`). Labels on every button, contrast in light and dark mode, screen reader order, and focus after a sheet closes. There are helper scripts from earlier sessions (`axe.mjs`); recreate them if they are missing.
 5. **Speed on a cheap phone.** Done (see Speed in `AGENTS.md`). Check startup time, the food database load and long lists. Lazy-load anything that isn't needed on the first screen.
 6. **Backups from older versions.** Done (`tests/backups.test.ts`). Make sure backups and sync records from earlier app versions still load (`migrate()` in `src/state.ts`), with a test for each `State` field added since November.

@@ -30,9 +30,9 @@ describe('Settings text', () => {
     expect(settings).not.toContain('Free, private and offline.');
     expect(settings).not.toContain('meal plan on Today');
     expect(settings).not.toContain('tick off');
-    expect(settings).toContain('>General fitness guidance, not medical advice. If you are pregnant, have a medical condition or have had an eating disorder, talk to your doctor first.');
-    expect(settings).toContain('Enter a goal weight and choose your normal week to see your daily target');
-    expect(settings).not.toContain('Fill in your goal');
+    const welcome = read('src/views/welcome.ts');
+    expect(welcome).not.toContain('Fill in your goal');
+    expect(welcome).toContain('>General fitness guidance, not medical advice. If you are pregnant, have a medical condition or have had an eating disorder, talk to your doctor first.');
   });
 });
 
@@ -70,13 +70,13 @@ describe('Pro sheet text', () => {
   it('says what it does in one short paragraph, not in a row of ticks', () => {
     const pro = read('src/views/pro.ts');
     expect(pro).not.toContain('the way you\'d tell a friend');
-    // To who comes from Train it speaks of a workout instead (tests/tellworkout.test.ts reads the whole of it).
-    for (const x of ['Write what you ate, or take a photo of your plate.', 'Write or say what you did, in your own words.', 'You check everything before it’s saved.']) expect(pro).toContain(x);
+    for (const x of ['Write what you ate, or take a photo of your plate.', 'You check everything before it’s saved.']) expect(pro).toContain(x);
+    expect(pro).not.toMatch(/workout/i); // owner, 29 December 2026: “completely eliminate the AI workout feature”
     expect(pro).not.toContain('<ul');
     // No price, "coming soon" or billing line before Play Billing exists. What turns it on is an account.
     expect(pro).not.toContain('Coming soon');
     expect(pro).not.toContain('Billed through Google Play');
-    expect(pro).toContain('AI logging needs an account, so that everyone gets their share.');
+    expect(pro).toContain('AI logging needs an account, so that everyone gets their share');
     expect(pro).not.toContain('Every item shown for you to edit');
   });
 });
@@ -84,9 +84,9 @@ describe('Pro sheet text', () => {
 describe('welcome and the privacy pages', () => {
   it('says why sex is asked at welcome, and only there', () => {
     // settings.ts needs a page to load, so this reads its source like the tests above.
-    expect(settings).toContain("${why ? '<small class=\"note\" style=\"display:block;margin-top:4px\">Your calorie target depends on it</small>' : ''}");
-    expect(settings).toContain('${sexSeg(true)}${bodyFields({}, \'Current weight\')}');
-    expect(settings).toContain('return sexSeg() + bodyFields(p, ');
+    expect(read('src/views/welcome.ts').match(/Your calorie target depends on it/g)).toHaveLength(1);
+    expect(settings).not.toContain('Your calorie target depends on it');
+    expect(settings).toContain('return group(sexSeg() + bodyFields(p, ');
   });
   it('names the export button as it reads in the app', () => {
     for (const f of ['docs/PRIVACY.md', 'public/privacy.html', 'docs/RELEASE_CHECKLIST.md']) {
@@ -125,7 +125,8 @@ describe('Settings rows', () => {
     expect(settings).not.toContain('<p>Cals and Reps ${esc(VERSION)}</p>');
     const list = settings.match(/<dl class="credits">([\s\S]*?)<\/dl>/)?.[1] ?? '';
     expect(list.match(/<div><dt>[^<]+<\/dt><dd>/g)).toHaveLength(10);
-    for (const x of ['USDA FoodData Central: SR Legacy and FNDDS 2021 to 2023, public domain', 'Indian Nutrient Databank by Vijayakumar, Dubasi, Awasthi and Jaacks', 'CC BY 4.0', 'with a few dishes corrected', 'Indian Food Composition Tables 2017 (ICMR-NIN)', 'ICMR-NIN Nutrient Requirements for Indians, 2020', 'Open Food Facts (Open Database Licence)', 'zxing-wasm', 'Free Exercise DB', 'YouTube', 'Red Hat']) expect(list).toContain(x);
+    for (const x of ['USDA FoodData Central: SR Legacy and FNDDS 2021 to 2023, public domain', 'Indian Nutrient Databank by Vijayakumar, Dubasi, Awasthi and Jaacks', 'CC BY 4.0', 'with a few dishes corrected', 'Indian Food Composition Tables 2017 (ICMR-NIN)', 'ICMR-NIN Nutrient Requirements for Indians, 2020', 'Open Food Facts (Open Database Licence)', 'zxing-wasm', 'YouTube', 'Phosphor Icons', 'Mona Sans']) expect(list).toContain(x);
+    expect(list).not.toContain('Free Exercise DB'); // the photos are gone, the 3D man is the owner’s own
     expect(settings).not.toContain('<br>');
     expect(css).toMatch(/\.credits\{display:grid;gap:10px/);
     expect(css).toMatch(/\.credits dt\{[^}]*color:var\(--ink\)/);

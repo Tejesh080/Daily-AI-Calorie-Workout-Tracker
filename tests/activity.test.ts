@@ -38,7 +38,7 @@ describe('logging another activity', () => {
   });
 
   it('names a gym session from the programme and an activity by what was typed', () => {
-    expect(sessionName(gym('g', 'UB', '2026-11-24', 1))).toBe('Upper body B');
+    expect(sessionName(gym('g', 'UB', '2026-11-24', 1))).toBe('Chest and back, lighter');
     expect(sessionName(logActivity('2026-11-26', 'Yoga', 40)!)).toBe('Yoga');
   });
 });
@@ -84,16 +84,32 @@ describe('fixing or deleting a past workout', () => {
 describe('days trained in the last seven', () => {
   it('counts a day once however many sessions it has, the same for Today and Train', async () => {
     const { trainedDates } = await import('../src/logic');
-    S.lifts.a = gym('a', 'ua', '2026-11-26', 1000);
+    S.lifts.a = gym('a', 'UA', '2026-11-26', 1000);
+    S.lifts.b = gym('b', 'LA', '2026-11-26', 1500);
     logActivity('2026-11-26', 'Walk', 45, 2000);
     expect([...trainedDates('2026-11-26')]).toEqual(['2026-11-26']);
-    logActivity('2026-11-24', 'Run', 30, 3000);
+    logActivity('2026-11-24', 'Home workout', 30, 3000);
     expect([...trainedDates('2026-11-26')].sort()).toEqual(['2026-11-24', '2026-11-26']);
+  });
+  // It said "3 of 4 workouts" at the top of Train, "1 of 4" in the week below it and "5 of 4" in Progress, about the same days (29 December 2026).
+  it('counts a walk or a sport as no workout, and all of it for someone who walks', async () => {
+    const { isTraining, isWorkout, trainedDates, trainedLine } = await import('../src/logic');
+    S.lifts.a = gym('a', 'UA', '2026-11-26', 1000);
+    for (const [i, name] of ['Walk', 'Badminton', 'Run', 'Yoga', 'Football training'].entries()) logActivity(`2026-11-2${i + 1}`, name, 30, 3000 + i);
+    expect(trainedLine('2026-11-26')).toBe('1 of 4 workouts in the last 7 days');
+    S.prefs.move = 'walk';
+    expect(trainedDates('2026-11-26').size).toBe(6);
+    expect(trainedLine('2026-11-26')).toBe('Walk or sport on 6 of the last 7 days');
+    S.prefs.move = 'home';
+    // In minutes, and a workout by its name, whoever wrote it down.
+    for (const name of ['Home workout', 'Strength workout', 'Workout', 'HIIT', 'Morning gym', 'Interval training', 'Boot camp', 'Weights']) expect(isWorkout({ ...gym('x', 'other', '2026-11-26', 1), ex: {}, name }), name).toBe(true);
+    for (const name of ['Walk', 'Cricket', 'Surya namaskar', 'Cross trainer', 'Football training', undefined]) expect(isWorkout({ ...gym('x', 'other', '2026-11-26', 1), ex: {}, name }), String(name)).toBe(false);
+    expect(isTraining({ ...gym('x', 'UA', '2026-11-26', 1), done: 0 })).toBe(false);
   });
   it('leaves out the day before those and a workout still in progress', async () => {
     const { trainedDates } = await import('../src/logic');
-    S.lifts.old = gym('old', 'ua', '2026-11-19', 1000);
-    S.lifts.open = { ...gym('open', 'la', '2026-11-25', 2000), done: 0, t1: undefined };
+    S.lifts.old = gym('old', 'UA', '2026-11-19', 1000);
+    S.lifts.open = { ...gym('open', 'LA', '2026-11-25', 2000), done: 0, t1: undefined };
     expect(trainedDates('2026-11-26').size).toBe(0);
   });
 });

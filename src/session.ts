@@ -1,6 +1,9 @@
 // Pure helpers for the active workout screen and its finish summary.
 import { S } from './app';
-import { blocks, defaultProgramme, dropRow, HOME_EX, LIB, MOST_KG, MOST_REPS, MOST_SECONDS, OWN_WEIGHT, isTimed, liftScore, newRow, swapRow, unblock, type Exercise, type Prescription, type Programme } from './data/workouts';
+import { factsOf, sameKind, type Gear } from './data/moves';
+import { musclesOf } from './data/names';
+import { blocks, defaultProgramme, dropRow, LIB, MOST_KG, MOST_REPS, MOST_SECONDS, isTimed, liftScore, newRow, swapRow, topOfRange, unblock, type Exercise, type Prescription, type Programme } from './data/workouts';
+import { muscleGroups, type Group } from './muscles';
 import type { Session, SetRow } from './state';
 import { fmt, iso } from './util';
 
@@ -85,13 +88,52 @@ export function tookMinutes(s: Session): number | null {
   return ms >= 0 && ms <= MAX_MIN * 60000 ? Math.max(1, Math.floor(ms / 60000)) : null;
 }
 
+/** The rest after a set of an exercise that no plan says one for, by how large the exercise is. */
+const REST_OF = { big: 150, middle: 90, small: 60, hold: 45 } as const;
+/** What the sets that were done need, in seconds: each with its rest. */
+export function needSeconds(s: Pick<Session, 'ex' | 'plan' | 'day'>): number {
+  const plan = new Map((s.plan ?? []).map((x) => [x[0], x[3]]));
+  return Object.entries(s.ex).reduce((a, [k, rows]) => a + rows.filter((x) => x.ok).length * (SET_SEC + (plan.get(k) ?? REST_OF[factsOf(k).size as keyof typeof REST_OF] ?? 90)), 0);
+}
+/**
+ * How long workouts took, together. The clock is believed where it is near what the sets need: six sets ticked one after the other in the evening were
+ * “1 min” and “10 kcal” (owner, 29 December 2026: “It's showing 10 kilocalories”), and a workout left open took three hours. Then the sets say it, to
+ * the nearest five minutes (`about`). Null when nothing was done.
+ */
+export function timeOf(list: readonly Session[]): { min: number; about: boolean } | null {
+  let sure = 0,
+    sec = 0;
+  for (const s of list) {
+    const need = needSeconds(s),
+      took = tookMinutes(s);
+    if (!isLogged(s)) sure += s.min ?? 0;
+    else if (s.hc && took) sure += took;
+    else if (need && took != null && took * 60 >= need * 0.6 && took * 60 <= need * 1.5) sure += took;
+    else sec += need;
+  }
+  if (!sure && !sec) return null;
+  return sec ? { min: Math.max(5, Math.round((sure + sec / 60) / 5) * 5), about: true } : { min: sure, about: false };
+}
+/** A workout with sets, and none that is logged in minutes. */
+const isLogged = (s: Session) => s.min == null;
+/** “45 min”, “about 20 min”, or ''. */
+export const timeText = (list: readonly Session[]): string => { const t = timeOf(list); return t ? `${t.about ? 'about ' : ''}${t.min} min` : ''; }; // prettier-ignore
+
+/** The names the app's own workouts had until 29 December 2026: they said nothing (“No “Upper body A””), and what each is for stood beside it. */
+const DULL = /^(Upper|Lower|Full) body [ABC]$|^Home [ABC]$/;
+/** What a workout of the plan is called: what it is for, unless somebody gave it a name of their own. */
+export const planName = (n: string, t = ''): string => (t && DULL.test(n) ? t : n);
+
+/** A workout that is typed in for an earlier day and not saved yet. */
+export const loggedBack = (s: Pick<Session, 'done' | 'back'>): boolean => !s.done && s.back === 1;
+
 /**
  * A workout opened by mistake, or hours before it was done, starts with its first set: its day and its clock move to
  * now. Called before a set is ticked or its reps are typed; does nothing once one was, or within MAX_MIN of the start.
  * Finishing it moves nothing: typed in the evening and finished the next morning, it was done in the evening.
  */
 export function restartIfStale(s: Session, now = Date.now()) {
-  if (s.done || now - s.t0 <= MAX_MIN * 60000 || Object.values(s.ex).some((sets) => sets.some((x) => x.ok || +x.r > 0))) return;
+  if (s.done || loggedBack(s) || now - s.t0 <= MAX_MIN * 60000 || Object.values(s.ex).some((sets) => sets.some((x) => x.ok || +x.r > 0))) return;
   s.date = iso(new Date(now));
   s.t0 = now;
 }
@@ -132,6 +174,23 @@ export function restLeft(r: { end: number; total: number }, now: number) {
 export function restAlert(r: { end: number; total: number; name: string; done?: boolean } | null, now: number) {
   if (!r || r.done || r.end <= now) return null;
   return { at: r.end, title: 'Rest over', body: `Next: ${r.name}` };
+}
+
+/**
+ * The reps (or seconds) that stand grey in the box of set `i`, which are what a tick without typing logs. They are never more than
+ * was really done: the same set of last time, when that was at least this heavy, and the set before it today at the same weight,
+ * whichever is less. With neither the plan's number stands there, its lowest once the weight is a new one. Until 29 December 2026 it
+ * was always the top of the range: after a set of 8 the next tick logged 12, and so did one where last time was 9.
+ */
+export function greyReps(rows: readonly SetRow[], i: number, last: readonly SetRow[] | null, range: string): number | null {
+  const kg = +rows[i]?.kg || 0,
+    then = last?.length ? last[Math.min(i, last.length - 1)] : null,
+    now = rows[i - 1];
+  const real = [then && (+then.kg || 0) >= kg ? +then.r : 0, now?.ok && (+now.kg || 0) >= kg ? +now.r : 0].filter((n) => n > 0);
+  if (real.length) return Math.min(...real);
+  const top = topOfRange(range),
+    low = +(/\d+/.exec(range)?.[0] ?? 0);
+  return then && kg && top && low ? Math.min(low, top) : top;
 }
 
 /** What is wrong with the numbers of a set, or ''. */
@@ -323,8 +382,16 @@ export function setText(x: SetRow, timed: boolean): string {
   return [kg, n].filter(Boolean).join(' × ') || 'Done';
 }
 
+/** Where people do hang on a weight, though nothing of the exercise asks for one. */
+const LOADED = new Set(['pullup', 'chinup', 'fullpullup', 'pushup', 'chairdip', 'calf', 'bss', 'stepup', 'bwsquat', 'revlunge', 'bridge', 'onebridge', 'backext']);
+/** Done without a weight that has a number: with your own body, or with a band. */
+export const noKg = (k: string): boolean => isBodyweight(k) || factsOf(k).gear.join() === 'band';
+/** Whether a box for the kilos stands beside the reps: not where there is nothing to weigh, unless some was typed before (owner, 29 December 2026: “I also don't get it home exercises like this have kg tracking when these workouts don't need any weights”). */
+export const showsKg = (k: string, ...sets: (readonly SetRow[] | null | undefined)[]): boolean => !noKg(k) || sets.some((x) => x?.some((r) => +r.kg > 0));
+export const canLoad = (k: string): boolean => LOADED.has(k);
+
 /** An exercise done with your own weight (the home plan's, a pull-up, a calf raise): its weight is only what is added. */
-export const isBodyweight = (k: string) => k in HOME_EX || OWN_WEIGHT.includes(k);
+export const isBodyweight = (k: string) => !!factsOf(k).own;
 /**
  * Whether these sets of an exercise were done with your own weight, so more reps are the next step and a best. An
  * exercise of the person's own counts while no weight was typed; a lift from the gym list never does.
@@ -382,9 +449,16 @@ function own(s: Session): Prescription[] {
   return (s.plan ??= (programme().s[s.day]?.x ?? []).map((x): Prescription => [...x]));
 }
 
-/** An exercise from the library, or one of the person's own (keys starting "u:" carry their name). */
+const OWN = new Map<string, Exercise>();
+/** An exercise from the library, or one of the person's own (keys starting "u:" carry their name), with the muscles its name says. */
 export function exOf(k: string): Exercise {
-  return LIB[k] ?? { n: k.startsWith('u:') ? k.slice(2) : k, m: 'Your exercise', v: '', c: [] };
+  if (LIB[k]) return LIB[k];
+  let e = OWN.get(k);
+  if (!e) {
+    const n = k.startsWith('u:') ? k.slice(2) : k;
+    OWN.set(k, (e = { n, m: musclesOf(n) ?? 'Your exercise', v: '', c: [] }));
+  }
+  return e;
 }
 
 /**
@@ -427,10 +501,24 @@ export function removeExercise(s: Session, k: string): boolean {
   return true;
 }
 
-/** Adds an exercise at the end of this workout: three sets, to fill in. */
-export function addExercise(s: Session, k: string): boolean {
+/** What a workout is called that somebody put together themselves: its one exercise, or the muscles it is for. */
+export function ownName(plan: readonly Prescription[]): string {
+  if (plan.length === 1) return exOf(plan[0][0]).n;
+  const n = new Map<Group, number>();
+  for (const [k] of plan) for (const [g, w] of Object.entries(muscleGroups(exOf(k).m)) as [Group, number][]) if (w === 1) n.set(g, (n.get(g) ?? 0) + 1);
+  const gs = [...n].sort((a, b) => b[1] - a[1]).map(([g]) => g);
+  if (!gs.length) return 'My workout';
+  if (gs.length < 3) return gs.map((g, i) => (i ? g.toLowerCase() : g)).join(' and ');
+  const low = gs.filter((g) => LOWER.has(g)).length;
+  return low === gs.length ? 'Lower body' : low ? 'Full body' : 'Upper body';
+}
+const LOWER = new Set<Group>(['Thighs', 'Hamstrings', 'Hips', 'Calves']);
+
+/** Adds an exercise at the end of this workout: three sets, or as many as there were last time (`sets`), to fill in. */
+export function addExercise(s: Session, k: string, sets = 0): boolean {
   if (!k || planOf(s).some((x) => x[0] === k)) return false;
   const row = newRow(k, exOf(k).n);
+  if (sets) row[1] = Math.min(sets, 10);
   s.plan = unblock([...blocks(own(s)), [row]]);
   s.ex[k] = blank(row[1]);
   return true;
@@ -450,7 +538,7 @@ const GROUP: [RegExp, string][] = [
 ];
 const groups = (k: string): string[] => {
   const out: string[] = [];
-  for (const part of (LIB[k]?.m ?? '').toLowerCase().split(',')) {
+  for (const part of exOf(k).m.toLowerCase().split(',')) {
     const g = GROUP.find(([re]) => re.test(part))?.[1];
     if (g && !out.includes(g)) out.push(g);
   }
@@ -458,21 +546,27 @@ const groups = (k: string): string[] => {
 };
 
 /**
- * Library exercises that work this one's main muscle, best match first: same main muscle, then most muscles shared.
- * For someone who trains at `home`, the ones that need no equipment come before the rest.
+ * Library exercises that work this one's main muscle, best match first: one that moves in the same way, with as many of its muscles,
+ * as hard and with the same equipment. For a deadlift the first was a hip bridge on the floor (until 29 December 2026).
+ * Only what can be done with the things the person has, or any of them when that is not known (null). Without a barbell,
+ * a cable or a machine they train at home: what needs nothing at all comes first.
  */
-export function alternatives(k: string, home = false): string[] {
+export function alternatives(k: string, have: readonly Gear[] | null = null): string[] {
   const mine = groups(k);
   if (!mine.length) return [];
+  const home = !!have && !have.some((x) => x === 'barbell' || x === 'cable' || x === 'machine'),
+    me = factsOf(k);
   return Object.keys(LIB)
-    .filter((o) => o !== k)
+    .filter((o) => o !== k && (!have || factsOf(o).gear.every((x) => have.includes(x))))
     .map((o) => {
-      const g = groups(o);
-      const shared = g.filter((x) => mine.includes(x)).length;
-      return { o, free: home && o in HOME_EX ? 1 : 0, main: g[0] === mine[0] ? 1 : 0, works: g.includes(mine[0]), shared };
+      const g = groups(o),
+        it = factsOf(o),
+        half = (yes: boolean) => (yes ? 0.5 : 0);
+      const like = g.filter((x) => mine.includes(x)).length + (g[0] === mine[0] ? 1 : 0) + (sameKind(o, k) ? 1 : 0) + half(it.effort === me.effort) + half(it.size === me.size) + half(it.gear.some((x) => me.gear.includes(x)));
+      return { o, free: home && !it.gear.length ? 1 : 0, works: g.includes(mine[0]), like };
     })
     // It has to work this exercise's main muscle, not just share a helper muscle.
     .filter((x) => x.works)
-    .sort((a, b) => b.free - a.free || b.main - a.main || b.shared - a.shared)
+    .sort((a, b) => b.free - a.free || b.like - a.like)
     .map((x) => x.o);
 }

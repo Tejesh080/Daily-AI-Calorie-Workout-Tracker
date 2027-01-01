@@ -525,6 +525,26 @@ describe('opening the app signed in', () => {
     expect(inAccount('entry/old1')).toBeTruthy();
     expect(inAccount(`day/${old}`)).toBeTruthy();
   });
+
+  it('keeps a change made without a signal to a food log older than 13 months until the account has it', async () => {
+    const old = new Date(Date.now() - 500 * 864e5).toLocaleDateString('en-CA');
+    const p = await open((d) => {
+      d.profile = profile;
+      d.days[old] = { e: [{ id: 'old1', slot: 'b', name: 'Dal', fid: null, g: 100, v: [300], t: 1 }] };
+      for (let i = 0; i < 400; i++) d.days[new Date(Date.now() - i * 864e5).toLocaleDateString('en-CA')] = { e: [], w: 250 };
+    });
+    await p.account.signIn();
+    net.online = false;
+    p.app.S.days[old].e[0].g = 250;
+    p.app.save();
+    await p.app.flushSave();
+    const again = await open();
+    await again.account.resumeSync();
+    expect(again.app.S.days[old]?.e[0].g).toBe(250);
+    net.online = true;
+    await again.hook.syncNow();
+    expect((inAccount('entry/old1') as { g: number }).g).toBe(250);
+  });
 });
 
 // The welcome has had "Sign in with Google" since 26 December 2026, so a phone can sign in before it has anything of its own.
@@ -627,7 +647,7 @@ describe('deleting the account on a connection that stalls', () => {
 describe('two people on one phone', () => {
   const weights = () => Object.keys(Object.fromEntries([...net.rows].filter(([k, r]) => k.startsWith('weight/') && !r.deleted)));
   /** Priya logs, signs out and keeps it open; then Mum signs in, and says whose log it is. */
-  async function mumSignsIn(says: 'add' | 'aside', unsent = false) {
+  async function mumSignsIn(says: 'add' | 'aside', unsent = false, also: (s: ReturnType<typeof import('../src/state').defaultState>) => void = () => {}) {
     nowIs(mum);
     other('profile', 'profile', { value: { ...profile, startKg: 70 } });
     other('weight', '2026-12-05', { kg: 70 });
@@ -636,6 +656,7 @@ describe('two people on one phone', () => {
     await p.account.signIn();
     await p.account.signOut(false);
     if (unsent) p.app.S.weights['2026-12-02'] = 89.5;
+    if (unsent) also(p.app.S);
     nowIs(mum);
     const asked = vi.fn(async () => says);
     p.hook.onOtherLog(asked);
@@ -676,6 +697,36 @@ describe('two people on one phone', () => {
     nowIs(user);
     await p.account.signIn();
     expect(Object.keys(p.app.S.weights).sort()).toEqual(['2026-12-01', '2026-12-02', '2026-12-10']);
+  });
+  it('give back the workouts saved and the notes that waited, beside what the log has by then', async () => {
+    const p = await mumSignsIn('aside', true, (s) => (s.prefs = { ...s.prefs, mine: [{ id: 'my1', n: 'Push day', x: [['bench', 3, '8-12', 90]] }], out: ['egg'], notes: { bench: 'Elbows in' } }));
+    await p.account.signOut(true);
+    p.app.S.profile = profile; // started without an account
+    nowIs(user);
+    await p.account.signIn();
+    expect([p.app.S.prefs.mine?.map((m) => m.n), p.app.S.prefs.out, p.app.S.prefs.notes]).toEqual([['Push day'], ['egg'], { bench: 'Elbows in' }]);
+  });
+  it('give back the lines typed that waited, in the typed workout the log has for that day by then', async () => {
+    const lifted = (k: string) => ({ id: '2026-12-22-line-0', day: 'own', date: '2026-12-22', ex: { [k]: [{ kg: 40, r: 8, ok: 1 as const }] }, name: k, plan: [[k, 1, '8-12', 90] as [string, number, string, number]], t0: 1, done: 1 as const });
+    const p = await mumSignsIn('aside', true, (s) => (s.lifts['2026-12-22-line-0'] = lifted('bench')));
+    await p.account.signOut(true);
+    p.app.S.profile = profile; // started without an account
+    p.app.S.lifts['2026-12-22-line-0'] = lifted('squat');
+    nowIs(user);
+    await p.account.signIn();
+    expect(Object.keys(p.app.S.lifts['2026-12-22-line-0'].ex).sort()).toEqual(['bench', 'squat']);
+  });
+  it('have what came back saved before the copy that waited is let go', async () => {
+    const p = await mumSignsIn('aside', true);
+    await p.account.signOut(true);
+    p.app.S.profile = profile;
+    nowIs(user);
+    const store = await import('../src/sync/store');
+    const drop = store.dropAside;
+    let saved: string[] | undefined;
+    vi.spyOn(store, 'dropAside').mockImplementation(async (u) => ((saved = Object.keys((await p.state.loadState()).weights)), drop(u)));
+    await p.account.signIn();
+    expect(saved).toContain('2026-12-02');
   });
   it('are not asked about when it is the same account again, and "Delete all my data" leaves nothing behind', async () => {
     const p = await mumSignsIn('aside', true);

@@ -29,14 +29,8 @@ const submit = (name: string, v: Record<string, string>) => {
   vi.stubGlobal('FormData', class { get = (k: string) => v[k] ?? null; });
   return app.FORMS[name]({} as HTMLFormElement);
 };
-/** The foods of the log sheet under each heading. */
-const lists = () => {
-  const out: Record<string, string[]> = {};
-  for (const part of page.html().split('<h3 class="eh">').slice(1)) {
-    out[part.split('</h3>')[0]] = [...part.matchAll(/data-act="fpick"[^>]*><b>([^<]*)/g)].map((m) => m[1].trim());
-  }
-  return out;
-};
+/** The foods of the log sheet, in their order. */
+const tiles = () => [...page.html().matchAll(/data-act="ftake"[^>]*>(?:<span class="fface">.*?<\/span>)?<b>([^<]*)<\/b>/g)].map((m) => m[1]);
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date(2026, 11, 21, 10, 0), toFake: ['Date'] });
   app.setState(defaultState());
@@ -50,7 +44,9 @@ describe('the lists the log sheet opens on', () => {
     app.S.myFoods = [meal];
     logFood(T, 'l', meal, 200);
     food.openLog('l', T);
-    expect(lists()['Your foods']).toEqual(['Usual lunch']);
+    expect(tiles()[0]).toBe('Usual lunch');
+    expect(tiles().filter((n) => n === 'Usual lunch')).toHaveLength(1);
+    expect(tiles()).toHaveLength(9); // the rest are everyday foods of that meal
   });
   it('keep "estimated" on a food logged again', () => {
     const f = own('ai-1', 'Bar', 400, { est: { from: 'Granola bar', k: ['iron'] } });

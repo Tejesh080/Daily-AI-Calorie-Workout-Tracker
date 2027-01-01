@@ -4,8 +4,8 @@ import { defaultState, migrate, type Session, type SetRow } from '../src/state';
 import { PLANS, PROG, canDo, isTimed, planProgramme, topOfRange, type PlanId, type Prescription } from '../src/data/workouts';
 import { progAddExercise, progSetPrescription, progSwapExercise, programme } from '../src/logic';
 import { addExercise, customKey, planOf, restText, sessionProgress, setText, setsText, swapExercise } from '../src/session';
-import { pastSets } from '../src/views/progress';
-import { vSession, vTrain } from '../src/views/train';
+import { pastSets } from '../src/views/pastworkout';
+import { vSession, sessSheet } from '../src/views/train';
 
 // What a person can type as a rep range. Found on 22 December 2026: anything ending in "s" was taken for seconds, so
 // "8-12 reps" lost its kilos and bests, "30-45 sec" was counted in reps, and five sets of "5" saved as 60 kg × 0.
@@ -49,17 +49,18 @@ describe('a rep range as typed', () => {
     expect([topOfRange('12-8'), topOfRange('0')]).toEqual([8, 0]);
   });
   it('shows reps and kilos for "8-12 reps", seconds for "30-45 sec"', () => {
-    const head = (range: string) => /<div class="set seth">.*?<\/div>/.exec(vSession(open([['bench', 1, range, 150]])))![0];
-    expect(head('8-12 reps')).toContain('<span>Reps</span>');
-    expect(head('30-45 sec')).toContain('<span>Seconds</span>');
+    // The unit stands after the number of the one set on show (31 December 2026).
+    const head = (range: string) => /<div class="snum">.*/.exec(vSession(open([['bench', 1, range, 150]])))![0];
+    expect(head('8-12 reps')).toContain('<span>reps</span>');
+    expect(head('30-45 sec')).toContain('<span>seconds</span>');
     const s = open([['bench', 1, '8-12 reps', 150]], { bench: [row(60, 10)] });
     expect(sessionProgress(s, planOf(s)).volume).toBe(600);
     expect(pastSets(s)).toContain('60&nbsp;kg&nbsp;×&nbsp;10');
   });
   it('never reaches the page as code', () => {
     progSetPrescription('UA', 'bench', 4, '8 a <img src=x>', 90);
-    expect(vTrain()).not.toContain('<img');
-    expect(vTrain()).toContain('&lt;img');
+    expect(sessSheet('UA').body).not.toContain('<img src=x');
+    expect(sessSheet('UA').body).toContain('&lt;img src=x');
   });
 });
 

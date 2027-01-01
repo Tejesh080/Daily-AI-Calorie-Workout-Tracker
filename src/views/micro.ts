@@ -2,9 +2,10 @@ import { S } from '../app';
 import { META, fmtAmount, hasGap, microAmount, microTargets, shownAmount, type NKey, type NVec } from '../nutrients';
 import { clamp } from '../util';
 import { tw, twAttr } from '../motion';
+import { tube } from './things';
 
-// The vitamins and minerals of a day as things to look at: twenty tiles that fill up like jars and light up when the day has
-// enough, a dial with a petal for each, and four tiles for what to keep low (owner, 27 December 2026: "change the nutrients
+// The vitamins and minerals of a day as things to look at: twenty quiet plates, each with a slim tube that is full when the day has
+// enough, a dial with a petal for each (on Today), and four tiles for what to keep low (owner, 27 December 2026: "change the nutrients
 // option to micro nutrition and make its interface better"). Page-free, so it can be tested without a DOM.
 
 export type MicroKey = NKey | 'omega3';
@@ -75,6 +76,10 @@ export const reachedOf = (list: readonly Micro[]) => {
 const percent = (m: Micro) => (m.part > 0 && m.part < 0.01 ? 'Under&nbsp;1%' : `${Math.floor(m.part * 100 + 1e-9)}%`);
 const inOrder = (list: readonly Micro[], keys: readonly MicroKey[]) => keys.flatMap((k) => list.find((m) => m.key === k) ?? []);
 
+/** The liquid of a nutrient's tube: lime on its way to a target, orange near a limit, else white. */
+export const liquidOf = (m: Micro) => (m.kind === 'min' ? 'pro' : m.state === 'near' ? 'eat' : 'neu');
+const tick = '<svg class="mtk" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
 /**
  * A tile for each nutrient: its sign, how much the day has had, and how far that is towards the target. `names`: wide ones, with the
  * name beside a sign few people know. The amount stands on the tile itself (owner, 27 December 2026: "not only says that you have
@@ -82,14 +87,12 @@ const inOrder = (list: readonly Micro[], keys: readonly MicroKey[]) => keys.flat
  */
 export function microTiles(list: readonly Micro[], keys: readonly MicroKey[], names = false): string {
   const tiles = inOrder(list, keys).map((m) => {
-    const id = `mt-${m.key}`,
-      turn = names ? 'scaleX' : 'scaleY',
-      known = m.state !== 'unk',
+    const known = m.state !== 'unk',
       amount = known ? `<em class="num">${fmtAmount(m.x, m.unit)}&nbsp;${m.unit}</em><span class="sr"> of ${fmtAmount(m.target, m.unit)}&nbsp;${m.unit}${m.gap ? MORE : ''}, </span>` : '',
       far = `<small class="num">${!known ? 'Not known' : m.state === 'ok' ? 'Reached' : percent(m)}</small>`,
       // Omega-3 has no letter, so its name stands under its fish; the other vitamins are named by their letter.
       name = `<span class="${names || m.key === 'omega3' ? 'mtn' : 'sr'}">${m.key === 'omega3' ? 'Omega-3' : m.name}</span><span class="sr">, ${m.guess ? 'about ' : ''}</span>`;
-    return `<button class="mt${m.state ? ` ${m.state}` : ''}" data-act="nutr" data-k="${m.key}"><i aria-hidden="true" ${twAttr(id)} style="${tw(id, 'transform', `${turn}(${clamp(m.part, 0, 1).toFixed(3)})`, `${turn}(0)`)}"></i><b aria-hidden="true">${SIGN[m.key]}</b><span class="mtw">${name}${amount}${far}</span></button>`;
+    return `<button class="mt${m.state ? ` ${m.state}` : ''}" data-act="nutr" data-k="${m.key}"><span class="mth"><b aria-hidden="true">${SIGN[m.key]}</b><span class="mtw">${name}${amount}${far}</span></span>${known ? tube(`mt-${m.key}`, m.part, 'pro') : ''}${m.state === 'ok' ? tick : ''}</button>`;
   });
   return `<div class="mts${names ? ' named' : ''}">${tiles.join('')}</div>`;
 }
@@ -97,10 +100,9 @@ export function microTiles(list: readonly Micro[], keys: readonly MicroKey[], na
 export function lowTiles(list: readonly Micro[]): string {
   return `<div class="mls">${inOrder(list, ['satfat', 'sodium', 'sugar', 'cholesterol'])
     .map((m) => {
-      const id = `ml-${m.key}`,
-        pre = m.guess ? '<small>about </small>' : '',
+      const pre = m.guess ? '<small>about </small>' : '',
         n = m.state === 'unk' ? '<small class="nonum">Not known</small>' : `${pre}${fmtAmount(m.x, m.unit)}<small> ${m.unit}</small>`;
-      const bar = m.kind === 'max' ? `<i aria-hidden="true"><u ${twAttr(id)} style="${tw(id, 'width', `${clamp(m.part * 100, 0, 100).toFixed(1)}%`, '0%')}"></u></i>` : '';
+      const bar = m.kind === 'max' ? tube(`ml-${m.key}`, m.part, liquidOf(m), { over: m.state === 'over' }) : '';
       const foot = [m.gap && m.state !== 'unk' ? 'Maybe more' : '', m.kind === 'max' ? `${m.gap && m.state !== 'unk' ? 'limit' : 'Limit'}&nbsp;${fmtAmount(m.target, m.unit)}&nbsp;${m.unit}` : ''].filter(Boolean).join(', ') || 'No limit set';
       return `<button class="ml${m.state ? ` ${m.state}` : ''}" data-act="nutr" data-k="${m.key}"><span>${m.name}</span><b class="num">${n}</b>${bar}<small>${foot}</small></button>`;
     })
@@ -108,8 +110,8 @@ export function lowTiles(list: readonly Micro[]): string {
 }
 
 /**
- * The dial: a petal for each of the twenty, as long as the day has come with it, bright once it is reached. The same drawing small
- * on Today (`id` tells the two apart). Silent for a screen reader, because the words beside it say the same.
+ * The dial on Today's line: a petal for each of the twenty, as long as the day has come with it, bright once it is reached.
+ * Silent for a screen reader, because the words beside it say the same.
  */
 export function microDial(list: readonly Micro[], id: string): string {
   const ms = inOrder(list, [...VITAMINS, ...MINERALS]),

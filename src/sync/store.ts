@@ -28,10 +28,12 @@ const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 
 
 function isMeta(v: unknown): v is SyncMeta {
   if (!isObj(v)) return false;
-  const { cursor, outbox, base, started, user, mine } = v;
+  const { cursor, outbox, base, started, user, mine, copies, sent } = v;
   return (
     (user === undefined || typeof user === 'string') &&
     (mine === undefined || (Array.isArray(mine) && mine.every((x) => typeof x === 'string'))) &&
+    (copies === undefined || (isObj(copies) && Object.values(copies).every(isObj))) &&
+    (sent === undefined || isObj(sent)) &&
     typeof cursor === 'number' &&
     Number.isFinite(cursor) &&
     cursor >= 0 &&

@@ -1,6 +1,6 @@
 # Cals and Reps privacy policy
 
-Last updated: 28 December 2026
+Last updated: 29 December 2026
 
 Cals and Reps is a fitness and nutrition tracker. It is built so that your information is yours. You sign in with Google to use it. What you log is stored on your device, and a copy is kept in your account.
 
@@ -17,7 +17,7 @@ Your phone's own backup can hold a copy too. If backup is switched on in Android
 You need an account to start using the app, and signing in with Google is the only way to make one. A copy of your data is kept in it, so that you still have it if you lose your phone and can use it on another one. If you started before 28 December 2026 without an account, your log stays on your phone only, until you sign in.
 
 - **From Google:** your name, your email address, a link to your profile picture, and the number Google uses for your account. We never see your Google password.
-- **From the app:** your profile (sex, age, height, weights, how active you are, how you eat and which foods you leave out), daily targets and settings, food log, own foods, recipes and favourites, water and steps, weigh-ins, body measurements, finished workouts and training plan. If you used an earlier version, its meal plan and shopping list too. Steps, weigh-ins and workouts include those read from Health Connect, if you connected it.
+- **From the app:** your profile (sex, age, height, weights, how active you are, how you eat and which foods you leave out), daily targets and settings, food log, own foods, recipes and favourites, water and steps, weigh-ins, body measurements, finished workouts, your notes on exercises and training plan. If you used an earlier version, its meal plan and shopping list too. Steps, weigh-ins and workouts include those read from Health Connect, if you connected it.
 - **From the connection:** when you signed in, your IP address, and the kind of browser or phone, as sign-in systems note to keep accounts safe. The server's logs hold the same about each request, for a short time.
 - **Where it is kept:** in a database in Mumbai, India, run for us by Supabase. It travels there over an encrypted connection.
 - **What it is for:** to keep your copy, to bring it to the phones you sign in on, and to turn on AI food logging with a number of free uses a day for each account. It is not used for advertising and is not sold.

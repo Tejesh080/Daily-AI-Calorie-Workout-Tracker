@@ -103,7 +103,7 @@ describe('the page itself', () => {
   it('names the app, as Google Play asks of the page', () => {
     expect(html).toContain(`<title>Delete your account, ${APP_NAME}</title>`);
     expect(html).toMatch(new RegExp(`<h1>Delete your account</h1><small>${APP_NAME}</small>`));
-    expect(html).toContain('<html lang="en">');
+    expect(html).toContain('<html lang="en" data-room="quiet">');
   });
   it('has the security policy of the app, and no code of its own in the page', () => {
     const policy = (s: string) => /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(s)?.[1];
@@ -117,7 +117,7 @@ describe('the page itself', () => {
     expect(entry).toContain("import '../styles.css';"); // which brings the type along
     expect(html).toContain('href="/src/fonts/text.woff2"');
     expect(html).toContain('<body data-tab="welcome">');
-    expect(html).toMatch(/<meta name="color-scheme" content="light dark">/);
+    expect(html).toMatch(/<meta name="color-scheme" content="dark">/);
     expect(html).toMatch(/<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">/);
   });
   it('is built together with the app', () => {

@@ -41,10 +41,10 @@ export interface Report {
 
 const set = (s: string) => new Set(s.split(/\s+/));
 /** The screens and sheets with their parts, as the code calls them. */
-export const SCREENS = set(`today meals train progress dishes settings welcome explore saved over body food activity
+export const SCREENS = set(`today meals train progress dishes settings welcome explore saved over body food activity day moves workout
   profile targets goals habits app data about account
-  ai dish done eats edit exchange foodlog importunit lifthist liftpick mealmove mealphoto menudish mpset nutrient nutrition pastw pexchange
-  home pickdish plans pro prog quick recipe reports restore signin signout steps tape tell toplan water weight whose
+  ai daydone dish done eats edit exchange foodlog importunit exercise kind liftpick make mealmove mealphoto menudish mpset nutrient nutrition pastw pexchange
+  home pickdish plans pro prog quick recipe reports restore sess signin signout steps tape tell toplan water weight whose
   search detail custom scan describe photo thinking review error`);
 /** The kinds of error of browsers, of the app and of the libraries in it. */
 const TYPES = set(`Error TypeError RangeError ReferenceError SyntaxError URIError EvalError AggregateError SuppressedError InternalError

@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CROSS_MS, FLY_MS, MAX_MS, flash, makeEntry, makeLoop, picKey, reduced, resetTweens, scrollBehavior, settle, tw } from '../src/motion';
+import { CROSS_MS, flash, FLY_MS, makeEntry, MAX_MS, picKey, reduced, resetTweens, ROOM_MS, scrollBehavior, settle, tw } from '../src/motion';
 
 // Motion must feel quick and never get in the way: every transition and animation in the stylesheet ends within
-// MAX_MS (delays included), loading shimmers are the only loops, and reduced motion turns it all off. One moment may
+// MAX_MS (delays included), only the wait for the AI loops, and reduced motion turns it all off. One moment may
 // take up to CROSS_MS, as the owner asked on 23 December 2026: today goes over its calorie target (.cross).
 const css = readFileSync('src/styles.css', 'utf8');
 
@@ -18,8 +18,9 @@ describe('motion timing', () => {
   it('keeps every transition within the limit', () => {
     expect(MAX_MS).toBeLessThanOrEqual(300);
     for (const d of decls('transition')) {
-      // The light behind the page may take longer to glide over: nothing is ever waiting for it.
-      for (const t of times(d.v)) expect(t, `${d.sel} { transition:${d.v} }`).toBeLessThanOrEqual(/^(?:\/\*[\s\S]*\*\/\s*)?\.sky /.test(d.sel) ? MAX_MS : MAX_MS);
+      // The bar along the bottom takes on the colour of the next room as slowly as the room itself comes: nothing waits for it.
+      const slow = d.sel.replace(/\/\*[\s\S]*?\*\//g, '').trim() === '.tabs' && d.v === `background-color ${ROOM_MS}ms`;
+      for (const t of times(d.v)) expect(t, `${d.sel} { transition:${d.v} }`).toBeLessThanOrEqual(slow ? ROOM_MS : MAX_MS);
     }
   });
 
@@ -42,18 +43,17 @@ describe('motion timing', () => {
     expect(CROSS_MS).toBeLessThanOrEqual(900);
     const long = [...decls('animation'), ...decls('animation-duration')].filter((d) => !/\binfinite\b/.test(d.v) && times(d.v).some((t) => t > MAX_MS));
     expect(long.length).toBeGreaterThan(0);
-    for (const d of long) for (const s of d.sel.replace(/\/\*[\s\S]*?\*\//g, '').split(',')) expect(s.trim()).toMatch(/^\.cross |^\.sky\.breath /);
+    for (const d of long) for (const s of d.sel.replace(/\/\*[\s\S]*?\*\//g, '').split(',')) expect(s.trim()).toMatch(/^\.cross /);
     expect(MAX_MS).toBeLessThanOrEqual(700);
-    for (const s of ['.hhot', '.hwas', '.cross .cring::before']) expect(decls('pointer-events').find((d) => d.sel.endsWith(s))?.v, s).toBe('none');
+    expect(decls('pointer-events').find((d) => d.sel.endsWith('.hwas'))?.v).toBe('none'); // the number of before lies on top of the one of now
     // The last digits run a little longer than the others: they too have to be done in time.
     const start = 320;
     for (const d of decls('animation-duration').filter((x) => x.sel.startsWith('.cross '))) for (const t of times(d.v)) expect(start + t, d.sel).toBeLessThanOrEqual(CROSS_MS);
   });
 
-  it('only loops loading indicators', () => {
+  it('only loops the liquid that shows that the AI is reading', () => {
     const loops = decls('animation').filter((d) => /\binfinite\b/.test(d.v));
-    // the shimmers, and the aura and thinking pill while the AI reads a meal (src/glass.ts)
-    for (const d of loops) expect(d.v, d.sel).toMatch(/^(sweep|aura|flow|dots)\b/);
+    expect(loops.map((d) => [d.sel, d.v.split(' ')[0]])).toEqual([['.wait .tube>i', 'flow']]);
   });
 
   it('turns everything off for reduced motion', () => {
@@ -168,49 +168,6 @@ describe('reduced motion in code', () => {
   });
 });
 
-describe('the exercise photo slideshow', () => {
-  beforeEach(() => vi.useFakeTimers());
-  afterEach(() => vi.useRealTimers());
-  const make = (over: Partial<{ has: boolean; hidden: boolean; reduced: boolean }> = {}) => {
-    const st = { has: true, hidden: false, reduced: false, ...over };
-    let ticks = 0;
-    const loop = makeLoop(1300, { has: () => st.has, hidden: () => st.hidden, reduced: () => st.reduced, tick: () => ticks++ });
-    return { st, loop, ticks: () => ticks };
-  };
-  it('runs one interval while a photo is on screen', () => {
-    const { loop, ticks } = make();
-    loop.sync();
-    loop.sync();
-    vi.advanceTimersByTime(2600);
-    expect(ticks()).toBe(2);
-    expect(vi.getTimerCount()).toBe(1);
-  });
-  it('leaves no interval once the photo is gone after a re-render', () => {
-    const { st, loop } = make();
-    loop.sync();
-    st.has = false;
-    loop.sync();
-    expect(vi.getTimerCount()).toBe(0);
-  });
-  it('stops itself on a tick that finds no photo', () => {
-    const { st, loop } = make();
-    loop.sync();
-    st.has = false;
-    vi.advanceTimersByTime(1300);
-    expect(vi.getTimerCount()).toBe(0);
-  });
-  it('never starts with reduced motion, and stops in the background', () => {
-    const a = make({ reduced: true });
-    a.loop.sync();
-    expect(vi.getTimerCount()).toBe(0);
-    const b = make();
-    b.loop.sync();
-    b.st.hidden = true;
-    b.loop.sync();
-    expect(vi.getTimerCount()).toBe(0);
-  });
-});
-
 describe('the screen entry animation', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
@@ -243,11 +200,90 @@ describe('controls that glide', () => {
     expect(css).toMatch(/\.switch\.wason i,\.switch\.wason i::after,\.switch\.wasoff i,\.switch\.wasoff i::after\{transition:none\}/);
   });
   it('does the same for the pressed button of a segmented control', () => {
-    expect(css).toMatch(/\.seg button\[aria-pressed=true\]:not\(\.wasoff\),\.seg button\.wason\{/);
+    expect(css).toMatch(/\.seg button\[aria-pressed=true\]:not\(\.wasoff\),\.seg button\.wason,/);
   });
   it('plays it from the click, for every switch and segmented button', () => {
     const main = readFileSync('src/main.ts', 'utf8');
     expect(main).toMatch(/glideFrom\(el\)/);
+  });
+  /** Two answers of a switch beside each other, in a page of their own. */
+  const aSwitch = (o: { still?: boolean; rows?: boolean; across?: boolean } = {}) => {
+    const now = { on: 0 },
+      put: { style: Record<string, string>; cls: string; moves: unknown[][]; gone: boolean; end: () => void }[] = [],
+      seg: Record<string, unknown> = {},
+      segCls = new Set<string>();
+    const names = (set: Set<string>) => ({ add: (...c: string[]) => c.forEach((x) => set.add(x)), remove: (...c: string[]) => c.forEach((x) => set.delete(x)), contains: (c: string) => set.has(c) });
+    const button = (i: number) => {
+      const cls = new Set<string>();
+      return { dataset: { act: 'trpart', k: String(i) }, cls, classList: names(cls), closest: (q: string) => (q.split(',').includes('.seg') ? seg : null), getAttribute: () => String(now.on === i), offsetWidth: 1, animate: () => ({}), getBoundingClientRect: () => ({ left: 10 + 100 * (o.rows ? 0 : i), top: o.rows || o.across ? 50 * i : 0, width: 100, height: 44 }) };
+    };
+    const buttons = [button(0), button(1)];
+    Object.assign(seg, { classList: names(segCls), offsetWidth: 1, getBoundingClientRect: () => ({ left: 10, top: 0, width: 200, height: 44 }), querySelectorAll: (q: string) => (q === '.sgl' ? [] : buttons), append: (x: (typeof put)[0]) => void put.push(x) });
+    vi.stubGlobal('CSS', { escape: (x: string) => x });
+    vi.stubGlobal('matchMedia', () => ({ matches: !!o.still }));
+    vi.stubGlobal('getComputedStyle', () => ({ backgroundColor: 'lime', backgroundImage: 'none', boxShadow: 'none', borderRadius: '99px' }));
+    vi.stubGlobal('requestAnimationFrame', (f: () => void) => f());
+    vi.stubGlobal('document', {
+      querySelectorAll: () => buttons,
+      createElement: () => {
+        const x = { style: {} as Record<string, string>, className: '', moves: [] as unknown[][], gone: false, isConnected: true, remove: () => void ((x.gone = true), (x.isConnected = false)), animate: (...a: unknown[]) => (x.moves.push(a), { set onfinish(f: () => void) { x.end = f; } }), end: () => {} };
+        return x;
+      },
+    }); // prettier-ignore
+    return { now, put, segCls, buttons };
+  };
+  it('slides the pill from the answer that was chosen to the new one, as one thing, and leaves nothing behind', async () => {
+    const { glideFrom } = await import('../src/motion');
+    const s = aSwitch();
+    const after = glideFrom(s.buttons[1] as unknown as HTMLElement)!;
+    s.now.on = 1; // what the tap did
+    after();
+    expect(s.put).toHaveLength(1);
+    expect(s.put[0].style).toMatchObject({ left: '100px', width: '100px', height: '44px' });
+    const [frames, how] = s.put[0].moves[0] as [{ transform: string }[], { duration: number }];
+    expect(frames.map((f) => f.transform)).toEqual(['translate(-100px,0px) scale(1,1)', 'none']);
+    expect(how.duration).toBeLessThanOrEqual(MAX_MS);
+    expect(s.segCls.has('glid')).toBe(true); // the button's own ground waits for it
+    s.put[0].end();
+    expect([s.put[0].gone, ...s.segCls]).toEqual([true]);
+    vi.unstubAllGlobals();
+  });
+  it('is put down on the first one that is chosen, as on a meal that opens: it comes from nowhere else', async () => {
+    const { glideFrom } = await import('../src/motion');
+    const s = aSwitch();
+    s.now.on = -1;
+    const after = glideFrom(s.buttons[1] as unknown as HTMLElement)!;
+    s.now.on = 1;
+    after();
+    const [frames, how] = s.put[0].moves[0] as [{ opacity: number; transform: string }[], { duration: number }];
+    expect(frames).toEqual([{ opacity: 0, transform: 'translateY(-6px) scale(1.16)' }, { opacity: 1, transform: 'none' }]);
+    expect(how.duration).toBeLessThanOrEqual(MAX_MS);
+    s.put[0].end();
+    expect([s.put[0].gone, ...s.segCls]).toEqual([true]);
+    vi.unstubAllGlobals();
+  });
+  it('lies on the days of the week, the four meals, the tiles of the dishes and the exercises of the next workout and the answers of the welcome too, and sees an open meal as the chosen one', () => {
+    const src = readFileSync('src/motion.ts', 'utf8');
+    expect(src).toContain("const GROUPS = '.seg,.wk,.mealp,.xpick,.tnl,.askt,.askr';");
+    expect(src).toMatch(/aria-pressed'\) === 'true' \|\| b\.getAttribute\('aria-expanded'\) === 'true'/);
+  });
+  it('slides down a list as along a row, and nothing across two rows, for the answer that is chosen already, or for someone who asked for less motion', async () => {
+    const { glideFrom } = await import('../src/motion');
+    const list = aSwitch({ rows: true });
+    const down = glideFrom(list.buttons[1] as unknown as HTMLElement)!;
+    list.now.on = 1;
+    down();
+    expect((list.put[0].moves[0][0] as { transform: string }[])[0].transform).toBe('translate(0px,-50px) scale(1,1)');
+    const rows = aSwitch({ across: true });
+    const after = glideFrom(rows.buttons[1] as unknown as HTMLElement)!;
+    rows.now.on = 1;
+    after();
+    expect(rows.put).toEqual([]);
+    const same = aSwitch();
+    glideFrom(same.buttons[0] as unknown as HTMLElement)!();
+    expect(same.put).toEqual([]);
+    expect(glideFrom(aSwitch({ still: true }).buttons[1] as unknown as HTMLElement)).toBeNull();
+    vi.unstubAllGlobals();
   });
   it('raises the rest bar when it appears', () => {
     expect(css).toMatch(/\.rest\{[^}]*animation:rise 200ms/);

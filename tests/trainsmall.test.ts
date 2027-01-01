@@ -26,16 +26,17 @@ vi.mock('../src/app', async (orig) => {
 
 // Small things found in Training on 22 December 2026.
 let app: typeof import('../src/app'), ACT: typeof ActMap;
-let train: typeof import('../src/views/train'), progress: typeof import('../src/views/progress');
+let train: typeof import('../src/views/train');
 beforeAll(async () => {
-  const el = { innerHTML: '', addEventListener() {}, scrollIntoView() {}, closest: () => null, querySelector: () => null, querySelectorAll: () => [], classList: { add() {}, remove() {}, toggle() {} }, dataset: {}, style: {} };
+  const el = { innerHTML: '', setAttribute() {}, addEventListener() {}, scrollIntoView() {}, closest: () => null, querySelector: () => null, querySelectorAll: () => [], classList: { add() {}, remove() {}, toggle() {} }, dataset: {}, style: {} };
   vi.stubGlobal('CSS', { escape: (x: string) => x });
+  vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: () => '' })); // the wall of a workout changes colour with the rest
   vi.stubGlobal('window', { addEventListener: () => {}, scrollTo() {}, setInterval: () => 0, setTimeout, clearTimeout, matchMedia: () => ({ matches: true, addEventListener() {} }) });
   vi.stubGlobal('document', { addEventListener: () => {}, querySelector: () => el, querySelectorAll: () => [], getElementById: () => null, body: { classList: el.classList, dataset: {} }, documentElement: { dataset: {} } });
   app = await import('../src/app');
   ACT = app.ACT;
   train = await import('../src/views/train');
-  progress = await import('../src/views/progress');
+  await import('../src/views/progress'); // its buttons
 });
 beforeEach(() => {
   said.length = drawn.length = 0;
@@ -44,6 +45,8 @@ beforeEach(() => {
   app.setState(s);
 });
 const tap = (a: string, k = '') => ACT[a](k, {} as HTMLElement, {} as Event);
+/** Types in the search box of the list of exercises. */
+const type = (name: string) => void (train.pickPlace.f.q = name);
 const t = today();
 const set = (kg: number | '', r: number | '', ok: 0 | 1 = 0): SetRow => ({ kg, r, ok });
 const open = (ex: Session['ex'], o: Partial<Session> = {}): Session => {
@@ -67,7 +70,7 @@ describe('finishing a workout', () => {
     const s = open({ bench: [set(60, 8), set(60, ''), set(60, 5)] });
     tap('tickset', 'bench|0');
     tap('tickset', 'bench|1');
-    expect(s.ex.bench[1].r).toBe(8); // the top of the range, as before
+    expect(s.ex.bench[1].r).toBe(8); // what was done in the set before
     later();
     tap('tickset', 'bench|1');
     expect(s.ex.bench[1]).toEqual(set(60, '')); // back to how it was
@@ -100,16 +103,19 @@ describe('the progress of a workout', () => {
 });
 
 describe('the history of a lift', () => {
-  it('shows 20 more workouts each time, however many there are', () => {
+  it('shows 5 workouts, then 20 more each time, however many there are', async () => {
+    const { exerciseSheet } = await import('../src/views/exercise');
     for (let i = 0; i < 55; i++) app.S.lifts[`w${i}`] = { id: `w${i}`, day: 'UA', date: addDays(t, -i), name: 'Upper A', plan: [['bench', 1, '5-8', 90]], ex: { bench: [set(60, 8, 1)] }, t0: 1, t1: 2, done: 1 };
-    const rows = () => progress.liftSheet('bench').body.match(/data-act="pastw"/g)?.length;
+    const rows = () => exerciseSheet('bench').body.match(/data-act="pastw"/g)?.length;
     tap('lifthist', 'bench');
-    expect(rows()).toBe(20);
+    expect(rows()).toBe(5);
     drawn.length = 0;
-    tap('lifthmore');
-    expect(rows()).toBe(40);
+    tap('exolder');
+    expect(rows()).toBe(25);
     expect(drawn).toEqual(['sheet']); // the whole sheet: the rows are what changed, not only the button
-    tap('lifthmore');
+    tap('exolder');
+    expect(rows()).toBe(45);
+    tap('exolder');
     expect(rows()).toBe(55);
   });
 });
@@ -118,9 +124,9 @@ describe('the programme', () => {
   it('says "1 exercise", not "1 exercises"', () => {
     const k = progAddSession('Arms');
     progAddExercise(k, 'curl');
-    expect(train.vTrain()).toContain('1 exercise<');
+    expect(train.vTrain()).toContain('1 exercise, ');
     for (const d of ['UA', 'LA', 'UB', 'LB']) progRemoveSession(d);
-    expect(train.vTrain()).toMatch(/>1 exercise</);
+    expect(train.vTrain()).toContain('1 exercise, about\u00a05\u00a0min');
     expect(train.vTrain()).not.toContain('1 exercises');
   });
   it('never gives a new workout the name of another one', () => {
@@ -146,7 +152,7 @@ describe('the programme', () => {
 describe('plates', () => {
   it('for a quarter kilo leave exactly what they cannot make', () => {
     expect(plates(61.25)).toEqual({ side: [20], left: 1.25 });
-    expect(plateText(61.25)).toBe('Plates each side: 20 (20 kg bar), plus 1.25 kg the plates can’t make');
+    expect(plateText(61.25)).toBe('Each side: 20\u00a0kg, on a 20\u00a0kg\u00a0bar, 1.25\u00a0kg short of\u00a061.25');
     for (let kg = 20; kg <= 250; kg += 0.25) {
       const p = plates(kg)!;
       expect(20 + 2 * p.side.reduce((a, x) => a + x, 0) + p.left, String(kg)).toBeCloseTo(kg, 6);
@@ -156,8 +162,7 @@ describe('plates', () => {
 
 describe('swapping an exercise for one typed in', () => {
   const form = (name: string) => {
-    vi.stubGlobal('FormData', class { get = () => name; });
-    app.FORMS.exown({} as HTMLFormElement);
+    tap('exown', name);
   };
   beforeEach(() => {
     vi.useFakeTimers();
@@ -170,22 +175,24 @@ describe('swapping an exercise for one typed in', () => {
   it('takes a second tap when sets are done, as the rows of the list do', () => {
     const s = open({ bench: [set(60, 8, 1), set(60, 7, 1)], row: [set(50, '')] });
     tap('exchg', 'bench');
-    form('Cable fly');
+    form('Cable swim');
     expect(Object.keys(s.ex).sort()).toEqual(['bench', 'row']);
+    type('Cable swim');
     expect(train.exchangeSheet(s, 'bench').body).toContain('>Tap again to swap and delete 2 done sets</button>');
+    type('');
     vi.advanceTimersByTime(app.ARM_MIN_MS);
-    form('Cable fly');
-    expect(Object.keys(s.ex).sort()).toEqual(['row', 'u:Cable fly']);
+    form('Cable swim');
+    expect(Object.keys(s.ex).sort()).toEqual(['row', 'u:Cable swim']);
   });
   it('goes ahead at once with no set done, and when it is added', () => {
     const s = open({ bench: [set('', '')], row: [set('', '')] });
     tap('exchg', 'bench');
-    form('Cable fly');
-    expect(Object.keys(s.ex).sort()).toEqual(['row', 'u:Cable fly']);
+    form('Cable swim');
+    expect(Object.keys(s.ex).sort()).toEqual(['row', 'u:Cable swim']);
     s.ex.row[0].ok = 1;
     tap('exadd');
     form('Face pull');
-    expect(Object.keys(s.ex).sort()).toEqual(['facepull', 'row', 'u:Cable fly']);
+    expect(Object.keys(s.ex).sort()).toEqual(['facepull', 'row', 'u:Cable swim']);
   });
   it('says at once that an exercise is already in the workout', () => {
     const s = open({ bench: [set(60, 8, 1)], row: [set(50, '')] });

@@ -20,7 +20,7 @@ Search more than 13,000 foods, with 956 Indian dishes from the Indian Nutrient D
 You see calories, protein, carbs, fat and fibre, and your vitamins and minerals beside the official Indian recommendations (ICMR-NIN 2020). If you want ideas, look through more than 400 dishes: veg, veg and egg, non-veg or Jain, sized to your calories.
 
 WORKOUTS
-Pick a gym plan for 3 or 4 days a week, or a home plan that needs no equipment. Every exercise comes with a video, and the gym ones with a photo too. Tick off your sets, rest with the timer, and see what to try next time. If you like walking, set a step goal instead.
+Pick a gym plan for 3 or 4 days a week, or a home plan that needs no equipment. Every exercise shows you how it is done, also without internet. Tick off your sets, rest with the timer, and see what to try next time. If you like walking, set a step goal instead.
 
 WEIGHT
 Weigh in each morning and follow the average of 7 days, so one salty dinner doesn’t worry you. After about two weeks, the app works out around when you reach your goal.
@@ -35,14 +35,14 @@ Cals and Reps gives general fitness information, not medical advice. If you are 
 - Tags: calorie counter, diet plan, weight loss, workout tracker, nutrition
 
 ## Screenshots (phone, 9:16, at least 1080 px wide)
-Ready to upload in `docs/store/`: the feature graphic (`feature-graphic.jpg`, 1024 x 500) and seven pictures with a caption (1080 x 1920). `scripts/screenshots.mjs --india` takes the screens with a sample veg account on Indian food, `scripts/store-art.mjs` frames them. Both were run on 27 December 2026; run them again after any visible design change. In order:
+Ready to upload in `docs/store/`: the feature graphic (`feature-graphic.jpg`, 1024 x 500) and seven pictures with a caption (1080 x 1920). `scripts/screenshots.mjs --india` takes the screens with a sample veg account on Indian food, `scripts/store-art.mjs` frames them. Both were run on 31 December 2026, for the Molten Sun look; run them again after any visible design change. In order:
 1. “What you’ve eaten, and what’s left” (`1-today`)
-2. “13,000 foods, dal and dosa included” (`2-search`)
-3. “Dishes that fit the rest of your day” (`3-dishes`)
-4. “Your week, and what to change” (`4-week`)
-5. “Workout plans for the gym or home” (`5-train`)
-6. “Your weight as a calm line” (`6-weight`)
-7. “Dark when your phone is dark” (`7-dark`)
+2. “Your dinner on the thali, logged in one go” (`2-plate`)
+3. “13,000 foods, dal and dosa included” (`3-search`)
+4. “Dishes that fit the rest of your day” (`4-dishes`)
+5. “Gym or home, one set at a time” (`5-workout`)
+6. “Your week, and what to change” (`6-week`)
+7. “Your weight as a calm line” (`7-weight`)
 
 A picture of AI logging (the check screen) can go second. The set in `docs/screenshots/` uses everyday foods known everywhere and is for the README.
 
@@ -69,7 +69,7 @@ For every build since 26 December 2026, when Google sign-in was switched on. The
 | Can users delete some of their data without deleting the account? | Yes, in the app: each entry, or Settings, Your data, Delete all my data. |
 | How long is anything kept after deletion? | Backups, 7 days at most. |
 
-AI logging is open to everyone who is signed in since 27 December 2026, so add, each processed ephemerally: **Photos** (the meal or label photo), **Other user-generated content** (the typed meal), **Fitness info** (a workout told in one’s own words, since “Tell it your workout” is on) and **Approximate location** (the country, worked out from the connection to find a packaged product). Not settled: whether the AI service keeps what it is sent. Ask it, or read its terms, before calling this ephemeral.
+AI logging is open to everyone who is signed in since 27 December 2026, so add, each processed ephemerally: **Photos** (the meal or label photo), **Other user-generated content** (the typed meal) and **Approximate location** (the country, worked out from the connection to find a packaged product). Not settled: whether the AI service keeps what it is sent. Ask it, or read its terms, before calling this ephemeral.
 
 ## Content rating
 Answer the IARC questionnaire as a Health & Fitness reference app: no violence, no user-to-user communication, no gambling, no ads. Expected rating: Everyone / 3+. The app is intended for adults 18 and over, which onboarding enforces.

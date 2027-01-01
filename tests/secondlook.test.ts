@@ -6,6 +6,7 @@ import { defaultState, type Entry, type Session, type Slot } from '../src/state'
 import { PROG } from '../src/data/workouts';
 import { addDays } from '../src/util';
 import { progressAll } from './progressall';
+import { WHITE_WORDS, grounds, paint, ratio } from './roomcolours';
 
 // What a designer who had never seen the app stumbled on, looking at pictures of every screen on 22 December 2026:
 // buttons as white as the card they stand on, ticks in circles nobody had ticked, choices that looked switched off
@@ -15,6 +16,7 @@ const app = await import('../src/app');
 const today = await import('../src/views/today');
 const { nutritionSheet } = await import('../src/views/nutrition');
 const settings = await import('../src/views/settings');
+const welcome = await import('../src/views/welcome');
 const train = await import('../src/views/train');
 const food = await import('../src/views/food');
 const steps = await import('../src/views/steps');
@@ -55,27 +57,11 @@ beforeEach(() => {
   app.setState(s);
 });
 
-/** How far a see-through colour over a plain one stands out from it, as WCAG counts it. */
-function stands(alpha: number, over: [number, number, number], ground: [number, number, number]) {
-  const lum = (c: number[]) => {
-    const [r, g, b] = c.map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
-  const mix = ground.map((v, i) => over[i] * alpha + v * (1 - alpha));
-  const [a, b] = [lum(mix), lum(ground)].sort((x, y) => y - x);
-  return (a + 0.05) / (b + 0.05);
-}
-/** The two colours of a light-dark(), as [red, green, blue, alpha]. */
-const pair = (v: string) => [...v.matchAll(/rgba\((\d+),(\d+),(\d+),([\d.]+)\)/g)].map((m) => [+m[1], +m[2], +m[3], +m[4]] as [number, number, number, number]);
-
 describe('a button that is not the main one', () => {
-  it('is a pill that can be seen on a card and on the page, in both modes', () => {
-    // It was the card's own white with an edge of 1.11 to 1: "Log" and "Not now" read as loose bold words. Since 27 December
-    // 2026 it is filled, without an outline: a veil of ink, so it is darker than whatever it lies on.
-    const fill = [...css.matchAll(/\n\.chip,\.ghost\{background:(light-dark\((?:[^()]|\([^()]*\))*\))/g)].pop()?.[1] ?? '';
-    const [light, dark] = pair(fill);
-    for (const on of [[255, 255, 255], [241, 241, 239]] as [number, number, number][]) expect(stands(light[3], [light[0], light[1], light[2]], on)).toBeGreaterThan(1.18);
-    for (const on of [[23, 24, 26], [11, 12, 13]] as [number, number, number][]) expect(stands(dark[3], [dark[0], dark[1], dark[2]], on)).toBeGreaterThan(1.3);
+  it('is a pill that can be seen on the wall and on a plate: darker than what it lies on, with a line round it', () => {
+    // It was the card's own white with an edge of 1.11 to 1: "Log" and "Not now" read as loose bold words. How far the line
+    // stands out is measured in every room (tests/rooms.test.ts).
+    for (const sel of ['.ghost', '.chip']) for (const x of ['border:1.5px solid var(--line)', 'background:var(--plate)']) expect(said(sel), sel).toContain(x);
   });
   it('fills its row with its neighbours in an open workout, so none stands alone under the others', () => {
     expect(said('.exacts>.ghost')).toMatch(/flex:1 1 0/);
@@ -88,41 +74,33 @@ describe('a circle to tick', () => {
     expect(said('.chk svg')).toMatch(/stroke:transparent/);
     expect(said('.done>.chk svg')).toMatch(/stroke:var\(--onink\)/);
   });
-  it('has a ring that can be seen, 3 to 1 on its card in both modes', () => {
-    const [light, dark] = pair(said('.chk').match(/border:1\.5px solid (light-dark\([^;]+\))/)?.[1] ?? '');
-    expect(stands(light[3], [light[0], light[1], light[2]], [251, 250, 246])).toBeGreaterThanOrEqual(3);
-    expect(stands(dark[3], [dark[0], dark[1], dark[2]], [23, 24, 22])).toBeGreaterThanOrEqual(3);
+  it('has a ring that can be seen, 3 to 1 in every room', () => {
+    expect(said('.chk')).toContain('border:2.5px solid var(--field)'); // measured in tests/rooms.test.ts
   });
 });
 
-describe('a question of the welcome that is not answered yet', () => {
-  it('shows its choices as boxes to pick from, not as a switch that is off', () => {
+describe('a question that is not answered yet', () => {
+  it('shows its choices as plates to pick from, not as a switch that is off', () => {
     app.S.profile = null;
-    const h = settings.vWelcome();
-    for (const act of ['psex', 'pdiet', 'pmove']) {
-      const seg = h.slice(0, h.indexOf(`data-act="${act}"`)).match(/<div class="(seg[^"]*)"[^>]*>(?:<button[^>]*)?$/)?.[1] ?? '';
-      expect(seg, act).toMatch(/\bopen\b/);
+    const h = welcome.vWelcome();
+    for (const [act, cls] of [['psex', 'askt'], ['pdiet', 'askt four'], ['pactivity', 'askr'], ['pmove', 'askc']]) {
+      const holder = h.slice(0, h.indexOf(`data-act="${act}"`)).match(/<div class="([^"]*)" role="group"[^>]*>(?:<button[^>]*)?$/)?.[1] ?? '';
+      expect(holder, act).toBe(cls);
     }
     // answered: how fast to lose has a choice from the start
     expect(h).toMatch(/<div class="seg" id="pacegrp"/);
-    expect(said('.seg.open button')).toMatch(/color:var\(--ink\)/);
-    expect(said('.seg.open button')).toMatch(/border:1px solid var\(--line\)/);
-  });
-  it('says "e.g." in a box that is still empty, so 30 is not taken for an answer', () => {
-    app.S.profile = null;
-    const holders = [...settings.vWelcome().matchAll(/placeholder="([^"]*)"/g)].map((m) => m[1]);
-    expect(holders.length).toBeGreaterThan(4);
-    for (const p of holders) expect(p).toMatch(/^e\.g\. /);
+    expect(said('.seg button')).toContain('color:var(--ink)');
+    expect(said('.seg.open button')).toContain('box-shadow:inset 0 0 0 1.5px var(--line)');
   });
 });
 
 describe('Today before the first meal is logged', () => {
-  it('has a picture on each of the four meals, and each says how it stands', () => {
+  it('has a plate for each of the four meals, and each says how it stands', () => {
     const h = today.vToday();
     expect(h).not.toContain('class="quiet"');
-    const list = h.match(/<ul class="diary"[\s\S]*?<\/ul>/)![0];
-    expect([...list.matchAll(/class="mmk"/g)]).toHaveLength(4);
-    expect(read(list)).toMatch(/Breakfast ?, ?Not logged yet.*Lunch ?, ?Not logged yet.*Snacks ?, ?Not logged yet.*Dinner ?, ?Tap to log your dinner/);
+    const list = h.match(/<ul class="mealp"[\s\S]*?<\/ul>/)![0];
+    expect([...list.matchAll(/class="mempty"/g)]).toHaveLength(4); // an empty steel plate with a + on it
+    expect(read(list)).toMatch(/Breakfast ?, ?Not logged.*Lunch ?, ?Not logged.*Snacks ?, ?Not logged.*Dinner ?, ?Tap to log/);
   });
   it('says it only on the very first day', () => {
     eat(addDays(T, -5), 'd', 'Paneer bhurji', 400, 30);
@@ -158,7 +136,7 @@ describe('Settings', () => {
 
 describe('the small charts of a week', () => {
   it('stand on the page without a pillar behind every day: an empty week looked full', () => {
-    for (const s of ['.stbars>span>span', '.flbars span', '.ntb>span']) expect(said(s), s).not.toMatch(/background/);
+    for (const s of ['.pls>span', '.pls>button>span']) expect(said(s), s).not.toMatch(/background/);
   });
   it('mark a day with nothing logged with a stub on the ground', () => {
     app.S.days[T] = { e: [], st: 4000, w: 500 };
@@ -168,7 +146,7 @@ describe('the small charts of a week', () => {
     expect(stubs(water.waterSheet().body)).toBe(6);
     expect(stubs(foodLogSheet().body)).toBe(6);
     expect(stubs(nutritionSheet('m').body)).toBe(6);
-    for (const s of ['.stbars i.none', '.flbars i.none', '.ntb i.none']) expect(said(s), s).toMatch(/height:4px/);
+    expect(said('.pls i.none')).toMatch(/height:5px/);
   });
 });
 
@@ -237,18 +215,20 @@ describe('asking what was done', () => {
 });
 
 describe('Estimate calories without a photo', () => {
-  it('is not greyed out: a tap says what is missing', () => {
+  // It stood there greyed out, then as a button that said what was missing. Now it comes with the photo.
+  it('is not there before there is one, and a tap that comes too early says what is missing', () => {
     ai.openAi('photo', 'd');
-    const { body } = ai.aiSheet();
-    expect(body).toMatch(/<button class="btn wide aigo" data-act="aiask" style/);
-    const src = readFileSync('src/views/ai.ts', 'utf8');
-    expect(src).toContain('Take a photo first, or choose one from your phone');
+    const { body, foot } = ai.aiSheet();
+    expect(foot).toMatch(/class="fput none"[^>]*><button class="btn wide" data-act="aiask">Estimate calories</);
+    expect(body).toContain('class="aishot"');
+    expect(body).not.toContain('disabled');
+    expect(readFileSync('src/views/ai.ts', 'utf8')).toContain('Take a photo first, or choose one from your phone');
   });
 });
 
 describe('edges that line up', () => {
   it('ends the close button of a sheet where its cards end', () => {
-    expect(said('.sheet-h')).toMatch(/padding:8px 16px 8px 16px|padding:8px 16px(?:;|$)/);
+    expect(said('.sheet-h')).toMatch(/padding:9px 16px 8px(?:;|$)/);
   });
   it('starts the switches and labels in a card where its text starts', () => {
     expect(said('.trend .seg')).not.toMatch(/margin:0 -4px/);
@@ -257,41 +237,6 @@ describe('edges that line up', () => {
   it('lights every main button the same', () => {
     expect(css).not.toMatch(/\.btn\.blue/);
     for (const f of ['food', 'progress']) expect(readFileSync(`src/views/${f}.ts`, 'utf8'), f).not.toMatch(/class="btn blue/);
-  });
-});
-
-describe('the small picture beside an exercise', () => {
-  const ill = readFileSync('src/illustrations.ts', 'utf8');
-  it('shows the person in the middle of the movement: Squat was a man standing, Plank a man kneeling', async () => {
-    const { exThumb } = await import('../src/illustrations');
-    const { EX } = await import('../src/data/workouts');
-    const face = [...ill.matchAll(/^ {2}(\w+): \[(\d+), (\d+), (\d+)\],$/gm)].map((m) => [m[1], +m[2], +m[3], +m[4]] as const);
-    expect(face.map((f) => f[0]).sort()).toEqual(Object.keys(EX).sort());
-    for (const [k, x, y, side] of face) {
-      // the photo is 960 by 320, two moments beside each other: the square stays inside one of them
-      expect(x + side <= 480 || x >= 480, `${k} crosses into the other moment`).toBe(true);
-      expect(x + side, k).toBeLessThanOrEqual(960);
-      expect(y + side, k).toBeLessThanOrEqual(320);
-      const style = exThumb(k, '', '').match(/style="([^"]+)"/)![1];
-      expect(style).toContain(`url(demos/${k}.jpg)`);
-      expect(style).toMatch(/background-size:auto \d+(\.\d+)?%;background-position:\d+(\.\d+)?% \d+(\.\d+)?%$/);
-    }
-    for (const k of ['squat', 'plank', 'lateral', 'curl', 'hammer', 'knee', 'hipthrust']) expect(face.find((f) => f[0] === k)![1], k).toBeGreaterThanOrEqual(480);
-    for (const k of ['deadlift', 'rdl', 'bench']) expect(face.find((f) => f[0] === k)![1], k).toBeLessThan(480);
-  });
-
-  it('is of one kind in one workout: among four drawings the plank is drawn too', () => {
-    const plan = (x: [string, number, string, number][]) => {
-      const s = { id: 's', day: 'x', date: T, t0: Date.now(), done: 0, ex: Object.fromEntries(x.map(([k]) => [k, [{}]])), plan: x };
-      app.S.lifts = { s } as never;
-      app.S.active = 's';
-      return train.vSession(s as never);
-    };
-    const home = plan([['bwsquat', 1, '10', 60], ['pushup', 1, '5', 60], ['bridge', 1, '12', 45], ['plank', 1, '20-40 s', 45]]);
-    expect(home).not.toContain('demos/plank.jpg)');
-    expect(home).toMatch(/data-pose="plank"/);
-    const gym = plan([['squat', 1, '5-8', 60], ['bench', 1, '5-8', 60], ['plank', 1, '30-45 s', 45]]);
-    expect(gym).toContain('demos/plank.jpg)');
   });
 });
 
@@ -340,11 +285,13 @@ const workout = (day: string, name: string): Session => {
 
 describe('a row that opens or chooses something', () => {
   it('has an arrow: the exercises to swap to and the past workouts looked like plain text', async () => {
-    const h = train.exchangeSheet(workout('LA', 'Lower body A'), 'squat').body;
-    const rows = h.match(/<button class="ri to" data-act="exto"[\s\S]*?<\/button>/g)!;
-    expect(rows.length).toBeGreaterThan(10);
+    const w = workout('LA', 'Lower body A');
+    app.setState({ ...app.S, active: w.id, lifts: { [w.id]: w } });
+    const h = train.exchangeSheet(w, 'squat').body;
+    const rows = h.match(/<button class="ri to expic" data-act="exto"[\s\S]*?<\/button>/g)!;
+    expect(rows.length).toBe(5);
     for (const r of rows) expect(r).toContain('<svg class="go"');
-    expect(read(h)).toContain('These work the same muscles. Tap one to use it instead.');
+    expect(read(h)).toContain('These work the same muscles');
     const { logActivity } = await import('../src/logic');
     app.setState({ ...app.S, active: null, lifts: {} });
     logActivity(T, 'Walk', 40);
@@ -354,11 +301,9 @@ describe('a row that opens or chooses something', () => {
 });
 
 describe('a box to type in', () => {
-  it('has an edge of 3 to 1, as the circle beside it has: in dark mode it was 1.26 to 1', () => {
-    const [light, dark] = pair(css.match(/--field:(light-dark\([^;]+\));/)?.[1] ?? '');
-    expect(stands(light[3], [light[0], light[1], light[2]], [251, 250, 246])).toBeGreaterThanOrEqual(3);
-    expect(stands(dark[3], [dark[0], dark[1], dark[2]], [24, 25, 26])).toBeGreaterThanOrEqual(3);
-    expect(said('input')).toContain('border:1px solid var(--field)');
+  it('is a cream box, 3 to 1 on every wall by itself', () => {
+    expect(said('input')).toContain('background:var(--cream)');
+    for (const r of WHITE_WORDS) for (const [on, bg] of Object.entries(grounds(r))) expect(ratio(paint('var(--cream)', r, bg), bg), `${on} of ${r.name}`).toBeGreaterThanOrEqual(3);
   });
 });
 
@@ -381,7 +326,7 @@ describe('a past workout', () => {
   it('has the name its plan has now, not the one from before the plans were put in plain words', async () => {
     const { sessionName } = await import('../src/logic');
     const s = workout('UA', 'Upper A');
-    expect(sessionName(s)).toBe('Upper body A');
+    expect(sessionName(s)).toBe('Chest and back, heavier');
     // a name the person gave stays
     s.name = 'Push day';
     expect(sessionName(s)).toBe('Push day');
@@ -391,13 +336,10 @@ describe('a past workout', () => {
   });
 });
 
-describe('the + menu with AI logging on', () => {
-  it('has a camera button that looks like the tiles under it and says Photo', async () => {
-    const first = readFileSync('src/views/aifirst.ts', 'utf8');
-    expect(first).toMatch(/<button class="card qcam" data-act="\$\{snap\}">\$\{CAMERA\}<b>Photo<\/b><span class="sr"> of your meal<\/span><\/button>/);
-    expect(said('.qcam')).not.toMatch(/background|border:0/); // the card's own
-    // beside each other at 200% text on a 320 px screen, "keyboard’s" broke in two
-    expect(said('.hugetext .qai')).toContain('flex-direction:column');
+describe('the photo of a meal', () => {
+  it('is one tap away beside the field, in a button that says Photo, and stands under it where words are large', () => {
+    expect(readFileSync('src/views/food.ts', 'utf8')).toContain('<button class="fsnap" data-act="logsnap">${camSvg}<b>Photo</b><span class="sr"> of your meal</span></button>');
+    expect(said('.bigtext .fsay')).toContain('flex-wrap:wrap');
   });
 });
 
