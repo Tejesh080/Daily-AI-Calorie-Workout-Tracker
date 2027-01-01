@@ -110,8 +110,8 @@ describe('a product by its barcode', () => {
 
 describe('the first amount of a food is what one person has', () => {
   it.each([
-    ['rice', '1 bowl', 194], ['bhindi', '1 bowl', 184], ['bhindi masala', '1 bowl', 184], ['dairy milk', '1 bar', 235], ['lays', '1 small packet', 133], ['chicken biryani', '1 plate', 260],
-    ['soya chunks', '30 g', 110], ['pakora', '3 pakoras', 290], ['bread pakora', '1 small plate', 378], ['paneer pakora', '1 small plate', 387], ['oreo', '2 biscuits', 130],
+    ['rice', '1 bowl', 194], ['bhindi', '1 bowl', 184], ['bhindi masala', '1 bowl', 184], ['dairy milk', '1 bar', 235], ['lays', '1 small packet', 133], ['chicken biryani', '1 plate', 477],
+    ['soya chunks', '30 g', 110], ['pakora', '3 pakoras', 242], ['bread pakora', '1 small plate', 329], ['paneer pakora', '1 small plate', 329], ['oreo', '2 biscuits', 130],
   ])('%s: %s', (q, label, kcal) => {
     const f = findFoods(q)[0];
     expect(f.portions[0][0]).toBe(label);

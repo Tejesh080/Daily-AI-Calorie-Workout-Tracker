@@ -335,7 +335,9 @@ const INDIAN: [RegExp, string, number][] = [
   [/\bcake$/i, '1 slice', 65],
   [/tandoori chicken|handvo|^(?!.*tandoori fish).*\bfish\b(?! (cutlet|tikka))/i, '1 piece', 130],
   [/chaat|bhel puri/i, '1 plate', 150],
-  [/pav bhaji|tikka|manchurian|gobi 65|tandoori fish/i, '1 plate', 200],
+  // The table's own fifth of its pot: the bhaji with two buttered pav.
+  [/^pav bhaji/i, '1 plate (with 2 pav)', 580],
+  [/tikka|manchurian|gobi 65|tandoori fish/i, '1 plate', 200],
   [/chicken/i, '1 bowl', 200],
   [/icing|frosting|\b(jam|jelly|marmalade|preserves|murabba|pickle|pickled|achar|chutney|dressing|ketchup|mayonnaise|baghar|puree)\b|^(?!.* in ).*\bsauce\b/i, '1 tablespoon', 20],
   [/\bdip\b/i, '1 tablespoon', 30],

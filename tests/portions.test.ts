@@ -139,7 +139,7 @@ describe('the amounts of a US food', () => {
     expect(usual('Sweet Lassi (Meethi lassi)')).toEqual(['1 glass (250 ml) 250']);
     expect(usual('Rasgulla')).toEqual(['1 piece 50']);
     expect(usual('Butter chicken')).toEqual(['1 bowl 200']);
-    expect(usual('Vegetable cutlet')).toEqual(['1 cutlet 110']);
+    expect(usual('Vegetable cutlet')).toEqual(['1 cutlet 112']);
     expect(usual('Papad')).toEqual(['1 papad 10']);
     const without = all.filter((f) => f.src === 'i' && !f.portions.length).map((f) => f.name);
     expect(without).toEqual([]);

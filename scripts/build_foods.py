@@ -283,6 +283,9 @@ RECIPES = [
     ("Bisi bele bath, home style", [("Rice, white, cooked, no added fat", 150), ("Pigeon peas (red gram), mature seeds, cooked, boiled, without salt", 90), ("Carrots, raw", 20), ("Beans, snap, green, raw", 20), ("Green peas, frozen, cooked, no added fat", 15), ("Tamarinds, raw", 3), ("Ghee, clarified butter", 8), ("Cashews, unsalted", 5), (WATER, 60), ("Salt, table", 2), ("Spices, chili powder", 1)], [("1 bowl", 250)], 1.0),
     # The filling of a litti is sattu, which is roasted chana ground to flour.
     ("Litti chokha, home style", [("Wheat flour, whole-grain (Includes foods for USDA's Food Distribution Program)", 90), ("Roasted chana (chickpeas)", 45), (WATER, 55), ("Ghee, clarified butter", 12), ("Onions, raw", 20), ("Eggplant, cooked, boiled, drained, without salt", 100), ("Potato, boiled, NFS", 50), ("Tomatoes, raw", 40), ("Oil, mustard", 5), ("Salt, table", 3)], [("1 plate (3 litti)", 400)], 0.96),
+    # Added on 1 January 2027: the only chicken biryani was the one of the US survey, 104 kcal in 100 g, half of the vegetable
+    # biryani beside it. A family's pot: 200 g of raw basmati, 350 g of chicken on the bone, onions fried brown, oil and ghee.
+    ("Chicken biryani, home style", [("Rice, white, cooked, no added fat", 580), ("Chicken thigh, baked, broiled, or roasted, skin not eaten, from raw", 230), ("Yogurt, whole milk, plain", 100), ("Onions, raw", 150), ("Tomatoes, raw", 60), ("Canola oil", 30), ("Ghee, clarified butter", 15), ("Milk, whole", 30), ("Garlic, raw", 10), ("Ginger root, raw", 10), ("Spices, chili powder", 3), ("Spices, turmeric, ground", 1), ("Salt, table", 7)], [("1 plate", 300), ("1 bowl", 200)], 0.9),
 ]
 
 
