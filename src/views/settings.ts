@@ -396,7 +396,7 @@ onOtherLog(() => new Promise((r) => {
 sheetView('whose', () => ({
   title: 'Whose log is this?',
   body: `<p class="note">The log on this phone belongs to another account. It is not in yours.</p><div class="stack12" style="margin-top:12px"><button class="btn wide" data-act="whoseaside">Open my own log</button><button class="ghost wide" data-act="whoseadd">Add it to my account</button></div>
-  <p class="note" style="margin-top:12px">With your own, the other log leaves this phone and is back when its account signs in here. Add it only if both accounts are yours: it then goes to your other phones too.</p>`,
+  <p class="note" style="margin-top:12px">With your own, the other log leaves this phone and is back when its owner signs in here again. Add it only if both accounts are yours: it then goes to your other phones too.</p>`,
 }));
 function whoIs(a: 'add' | 'aside') {
   const r = answer;

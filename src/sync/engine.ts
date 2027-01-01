@@ -33,6 +33,10 @@ export interface SyncMeta {
   started: boolean;
   /** Whose account this progress belongs to: another account starts afresh. */
   user?: string;
+  /** Whose it is, also once the account is deleted: their address at Google as a hash (whoIs()). A new account of the same person has another `user`. */
+  who?: string;
+  /** Signed out here with the log left on the phone: the account was there and had its say. Any other end may have taken the account along. */
+  left?: true;
   /** What this phone uploaded since the last download that was finished, as the server numbered it: its own changes, when they come back down. */
   mine?: string[];
   /** The records that hold several things (holdsParts()) as the account had them last, by key: where a change on each of two phones began. */

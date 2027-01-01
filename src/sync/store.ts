@@ -11,7 +11,8 @@ import { META_KEY } from './hook';
 const BACKUP_KEY = 'backup-before-sync';
 /**
  * The log of an account that is signed out, put aside while another one uses this phone. Only one with something its account
- * does not have yet; everything else is in that account (putAside() in src/sync/account.ts).
+ * may not have; everything else is in that account (putAside() in src/sync/account.ts). `user`: the account's id, or the name
+ * asideOf() gives a person whose account may be deleted.
  */
 export interface Aside { state: State; meta: SyncMeta }
 export async function saveAside(user: string, s: State, meta: SyncMeta): Promise<void> {
@@ -28,9 +29,11 @@ const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 
 
 function isMeta(v: unknown): v is SyncMeta {
   if (!isObj(v)) return false;
-  const { cursor, outbox, base, started, user, mine, copies, sent } = v;
+  const { cursor, outbox, base, started, user, who, left, mine, copies, sent } = v;
   return (
     (user === undefined || typeof user === 'string') &&
+    (who === undefined || typeof who === 'string') &&
+    (left === undefined || left === true) &&
     (mine === undefined || (Array.isArray(mine) && mine.every((x) => typeof x === 'string'))) &&
     (copies === undefined || (isObj(copies) && Object.values(copies).every(isObj))) &&
     (sent === undefined || isObj(sent)) &&

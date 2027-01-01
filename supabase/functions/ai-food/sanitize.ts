@@ -520,6 +520,12 @@ const keyOf = (word: string): Said => (/^k?cal/.test(word) ? 'kcal' : word[0] ==
 /** Words that make a number mean something else than what one food held: a share, one of several, a limit, a correction. */
 const UNCLEAR = /\b(per|each|every|half|quarter|third|two|three|four|five|six|seven|eight|nine|ten|double|twice|times|not|than|instead|without|under|over|left|target|goal|more|less)\b|[/×*%]|\d\s*x\b|\bx\s*\d/;
 
+/** After a number that was given comes the end, the next number or a word that leads on. Any other word makes one name of it: "fat free", "protein powder". */
+const ENDS = new RegExp(`^\\s*(?:$|[^a-z\\s]|(?:and|with|plus|in|total|altogether|approx|approximately|only|from|${NAMES})\\b)`);
+/** Before it, a word that makes it a kind of food: "low fat", "whey protein". */
+const KIND = /\b(?:low|lower|high|full|half|no|non|zero|reduced|less|rich|extra|lean|whey|soya?|pea|plant|vegan|casein|milk)[\s-]*$/;
+const UNIT = '(?:gr|kg|ml|l|litres?|liters?)\\b';
+
 /**
  * The calories, protein, carbs and fat in the person's words, "900 calories, 40 g protein", for a meal of one food. Only
  * where they can mean one thing: with any other number or doubt in the words, there are none, and the AI judges.
@@ -528,9 +534,18 @@ export function saidIn(text: string): Partial<Record<Said, number>> {
   const t = text.toLowerCase().replace(/(\d),(?=\d{3}(?!\d))/g, '$1').replace(/(\d),(?=\d)/g, '$1.');
   if (UNCLEAR.test(t)) return {};
   type Hit = { key: Said; n: number; at: number; from: number; to: number };
+  const hit = (m: RegExpMatchArray, word: string, num: string, gram: string | undefined): Hit | null => {
+    const from = m.index!,
+      to = from + m[0].length,
+      key = keyOf(word);
+    // In the name of a food the word is no number: "1 protein shake" logged 1 g of protein, "low fat 200g curd" 200 g of fat.
+    if (key !== 'kcal' && (!gram || !ENDS.test(t.slice(to)))) return null;
+    return { key, n: +num, at: from + m[0].indexOf(num), from, to };
+  };
+  const all = (re: string, f: (m: RegExpMatchArray) => Hit | null) => [...t.matchAll(new RegExp(re, 'g'))].map(f).filter((h): h is Hit => !!h);
   // "40 g protein" and "protein: 40 g". `at` is where the number stands.
-  const before: Hit[] = [...t.matchAll(new RegExp(`(\\d+(?:\\.\\d+)?)\\s*(?:g|gm|gms|grams?)?\\s*(?:of\\s+)?(${NAMES})\\b`, 'g'))].map((m) => ({ key: keyOf(m[2]), n: +m[1], at: m.index, from: m.index, to: m.index + m[0].length }));
-  const after: Hit[] = [...t.matchAll(new RegExp(`\\b(${NAMES})\\b\\s*(?:[:=]|is|are|was|of|about|around)?\\s*(\\d+(?:\\.\\d+)?)\\s*(?:(?:g|gm|gms|grams?)\\b)?`, 'g'))].map((m) => ({ key: keyOf(m[1]), n: +m[2], at: m.index + m[0].indexOf(m[2]), from: m.index, to: m.index + m[0].length }));
+  const before = all(`(\\d+(?:\\.\\d+)?)\\s*(g|gm|gms|grams?)?\\s*(?:of\\s+)?(${NAMES})\\b`, (m) => hit(m, m[3], m[1], m[2]));
+  const after = all(`\\b(${NAMES})\\b\\s*(?:[:=]|is|are|was|of|about|around)?\\s*(\\d+(?:\\.\\d+)?)(?![\\d.])\\s*(?:(g|gm|gms|grams?)\\b|(?!${UNIT}))`, (m) => (KIND.test(t.slice(0, m.index)) || (m[3] && keyOf(m[1]) === 'kcal') ? null : hit(m, m[1], m[2], m[3])));
   // "40 g protein 96 g carbs" reads both ways: the way that gives every number a name is the one that was meant.
   const both = before.some((a) => after.some((b) => a.at === b.at));
   if (both && before.length === after.length) return {};

@@ -8,7 +8,7 @@ import { noteError } from '../crash';
 import { inProgress, prune } from '../logic';
 import { timeLimit, today } from '../util';
 import { SyncEngine, emptyMeta, hashData, type SyncMeta } from './engine';
-import { applyRecord, holdsParts, recKey, recName, toRecords, mergeRecord } from './records';
+import { applyRecord, holdsParts, recKey, recName, toRecords, mergeRecord, type Op } from './records';
 import { SyncRunner } from './runner';
 import { rpcServer } from './server';
 import { dropAside, loadAside, loadBackup, loadMeta, saveAside, saveBackup, saveMeta } from './store';
@@ -224,13 +224,18 @@ function endedElsewhere(msg: string, wait = 0) {
   else say();
 }
 
+/** Whose notes these are, by the address at Google: kept as a hash, since nobody has to be able to read it there. */
+const whoIs = async (email?: string) => (email ? sha256Hex(email.trim().toLowerCase()) : undefined);
+/** What is kept once an account is deleted: whose it was. With an account made later, everything on this phone goes up again. */
+const afterwards = (m: SyncMeta | null): SyncMeta => ({ ...emptyMeta(), ...(m?.who && { who: m.who }) });
+
 /** The account was deleted on the website or on another phone: this phone's session goes too. */
 let ending: Promise<void> | null = null;
 const accountGone = () => (ending ??= (async () => {
   if (!runner) return;
+  const was = meta;
   stopSync();
-  // Nothing is in an account any more: with one made later, everything on this phone goes up again.
-  void saveMeta(emptyMeta()).catch(() => {});
+  void saveMeta(afterwards(was)).catch(() => {});
   await leave();
   if (!S.profile) return;
   render(); // only now is nobody signed in: Settings showed the account of before
@@ -255,28 +260,39 @@ async function stillThere(): Promise<boolean | null> {
 
 /**
  * The log on this phone belongs to another account, which is signed out. It leaves the phone, for the one that signs in now to
- * have their own. What that account does not hold yet is kept beside, with how far syncing was, until it signs in here again.
+ * have their own. What that account may not hold is kept beside, with how far syncing was, until its person signs in here again:
+ * what it never got, and all of it where the session ended by itself, for then the account can be deleted and this the only copy.
  */
 async function putAside(m: SyncMeta) {
   const e = new SyncEngine({ server: rpcServer(sb()), meta: m, getState: () => S });
   // A workout in progress is in no account.
-  if (e.unsent() || inProgress()) await saveAside(m.user!, S, m);
+  if (e.unsent() || inProgress() || !m.left) await saveAside(m.left || !m.who ? m.user! : asideOf(m.who), S, m);
   await clearPhone(true);
   drawAdopted();
 }
+/** The name of a log put aside whose account may be deleted: its person comes back with another one. */
+const asideOf = (who: string) => `who-${who}`;
 /**
- * What was put aside for this account comes back. On a phone that has a log of its own by now, only what the account never
+ * What was put aside for this account or this person comes back. On a phone that has a log of its own by now, only what the account never
  * got is added to it. It is let go only once it is saved here: the app can be closed at any moment, and until then that was
  * the only copy.
  */
-async function bringBack(user: string, m: SyncMeta): Promise<SyncMeta> {
-  const kept = await loadAside(user);
+async function bringBack(user: string, who: string | undefined, m: SyncMeta): Promise<SyncMeta> {
+  for (const name of [user, ...(who ? [asideOf(who)] : [])]) m = await bringOne(name, user, m);
+  return m;
+}
+async function bringOne(name: string, user: string, m: SyncMeta): Promise<SyncMeta> {
+  const kept = await loadAside(name);
   if (!kept) return m;
+  // In a new account there is nothing of it yet.
+  const same = kept.meta.user === user,
+    notes = same ? kept.meta : emptyMeta(),
+    waiting: Pick<Op, 'kind' | 'id' | 'data' | 'deleted'>[] = same ? kept.meta.outbox : [...toRecords(kept.state).values()];
   const empty = !S.profile;
   if (empty) replaceState(kept.state);
   else {
     const here = toRecords(S);
-    for (const op of kept.meta.outbox) {
+    for (const op of waiting) {
       if (op.deleted || !op.data) continue;
       const key = recKey(op.kind, op.id),
         own = here.get(key);
@@ -289,11 +305,11 @@ async function bringBack(user: string, m: SyncMeta): Promise<SyncMeta> {
   }
   const saved = await flushSave();
   if (empty) {
-    if (saved) await saveMeta({ ...kept.meta, user });
+    if (saved) await saveMeta({ ...notes, user });
     drawAdopted();
   }
-  if (saved) await dropAside(user);
-  return empty ? kept.meta : m;
+  if (saved) await dropAside(name);
+  return empty ? notes : m;
 }
 
 /**
@@ -307,16 +323,20 @@ async function begin(first: boolean) {
   if (!user) return;
   stopSync();
   let m = await loadMeta();
+  const who = await whoIs(user.email);
   // The same account as last time carries on where it stopped, so what changed while signed out goes up as a change,
   // and what was deleted elsewhere stays deleted. Another account starts afresh, and is asked first whose log this is: on a
   // family's phone one person's whole log went into the other's account, and from there to their other phones.
-  if (m.user && user.id && m.user !== user.id) {
-    if (S.profile && (await whoseLog()) === 'aside') await putAside(m);
+  // The same person with a new account is not asked: the one before was deleted, and this phone may have the only copy.
+  if ((m.user || m.who) && user.id && m.user !== user.id) {
+    if (!(who && who === m.who) && S.profile && (await whoseLog()) === 'aside') await putAside(m);
     m = emptyMeta();
   }
   if (user.id) {
-    m = await bringBack(user.id, m);
+    m = await bringBack(user.id, who, m);
     m.user = user.id;
+    if (who) m.who = who;
+    delete m.left;
   }
   if (first && !(await loadBackup())) await saveBackup(S, Date.now());
   hadLog = !!S.profile;
@@ -386,13 +406,18 @@ const startSync = (first: boolean): Promise<void> => (starting ??= begin(first).
 
 /** At start-up on a phone with a saved session, and in a window of the website when another one has signed in: carry on syncing. */
 export async function resumeSync(): Promise<void> {
-  const was = signedInHere();
+  const was = signedInHere(),
+    { email } = savedUser();
   const { data } = await sb().auth.getSession();
   // No session can also mean it ran out and there is no network to renew it: the person is still signed in.
   if (data.session || signedInHere()) await startSync(!(await loadBackup()));
   // The saved session could not be renewed, and the library took it off the phone: the account was deleted on the
   // website or on another phone while the app was closed.
   else if (was && S.profile) {
+    // Notes of a version that did not keep whose they are learn it from the session that is going.
+    const m = await loadMeta(),
+      who = await whoIs(email);
+    if (m.user && !m.who && who) await saveMeta({ ...m, who });
     render(); // Settings had the account in it still, with a page behind the line that did not open
     toast(SIGNED_OUT);
   }
@@ -447,7 +472,7 @@ export async function signOut(removeLocal: boolean): Promise<'ok' | 'gone' | str
   stopSync();
   if (removeLocal) await clearPhone(true);
   // Kept on this phone, the data also keeps its place in the account for the next time this person signs in.
-  else await saveMeta(m ?? emptyMeta());
+  else await saveMeta({ ...(m ?? emptyMeta()), left: true });
   return 'ok';
 }
 
@@ -455,9 +480,10 @@ export async function signOut(removeLocal: boolean): Promise<'ok' | 'gone' | str
 export async function deleteAccount(): Promise<'ok' | string> {
   const { error } = await sb().rpc('delete_my_account', {}).abortSignal(timeLimit(GIVE_UP_MS));
   if (error) return 'Couldn’t delete the account. Check your connection and try again.';
+  const was = meta;
   await leave();
   stopSync();
-  await saveMeta(emptyMeta());
+  await saveMeta(afterwards(was));
   return 'ok';
 }
 

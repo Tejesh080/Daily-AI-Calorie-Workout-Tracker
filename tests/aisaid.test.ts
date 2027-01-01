@@ -27,6 +27,12 @@ describe('the numbers in a description', () => {
     ['1 scoop whey 30 g, 120 calories, 24 grams protein', { kcal: 120, protein: 24 }],
     ['Amul high protein lassi 250 ml 15,5 g protein', { protein: 15.5 }],
     ['about 900 calories', { kcal: 900 }],
+    ['1 protein shake, 24 g protein', { protein: 24 }],
+    ['1 protein shake 160 calories', { kcal: 160 }],
+    ['150g fat free curd 68 calories', { kcal: 68 }],
+    ['1 protein bar with 20 g protein and 200 calories', { kcal: 200, protein: 20 }],
+    ['low fat 200g curd, fat 3 g', { fat: 3 }],
+    ['whey with 24 g of protein in milk', { protein: 24 }],
   ])('are read from "%s"', (text, want) => expect(saidIn(text)).toEqual(want));
   it.each([
     'Numero Uno pizza',
@@ -44,6 +50,19 @@ describe('the numbers in a description', () => {
     'pizza 900 calories protein 40 carbs 96 fat 27',
     '7 Up 330 ml 140 calories',
     '900 kJ',
+    // A word in the name of a food is no number the person gave (audit, 31 December 2026: 1 g of protein, 150 g and 200 g of fat).
+    '1 protein shake',
+    '1 protein bar',
+    '150g fat free curd',
+    'low fat 200g curd',
+    'curd low fat 200 g',
+    'high protein 200 g paneer',
+    '30 g protein powder in water',
+    'whey protein 30 g',
+    '250 ml high protein 250 ml milk',
+    '1 low calorie 200 ml drink',
+    '50 g carb smart bread',
+    'pizza protein 40',
   ])('are left to the AI when they can mean something else: "%s"', (text) => expect(saidIn(text)).toEqual({}));
 });
 
@@ -65,6 +84,12 @@ describe('a food the person gave numbers for', () => {
   it('gets the calories of the protein that was added when only protein was given', async () => {
     const { items } = await read('Numero Uno pizza, 46 g protein', [PIZZA]);
     expect(nums(items[0])).toEqual([840, 46, 96, 28]);
+  });
+  it('keeps the numbers of the AI where its name has the word in it', async () => {
+    const curd = { name: 'Fat free curd', search: 'curd, fat free', grams: 150, kcal: 68, protein: 6.5, carbs: 9.3, fat: 0.3 };
+    expect(nums((await read('150g fat free curd', [curd])).items[0])).toEqual([68, 6.5, 9.3, 0.3]);
+    const shake = { name: 'Protein shake', search: 'protein shake', grams: 300, kcal: 160, protein: 24, carbs: 9, fat: 3 };
+    expect(nums((await read('1 protein shake', [shake])).items[0])).toEqual([160, 24, 9, 3]);
   });
   it('is not touched where the numbers cannot be true for it, came off a label, or there are several foods', async () => {
     expect(nums((await read('pizza 9000 calories', [PIZZA])).items[0])).toEqual([800, 36, 96, 28]);

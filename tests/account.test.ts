@@ -314,7 +314,7 @@ describe('an account that was deleted somewhere else', () => {
     expect(said()).toBe('Your account was deleted, so this phone is signed out. Everything you logged is still on this phone.');
     // nothing is taken to be in an account any more: with one made later, everything goes up again
     const { loadMeta } = await import('../src/sync/store');
-    await vi.waitFor(async () => expect(await loadMeta()).toEqual({ cursor: 0, outbox: [], base: {}, started: false }));
+    await vi.waitFor(async () => expect(await loadMeta()).toEqual({ cursor: 0, outbox: [], base: {}, started: false, who: expect.any(String) })); // nothing of the account, only whose it was
     // and the next time the app is opened it is simply signed out
     await p.app.flushSave();
     const again = await open();
@@ -739,6 +739,96 @@ describe('two people on one phone', () => {
     await clearPhone();
     const { loadAside } = await import('../src/sync/store');
     expect(await loadAside('u1')).toBeNull();
+  });
+});
+
+// The audit of 31 December 2026: an account deleted on the website or on another phone, and the same person signing in here
+// again. Google's address is the same and the account is a new one, so the phone asked whose log it was, as of a stranger.
+// Its main button, the X and Back all took the only copy there was off the phone.
+describe('the same person after the account was deleted elsewhere', () => {
+  const again = { id: 'u9', email: 'Person@Example.com' }; // a new account, and a capital letter more
+  const log = { '2026-12-01': 90, '2026-12-02': 89.5 };
+  /** Signed in with everything in the account. */
+  async function signedIn() {
+    const p = await open((d) => ((d.profile = profile), Object.assign(d.weights, log)));
+    await p.account.signIn();
+    await p.app.flushSave();
+    return p;
+  }
+  const ends: Record<string, (p: Awaited<ReturnType<typeof open>>) => Promise<Awaited<ReturnType<typeof open>>>> = {
+    'the session ends while the app is open': async (p) => (sessionEnded(), await new Promise((r) => setTimeout(r, 5)), p),
+    'the session ended while the app was closed': async () => {
+      net.revoked = true;
+      const p = await open();
+      await p.account.resumeSync();
+      net.revoked = false;
+      return p;
+    },
+    'a round finds the account gone': async (p) => {
+      net.gone = true;
+      p.app.S.weights['2026-12-02'] = 89.5;
+      (await import('../src/sync/hook')).syncChanged();
+      p.app.S.weights['2026-12-03'] = 89;
+      await p.hook.syncNow();
+      await vi.waitFor(() => expect(p.hook.signedInHere()).toBe(false));
+      delete p.app.S.weights['2026-12-03'];
+      net.gone = false;
+      return p;
+    },
+    'the account was deleted from this phone': async (p) => (expect(await p.account.deleteAccount()).toBe('ok'), p),
+  };
+  /** Signs in, and answers the question about the log, if it comes, as a closed sheet does. */
+  async function signInAs(p: Awaited<ReturnType<typeof open>>, u: typeof user) {
+    nowIs(u);
+    const asked = vi.fn(async () => 'aside' as const);
+    p.hook.onOtherLog(asked);
+    expect(await p.account.signIn()).toBe('ok');
+    return asked;
+  }
+  for (const [how, end] of Object.entries(ends)) {
+    it(`is asked nothing and keeps the log, which goes into the new account: ${how}`, async () => {
+      const p = await end(await signedIn());
+      expect(p.app.S.weights).toEqual(log);
+      const asked = await signInAs(p, again);
+      expect(asked).not.toHaveBeenCalled();
+      expect(p.app.S.weights).toEqual(log);
+      expect(inAccount('weight/2026-12-01')).toEqual({ kg: 90 });
+    });
+    it(`gets the log back after somebody else used the phone: ${how}`, async () => {
+      const p = await end(await signedIn());
+      const asked = await signInAs(p, mum);
+      expect(asked).toHaveBeenCalledTimes(1);
+      expect(p.app.S.weights).toEqual({});
+      expect(inAccount('weight/2026-12-01')).toBeUndefined();
+      expect(await p.account.signOut(true)).toBe('ok');
+      expect(await signInAs(p, again)).not.toHaveBeenCalled();
+      expect(p.app.S.weights).toEqual(log);
+      expect(inAccount('weight/2026-12-01')).toEqual({ kg: 90 });
+    });
+  }
+  it('also gets it back into a log that was begun meanwhile, whose own numbers stay', async () => {
+    const p = await ends['the session ends while the app is open'](await signedIn());
+    await signInAs(p, mum);
+    await p.account.signOut(true);
+    p.app.S.profile = profile;
+    p.app.S.weights['2026-12-02'] = 70;
+    await signInAs(p, again);
+    expect(p.app.S.weights).toEqual({ '2026-12-01': 90, '2026-12-02': 70 });
+  });
+  it('is known too where the notes are from a version that did not keep whose they were', async () => {
+    await signedIn();
+    const store = await import('../src/sync/store');
+    const { who: _w, ...old } = (await store.loadMeta()) as unknown as Record<string, unknown>;
+    await store.saveMeta(old as never);
+    const p = await ends['the session ended while the app was closed'](null as never);
+    expect(await signInAs(p, again)).not.toHaveBeenCalled();
+    expect(p.app.S.weights).toEqual(log);
+  });
+  it('is noted without the address itself', async () => {
+    const p = await signedIn();
+    await p.account.deleteAccount();
+    const { loadMeta } = await import('../src/sync/store');
+    expect(JSON.stringify(await loadMeta())).not.toMatch(/person|example/i);
   });
 });
 
