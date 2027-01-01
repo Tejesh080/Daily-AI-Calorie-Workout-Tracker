@@ -4,6 +4,10 @@ Read this first in a new session, then `AGENTS.md`, and of `docs/rules/` only th
 
 **The current plan is `docs/PLAN.md`**: the audit fixes still to do (Part A), the text cleanup (Part B), the look of the app (Part C), and the owner's decisions. The owner chose to build it in that order, one item per pull request, at most two at once. On 13 December the owner accepted every pick in section 8, and Parts C and most of D were built (#208 to #224); what is left and what waits on the owner is in the Status section. The sections below are the history up to 9 December.
 
+## Start here, 1 January 2027
+
+**The eight points the audit of 31 December 2026 wanted fixed before the launch** are built on `claude/ecstatic-hawking-tj8ocg` and wait for the owner's yes: a log that was lost when its person signed in again after the account was deleted (`SyncMeta.who`), "1 protein shake" read as 1 g of protein (server, `sanitize.ts`), fried dishes in gravy, chicken biryani, pav bhaji, water that is poured away (`tests/indianfoods.test.ts`), the camera's own pictures on Android (`dropShots()`), and the optimised store build. The false report of a wrong day's total (CALS-AND-REPS-3) is fixed there too. Going live takes two steps: main, and the function `ai-food` on the live server. The audit itself is with the owner, not in this repository.
+
 ## Start here, 31 December 2026
 
 **The app has a new look, Molten Sun, on `main` and live since 31 December 2026 (#262).** The owner chose it from ten prototypes (“Yes this looks good, save the old look safely and om new branch build this look carefully one by one”). The owner said yes to `main` the same day (“yes, merge the new look into main”). The old look is kept in the branch `old-look`, which stands where `main` stood before.
