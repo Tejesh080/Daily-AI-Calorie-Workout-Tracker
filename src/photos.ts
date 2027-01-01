@@ -182,8 +182,34 @@ export function letGo(id: string) {
     if (!everyFood().some((e) => e.pic === id)) void drop([id]);
   }, 30_000);
 }
+/** Where Android's camera puts the picture it was opened for, at full size, and how Capacitor names it (createImageFile() in its BridgeWebChromeClient). */
+const SHOTS = { path: 'Pictures', directory: Directory.External },
+  SHOT = /^JPEG_.*\.jpg$/;
+/**
+ * The camera's own pictures are let go as soon as the app has read one: several MB each, and they stayed for ever, also after
+ * "Delete all my data" (audit, 31 December 2026). `until`: one taken after that moment may still be on its way to the app.
+ */
+export async function dropShots(until = Infinity): Promise<void> {
+  if (!isNative()) return;
+  try {
+    const { files } = await Filesystem.readdir(SHOTS);
+    await Promise.all(files.filter((f) => SHOT.test(f.name) && !(f.mtime > until)).map((f) => Filesystem.deleteFile({ ...SHOTS, path: `${SHOTS.path}/${f.name}` }).catch(() => {})));
+  } catch {
+    /* no picture was ever taken, or the next start tries again */
+  }
+}
+/** Reads a picture, and lets go of the file the camera made of it, also where it cannot be read. */
+export async function readShot<T>(read: () => Promise<T>): Promise<T> {
+  const at = Date.now();
+  try {
+    return await read();
+  } finally {
+    void dropShots(at);
+  }
+}
 /** At the start: photos of meals that are gone. Never one of the last ten minutes, which another window may be logging. */
 export async function tidyPhotos() {
+  await dropShots(); // the app was closed behind the camera, or before it had read the picture
   try {
     const ids = await shelf().ids();
     if (!ids.length || waiting() || (await savedElsewhere())) return;

@@ -1,7 +1,7 @@
 import { S, flushSave, replaceState } from './app';
 import { prune } from './logic';
 import { dropFiles } from './native';
-import { clearPhotos, keepPhotos } from './photos';
+import { clearPhotos, dropShots, keepPhotos } from './photos';
 import { defaultState, kvClear, kvGet, kvPut } from './state';
 import { META_KEY, signedInHere, syncRunning } from './sync/hook';
 import { ASIDE_KEY, noAside } from './sync/aside';
@@ -23,7 +23,7 @@ export async function clearPhone(photosWait = false) {
   // Signing out is about one account; another one's log that waits here is not touched. "Delete all my data" is about the phone.
   const others = photosWait ? [ASIDE_KEY] : [];
   if (!photosWait) noAside();
-  await Promise.allSettled([kvClear(syncRunning() || signedInHere() ? [META_KEY, ...others] : others), dropFiles(), photosWait ? keepPhotos() : clearPhotos()]);
+  await Promise.allSettled([kvClear(syncRunning() || signedInHere() ? [META_KEY, ...others] : others), dropFiles(), dropShots(), photosWait ? keepPhotos() : clearPhotos()]);
 }
 
 /**

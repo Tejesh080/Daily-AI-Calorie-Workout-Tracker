@@ -1,4 +1,4 @@
-import { keepPhoto } from '../photos';
+import { keepPhoto, readShot } from '../photos';
 import { S, act, closeSheet, drawSheet, newDay, openSheet, partOf, render, renderSheet, save, sheet, sheetClosers, sheetDay, sheetView, toast } from '../app';
 import { AiError, NO_ANSWER, aiRow, askAi, carryOver, countOf, fitSaid, kindRow, labelFor, labelToDataUrl, lastSaid, mealItem, photoToDataUrl, piecesSaid, portionSaid, setPieces, siteOf, rowFood, rowVec, setRowGrams, setRowValue, wakeAi, wantsLabel, webRow, type AiRow, type Found } from '../ai';
 import { nameDish, titleFrom } from '../dish';
@@ -441,7 +441,7 @@ async function openPhoto(file: Blob) {
   Object.assign(A, { image: '', opening: true });
   wakeAi();
   redraw('.aishot,.aipick,.fput');
-  const image = await photoToDataUrl(file).catch(() => '');
+  const image = await readShot(() => photoToDataUrl(file)).catch(() => '');
   if (!here(mine)) return;
   Object.assign(A, { image: image || before, opening: false });
   redraw('.aishot,.aipick,.fput');
@@ -457,7 +457,7 @@ async function readLabel(i: number, file: Blob) {
   A.reading = i;
   haptic('tap');
   redraw('.ailbl');
-  const image = await labelToDataUrl(file).catch(() => '');
+  const image = await readShot(() => labelToDataUrl(file)).catch(() => '');
   if (!here(mine)) return;
   const out = image ? await labelFor(r, image, S.myFoods, () => A.rows[i], (x) => gramsSaid(x.g)) : 'Couldn’t open that photo. Try another one.';
   if (typeof out !== 'string') setLeft(out.left);

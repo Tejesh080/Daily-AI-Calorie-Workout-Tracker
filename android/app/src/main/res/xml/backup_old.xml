@@ -2,4 +2,5 @@
 <!-- The same as backup.xml, for Android 8 to 11. -->
 <full-backup-content>
     <exclude domain="file" path="photos/" />
+    <exclude domain="external" path="Pictures/" />
 </full-backup-content>

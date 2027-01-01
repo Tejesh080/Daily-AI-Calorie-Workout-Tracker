@@ -991,6 +991,8 @@ await step('progress weight keyboard', async () => {
 });
 // "Take a photo" opens the phone's camera, not the photo picker. AI logging needs somebody signed in, so the check puts the
 // same kind of box on the page and taps it with a real finger.
+let shots = 0;
+const cameraFiles = async () => ((await sh(`ls /sdcard/Android/data/${PKG}/files/Pictures`)).match(/JPEG_/g) ?? []).length;
 await step('camera for a photo', async () => {
   await go('today');
   await sh('pm grant com.calsandreps.app android.permission.CAMERA');
@@ -1016,6 +1018,9 @@ await step('camera for a photo', async () => {
   }
   await page.evaluate(() => document.getElementById('camtest')?.remove());
   if (!opened) throw new Error(`Take a photo did not open the camera: ${front}`);
+  // What the camera made for the app stays on the phone at full size until the app lets it go (src/photos.ts): the next start does.
+  shots = await cameraFiles();
+  note(`pictures of the camera in the app's folder: ${shots}`);
 });
 // A meal logged from a photo keeps it, as a file of the app (src/photos.ts), which no check of the website can see. The person
 // signed in and the AI's answer are stand-ins, so nothing is sent and nothing is paid for.
@@ -1205,7 +1210,7 @@ await step('the numbers of the home screen widget', async () => {
   await go('today');
   await sleep(800);
   const known = /TodayWidget/.test(await sh('dumpsys appwidget | grep TodayWidget'));
-  const xml = await sh(`run-as ${PKG} cat shared_prefs/today_widget.xml`),
+  const xml = await sh(`run-as ${PKG} cat shared_prefs/today_widget.xml || su 0 cat /data/data/${PKG}/shared_prefs/today_widget.xml`),
     kcal = xml.match(/name="kcal">([^<]*)</)?.[1] ?? '';
   const today = await page.evaluate(() => document.querySelector('#view .hero')?.textContent.replace(/\s+/g, ' ') ?? '');
   note(`the widget says "${kcal}", known to the phone: ${known}`);
@@ -1380,10 +1385,16 @@ const held = () => page.evaluate(() => new Promise((res) => {
 let before = null;
 await step('before the update', async () => {
   before = await held();
-  await device.installApk('android/app/build/outputs/apk/debug/app-debug.apk');
+  await device.installApk('android/check.apk');
   note(`installed again over ${JSON.stringify(before)}`);
 });
 await launch('updated');
+await step('the camera’s own pictures are gone after a start', async () => {
+  let left = 1;
+  for (let i = 0; i < 20 && left; i++) ((left = await cameraFiles()), left && (await sleep(1000)));
+  note(`pictures of the camera: ${shots} before, ${left} now`);
+  if (left) throw new Error(`${left} pictures of the camera are still on the phone`);
+});
 await step('an update of the app keeps everything', async () => {
   const now = await held();
   if (JSON.stringify(now) !== JSON.stringify(before)) throw new Error(`Before the update ${JSON.stringify(before)}, after it ${JSON.stringify(now)}`);

@@ -10,14 +10,14 @@ import { standIn } from './page';
 // The photo of a meal the AI read (the owner, 25 December 2026: "the food gets logged, but there is no image that is being
 // shown. If I want to see later what exactly have I tracked"). It is kept apart from the food log, so nothing that
 // goes wrong with a photo can touch what was eaten.
-const phone = vi.hoisted(() => ({ native: false, files: new Map<string, string>(), full: false, /** how many times the large size will not be deleted */ stuck: 0 }));
+const phone = vi.hoisted(() => ({ native: false, files: new Map<string, string>(), full: false, made: new Map<string, number>(), /** how many times the large size will not be deleted */ stuck: 0 }));
 vi.mock('@capacitor/core', async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
   Capacitor: { isNativePlatform: () => phone.native, getPlatform: () => (phone.native ? 'android' : 'web'), isPluginAvailable: () => true, convertFileSrc: (u: string) => u.replace('file://', 'https://localhost/_capacitor_file_') },
   registerPlugin: () => ({ update: async () => {} }),
 }));
 vi.mock('@capacitor/filesystem', () => ({
-  Directory: { Cache: 'CACHE', Data: 'DATA' },
+  Directory: { Cache: 'CACHE', Data: 'DATA', External: 'EXTERNAL' },
   Encoding: { UTF8: 'utf8' },
   Filesystem: {
     writeFile: async (o: { path: string; data: string; directory: string }) => {
@@ -30,7 +30,7 @@ vi.mock('@capacitor/filesystem', () => ({
       const at = `${o.directory}/${o.path ? `${o.path}/` : ''}`,
         names = [...phone.files.keys()].filter((k) => k.startsWith(at)).map((k) => k.slice(at.length));
       if (!names.length && o.path) throw new Error('Directory does not exist');
-      return { files: names.map((name) => ({ name, type: 'file' })) };
+      return { files: names.map((name) => ({ name, type: 'file', mtime: phone.made.get(`${at}${name}`) })) };
     },
     deleteFile: async (o: { path: string; directory: string }) => {
       if (phone.stuck && !/-s\.jpg$/.test(o.path) && phone.stuck--) throw new Error('EBUSY');
@@ -328,6 +328,40 @@ describe('what the person is told', () => {
   });
 });
 
+// The audit of 31 December 2026: the camera writes each picture at full size into a folder of the app, and nothing ever took one
+// away, not "Delete all my data" either. A few of them also ended Google's backup of the app.
+describe('the camera’s own pictures, on Android', () => {
+  const shot = (name: string, at = AT) => (phone.files.set(`EXTERNAL/Pictures/${name}`, 'x'), phone.made.set(`EXTERNAL/Pictures/${name}`, at));
+  const left = () => [...phone.files.keys()].filter((k) => k.startsWith('EXTERNAL/')).map((k) => k.slice(18));
+  beforeEach(() => void ((phone.native = true), phone.made.clear()));
+  it('go once the app has read them, and one taken meanwhile stays', async () => {
+    shot('JPEG_20261225_130000_1.jpg', AT - 1000);
+    shot('JPEG_20261225_130100_2.jpg', AT + 5000);
+    shot('somebody-elses.png', AT - 1000);
+    await photos.dropShots(AT);
+    expect(left()).toEqual(['JPEG_20261225_130100_2.jpg', 'somebody-elses.png']);
+  });
+  it('go at the next start where the app was closed before, and with "Delete all my data" and signing out', async () => {
+    shot('JPEG_a.jpg');
+    await photos.tidyPhotos();
+    expect(left()).toEqual([]);
+    for (const signingOut of [false, true]) {
+      shot('JPEG_b.jpg');
+      await clearPhone(signingOut);
+      expect(left()).toEqual([]);
+    }
+  });
+  it('are let go by both boxes of the AI sheet, read or not', () => {
+    const code = readFileSync('src/views/ai.ts', 'utf8');
+    for (const read of ['photoToDataUrl(file)', 'labelToDataUrl(file)']) expect(code).toContain(`await readShot(() => ${read})`);
+  });
+  it('are no fault where there are none, or on the website', async () => {
+    await expect(photos.dropShots()).resolves.toBeUndefined();
+    phone.native = false;
+    await expect(photos.dropShots()).resolves.toBeUndefined();
+  });
+});
+
 // Google's backup of an app stops for good once the app has more than 25 MB, and says nothing. A few months of photos are
 // more than that, so they stand in a folder of their own that the backup leaves out.
 describe('the phone’s own backup', () => {
@@ -336,7 +370,7 @@ describe('the phone’s own backup', () => {
     expect(xml('AndroidManifest.xml')).toMatch(/android:fullBackupContent="@xml\/backup_old"[\s\S]*android:dataExtractionRules="@xml\/backup"|android:dataExtractionRules="@xml\/backup"[\s\S]*android:fullBackupContent="@xml\/backup_old"/);
     for (const f of ['res/xml/backup.xml', 'res/xml/backup_old.xml']) {
       const rules = xml(f).replace(/<!--[\s\S]*?-->/g, '');
-      expect(rules.match(/<(include|exclude)[^>]*>/g), f).toEqual([`<exclude domain="file" path="photos/" />`]);
+      expect(rules.match(/<(include|exclude)[^>]*>/g), f).toEqual(['<exclude domain="file" path="photos/" />', '<exclude domain="external" path="Pictures/" />']);
     }
   });
 });
