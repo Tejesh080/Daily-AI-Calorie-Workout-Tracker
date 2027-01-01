@@ -38,8 +38,12 @@ android {
             if (testBuild) versionNameSuffix "-test.${testBuild}"
         }
         release {
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            // R8 takes out code nobody calls and shortens the rest: from 15 February 2027 Google may show a large app without
+            // it to fewer people. Capacitor's own rules keep what the page calls by name.
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // The device check tries this very build (.github/workflows/android-check.yml, "build"); the store's is signed by CI.
+            if (project.hasProperty('deviceCheck')) signingConfig signingConfigs.debug
         }
     }
 }

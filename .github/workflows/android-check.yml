@@ -27,11 +27,16 @@ on:
         description: 'Only the steps with these words in their name (and the set-up), to look into one fault in minutes'
         type: string
         default: ''
+      build:
+        description: 'The test app, or the store build with its code optimised (before a release, and after a change to a plugin)'
+        type: choice
+        options: [debug, optimised]
+        default: debug
   push:
     branches: ['audit/**']
 
 concurrency:
-  group: android-check-${{ github.ref }}-${{ inputs.gpu }}-${{ inputs.part }}-${{ inputs.only }}
+  group: android-check-${{ github.ref }}-${{ inputs.gpu }}-${{ inputs.part }}-${{ inputs.only }}-${{ inputs.build }}
   cancel-in-progress: true
 
 jobs:
@@ -69,8 +74,19 @@ jobs:
           path: ~/.android/debug.keystore
           key: android-debug-keystore-v1
       - name: Build the debug APK
+        if: inputs.build != 'optimised'
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+        run: |
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk check.apk
+      - name: Build the store's app, which the check may look into
+        # The same code as in the bundle for Google Play. Only the page may be driven from outside, as the check needs it.
+        if: inputs.build == 'optimised'
+        working-directory: android
+        run: |
+          node -e "const f='app/src/main/assets/capacitor.config.json',fs=require('fs'),c=JSON.parse(fs.readFileSync(f));c.android.webContentsDebuggingEnabled=true;fs.writeFileSync(f,JSON.stringify(c))"
+          ./gradlew assembleRelease --no-daemon -PdeviceCheck
+          cp app/build/outputs/apk/release/app-release.apk check.apk
       - name: Free disk space for the emulator
         # The Android 36 emulator needs about 7.4 GB free; remove toolchains this job never uses.
         run: |
@@ -110,7 +126,7 @@ jobs:
             if [ "$PART" = "bigtext" ]; then adb shell settings put global cached_apps_freezer disabled && adb reboot && adb wait-for-device && until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 2; done; fi
             adb shell settings put secure autofill_service null
             echo "autofill service: $(adb shell settings get secure autofill_service)"
-            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+            adb install -r android/check.apk
             node scripts/android-check.mjs || sh scripts/device-check-failed.sh
       - name: Upload screenshots and logs
         if: always()

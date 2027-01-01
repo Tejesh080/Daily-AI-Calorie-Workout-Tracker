@@ -43,6 +43,8 @@ The longest wait is the closed test: 12 testers opted in for 14 days in a row, t
 - [x] Application id changed to `com.calsandreps.app` in `capacitor.config.ts`, `android/app/build.gradle` and the Java package (`android/app/src/main/java/com/calsandreps/app/`). (Claude)
 - [ ] Create the upload key on your own PC and add the four GitHub secrets, following `docs/ANDROID.md`. (Owner)
 - [ ] Confirm the next push to `main` produces the signed `cals-and-reps-release-aab` artifact. (Claude) The bundle itself is built on every push already, until then with a key made on the spot and thrown away (first on 26 December 2026), so a fault in it shows early.
+- [x] The code of the store build is optimised (R8), as Google asks of large apps from 15 February 2027. (Claude, 1 January 2027)
+- [ ] Before the upload: the device check with “build: optimised” is green, and sign-in, Health Connect, reminders and the widget work in that build on a real phone. (Claude, Owner)
 - [ ] Use Play App Signing (the default for new apps).
 - [ ] Raise `versionCode` by one for every upload; keep `versionName` in step with `package.json`. (Claude)
 - [ ] After the first upload, check Play Console's app bundle explorer and pre-launch report for warnings (for example 16 KB memory page support). (Owner shares, Claude fixes)

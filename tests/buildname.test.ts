@@ -83,6 +83,16 @@ describe('what a build must not hold', () => {
   ])('%s', (name, text, what) => {
     expect(problems(name, Buffer.from(text), '0123456789012345678901234')).toEqual([what]);
   });
+  // Google may show an app of this size to fewer people from 15 February 2027 if its code is not optimised (audit, 31 December 2026).
+  it('lets the list of renamed classes go to Google Play, where only Google reads it, and no other map', () => {
+    expect(problems('BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map', Buffer.from('a.b -> c'))).toEqual([]);
+    expect(problems('base/assets/public/assets/index-AAAAAAAA.js.map', Buffer.from('{}'))).toEqual(['a source map']);
+    expect(problems('assets/proguard.map', Buffer.from('a.b -> c'))).toEqual(['a source map']);
+  });
+  it('has the code of the store build optimised, and the device check can try that build', () => {
+    expect(readFileSync('android/app/build.gradle', 'utf8')).toMatch(/release \{[\s\S]*minifyEnabled true[\s\S]*proguard-android-optimize\.txt/);
+    expect(readFileSync('.github/workflows/android-check.yml', 'utf8')).toContain('assembleRelease --no-daemon -PdeviceCheck');
+  });
   it('lets the app itself through', () => {
     expect(problems('crash-sdk-AAAAAAAA.js', Buffer.from('SENTRY_RELEASE __SENTRY_DEBUG__ sentry-dbid-0 map source'))).toEqual([]);
   });

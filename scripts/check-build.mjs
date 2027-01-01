@@ -8,11 +8,14 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { inflateRawSync } from 'node:zlib';
 
+/** In the bundle for Google Play: how R8 renamed the classes of the Java code. Play keeps it for its crash reports and gives it to no phone. */
+const R8_MAP = 'BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map';
+
 /** What is wrong with one file, in words. Empty when all is well. `key` is the key itself, where the build has it; it is never printed. */
 export function problems(name, bytes, key = '') {
   const has = (s) => bytes.includes(s);
   return [
-    ...(/\.map$/i.test(name) ? ['a source map'] : []),
+    ...(/\.map$/i.test(name) && name !== R8_MAP ? ['a source map'] : []),
     ...(has('sourceMappingURL=') ? ['a link to a source map'] : []),
     ...(has('sntrys_') || has('sntryu_') || (key.length > 20 && has(key)) ? ['a key for Sentry'] : []),
     ...(has('SENTRY_AUTH_TOKEN') ? ['the name of the key for Sentry'] : []),
