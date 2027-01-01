@@ -36,6 +36,7 @@ beforeEach(() => {
   app.setState(s);
   app.closeSheet();
   days.freshTrain();
+  app.ACT.calmove('1', null as never, {} as Event); // in the first days of a month a test before this one looked at the month before
   page.clear();
 });
 

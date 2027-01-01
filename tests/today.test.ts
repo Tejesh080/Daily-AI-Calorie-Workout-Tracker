@@ -753,6 +753,7 @@ describe('Lift history sheet', () => {
   it('shows the sheet with dates, sets, estimates and Best, and an empty state when there is no history', async () => {
     await seed([sess('a', '2026-11-01', [[60, 8]]), sess('b', '2026-11-10', [[62.5, 8]])]);
     const { exerciseSheet } = await import('../src/views/exercise');
+    vi.useFakeTimers({ now: new Date(2026, 11, 20, 12), toFake: ['Date'] }); // a day of another year has its year beside it
     const sheet = exerciseSheet('bench', 'sets');
     expect(sheet.title).toBe('Barbell bench press');
     expect(sheet.body).toContain('Heaviest you could lift once');
@@ -762,6 +763,7 @@ describe('Lift history sheet', () => {
     expect(sheet.body).toContain('<span class="lhd">Tue 10\u00a0Nov <small class="best">Best</small></span>');
     expect(sheet.body).toContain('data-act="pastw" data-k="b"');
     expect(sheet.body.match(/class="best"/g)).toHaveLength(1);
+    vi.useRealTimers();
     await seed([]);
     expect(exerciseSheet('bench', 'sets').body).toContain('Your sets show here after your first workout with it.');
   });
