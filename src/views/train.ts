@@ -3,7 +3,7 @@ import { finderHtml, freshList, goSvg, lately, moveRow, place } from './exlist';
 import { showBody } from './musclebody';
 import { dayDone, dayEmpty, findBtn, forDay, fromCalendar, openTrain, partsBar, showWorkout, shownWorkout, trainDay, trainPart, trainStrip } from './traindays';
 import { sinceLine, trainProgress } from './trainprogress';
-import { act, arm, ARM_MIN_MS, closeSheet, disarm, drawSheet, drawTab, forms, isArmed, keepFocus, leavers, newDay, openSheet, render, renderSheet, replaced, S, save, sheet, sheetDay, sheetView, toast, view } from '../app';
+import { act, arm, ARM_MIN_MS, drawn, closeSheet, disarm, drawSheet, drawTab, forms, isArmed, keepFocus, leavers, newDay, openSheet, render, renderSheet, replaced, S, save, sheet, sheetDay, sheetView, toast, view } from '../app';
 import { refuse, unsay } from '../feedback';
 import {
   beside,
@@ -84,6 +84,7 @@ import './exercise';
 import { mine } from '../kinds';
 import { IDEAS } from '../data/ideas';
 import { manStage } from './moveman';
+import { fitStage, lookAt, onShow, paintTabs, setStage, stageHead, tickTab } from './setstage';
 import { doneToday, findTop, kindTiles, lineCard, myRow, trainHome, workoutsFor } from './trainhome';
 import type { Session, SetRow } from '../state';
 import { $, DAYN, DAYS, LOCALE, addDays, backSvg, dayLabel, dayWord, daysBetween, dowOf, downSvg, esc, fmt, hasKey, nice, num, onDay, pad, parseDate, plusSvg, tickSvg, today, uid, upSvg, withUnits } from '../util';
@@ -154,7 +155,7 @@ const gymPlan = () => moveOf(S.prefs) === 'gym';
 /** The day of a workout put together from nothing, or one that is done again and is not in the plan. */
 const OWN = 'own';
 /** Whether the walk at the end belongs to this workout: one of the gym plan, that is being done now. */
-const uphill = (s: Session) => gymPlan() && !s.done && !loggedBack(s) && s.day !== OWN;
+export const uphill = (s: Session) => gymPlan() && !s.done && !loggedBack(s) && s.day !== OWN;
 
 /** The plan the person is on, one tap from choosing another. Walkers are offered one. */
 function planCard(walker: boolean) {
@@ -280,7 +281,7 @@ export function sessSheet(k = sessKey, d = trainDay()) {
 sheetView('sess', () => sessSheet());
 
 /** Whole minutes since a workout began. It said "1 min" at once: until one has passed, nothing is shown. */
-const elapsed = (t0: number, now = Date.now()) => Math.max(0, Math.floor((now - t0) / 60000));
+export const elapsed = (t0: number, now = Date.now()) => Math.max(0, Math.floor((now - t0) / 60000));
 
 /** What the button at the end says: a workout for an earlier day is only saved, nobody has just finished it. */
 const finishWord = (s: Session) => (s.done ? 'Save changes' : loggedBack(s) ? 'Save workout' : 'Finish workout');
@@ -289,31 +290,28 @@ let metered: { id: string; did: number[] } = { id: '', did: [] };
 /** Sets done, time and what is next. Once every set is done it carries the Finish button too, so it is not at the bottom only. */
 export function progressCard(s: Session) {
   const g = sessionProgress(s, planOf(s)),
-    back = loggedBack(s),
-    mins = s.done ? tookMinutes(s) : back ? null : elapsed(s.t0), // one opened to fix it says how long it took, with no clock running
+    mins = s.done ? tookMinutes(s) : null, // one opened to fix it says how long it took; one typed in afterwards has no clock
     plan = planOf(s),
     at = plan.findIndex((x) => x[0] === g.current),
     all = g.total > 0 && g.done === g.total,
-    // Which exercise is next is not said here: its card stands right under this one, with the coach at work in it.
     says = s.done
       ? 'A past workout. Change what is wrong, then tap Save changes.'
-      : back
-        ? `Tick the sets you did ${onDay(s.date)}.`
-        : all
-          ? `All sets done.${uphill(s) ? ' Finish with the walk.' : ''}`
-          : g.current ? '' : `Up next: ${uphill(s) ? 'the uphill walk' : 'finishing'}`; // prettier-ignore
+      : `Tick the sets you did ${onDay(s.date)}.`;
   const of = plan.map(([k]) => (s.ex[k] ?? []).length),
     did = plan.map(([k]) => (s.ex[k] ?? []).filter((x) => x.ok).length);
   // The bar of a set that was just ticked comes up; one drawn again with the screen does not.
   const ticked = metered.id === s.id ? did.findIndex((n, i) => n > (metered.did[i] ?? n)) : -1;
   metered = { id: s.id, did };
   return `<div class="card hero sprog">
-  <div class="sp1"><b class="num">${g.done}</b><span>of ${g.total} set${g.total === 1 ? '' : 's'}</span>${mins != null && mins <= MAX_MIN ? `<span class="spt num"${s.done ? '' : ' id="spmin"'}${mins ? '' : ' hidden'}>${mins} min</span>` : ''}</div>
+  <div class="sp1"><b class="num">${g.done}</b><span>of ${g.total} set${g.total === 1 ? '' : 's'}</span>${mins != null && mins <= MAX_MIN ? `<span class="spt num"${mins ? '' : ' hidden'}>${mins} min</span>` : ''}</div>
   <div role="progressbar" aria-label="Sets done" aria-valuemin="0" aria-valuemax="${g.total}" aria-valuenow="${g.done}">${setMeter(of, did, at, ticked)}</div>
-  ${says ? `<small>${says}</small>` : ''}${all ? `<button class="btn wide spfin" data-act="finish">${finishWord(s)}</button>` : ''}</div>`;
+  <small>${says}</small>${all ? `<button class="btn wide spfin" data-act="finish">${finishWord(s)}</button>` : ''}</div>`;
 }
 
 export function vSession(s: Session) {
+  const del = `<div class="row del"><button class="ghost danger" data-act="discard">${isArmed('discard') ? 'Tap again to delete' : 'Delete workout'}</button></div>`;
+  // One in progress is one set at a time (./setstage). One that is over, or typed in for an earlier day, is a list of all of them.
+  if (staged(s)) return `<section class="wrap">${setStage(s, del)}</section>`;
   const plan = planOf(s),
     cur = s.done ? null : sessionProgress(s, plan).current; // nothing is next in one that is over
   // A workout changed from the programme can hand its list back, so the next one starts from it. Never a past one
@@ -333,7 +331,7 @@ export function vSession(s: Session) {
   ${keep}
   ${uphill(s) ? '<div class="ex"><h2>To finish: walk uphill</h2><p class="exs">10 to 15&nbsp;min on the treadmill, at 10 to 12% incline and about 5&nbsp;km/h. Go easy enough to talk.</p></div>' : ''}
   <button class="btn wide sfin" data-act="finish">${finishWord(s)}</button>
-  <div class="row del"><button class="ghost danger" data-act="discard">${isArmed('discard') ? 'Tap again to delete' : 'Delete workout'}</button></div></section>`;
+  ${del}</section>`;
 }
 
 /** What comes after a set of an exercise in a pair: "No rest: go straight to Rope pushdown", "Then back to Biceps curl". */
@@ -349,15 +347,21 @@ function ssLine(s: Session, k: string) {
 /** Sets that were done as a line of HTML ("62.5 kg × 8, 8, 7"); a weight never parts from its unit or its reps. */
 export const setsLine = (sets: SetRow[], timed: boolean) => withUnits(esc(setsText(sets, timed))).replace(/ × /g, '&nbsp;×&nbsp;').replace(/\u00a0/g, '&nbsp;');
 
+/** Whether a workout is in progress and is shown one set at a time. */
+const staged = (s: Session) => !s.done && !loggedBack(s);
+
+/** What is tapped to say a set was done. */
+const tickName = (s: Session, i: number) => (staged(s) ? `“Set ${i + 1} done”` : 'the tick');
+
 /** The weight on the bar: of the next set that is not done yet, or of the last one with a weight. */
-const onBar = (sets: SetRow[]) => +(sets.find((x) => !x.ok && +x.kg > 0) ?? [...sets].reverse().find((x) => +x.kg > 0) ?? { kg: 0 }).kg;
+export const onBar = (sets: SetRow[]) => +(sets.find((x) => !x.ok && +x.kg > 0) ?? [...sets].reverse().find((x) => +x.kg > 0) ?? { kg: 0 }).kg;
 /** The plates line for a barbell lift. */
-function plateLine(k: string, sets: SetRow[]) {
+export function plateLine(k: string, sets: SetRow[]) {
   const kg = isBarbell(k, exOf(k).n) ? onBar(sets) : 0;
   return kg ? plateText(kg) : '';
 }
 
-const ON_BAR = 'Each side: ';
+export const ON_BAR = 'Each side: ';
 /** A quiet row's small label and its words: the "Each side: " and "Warm up: " the text starts with move to the label. */
 function lineParts(text: string, prefix: string, label: string): [string, string] {
   return text.startsWith(prefix) ? [label, text.slice(prefix.length)] : ['', text];
@@ -370,7 +374,7 @@ function paintLine(el: Element, text: string, prefix: string, label: string) {
 }
 const paintPlates = (el: Element, text: string) => paintLine(el, text, ON_BAR, 'Each side');
 const paintWarm = (el: Element, text: string) => paintLine(el, text, 'Warm up: ', 'Warm up');
-const lineRow = (cls: string, text: string, prefix: string, label: string, live = false) => {
+export const lineRow = (cls: string, text: string, prefix: string, label: string, live = false) => {
   const [l, v] = lineParts(text, prefix, label);
   return `<p class="plates ${cls} num"${live ? ' aria-live="polite"' : ''} data-l="${l}">${esc(v)}</p>`;
 };
@@ -381,7 +385,7 @@ const lineRow = (cls: string, text: string, prefix: string, label: string, live 
  */
 let askRir: { s: string; ex: string; i: number; wait?: boolean } | null = null;
 /** The question open in this workout: it belongs to the workout it was asked in, and to a set that is still done. */
-const asked = (s: Session) => (askRir?.s === s.id && s.ex[askRir.ex]?.[askRir.i]?.ok ? askRir : null);
+export const asked = (s: Session) => (askRir?.s === s.id && s.ex[askRir.ex]?.[askRir.i]?.ok ? askRir : null);
 const RIR_OPTS: [number, string][] = [
   [0, '0'],
   [1, '1'],
@@ -389,9 +393,9 @@ const RIR_OPTS: [number, string][] = [
   [3, '3+'],
 ];
 /** The question under set `i` (`x`), with the answer it already has pressed when it is asked again. */
-export function rirAsk(ek: string, i: number, x: SetRow) {
+export function rirAsk(ek: string, i: number, x: SetRow, after = '') {
   const r = rirOf(x);
-  return `<div class="rirq" role="group" aria-label="Set ${i + 1}: how many more reps could you have done?"><span>How many more could you do?</span>${RIR_OPTS.map(([n, t]) => `<button class="chip" data-act="setrir" data-k="${ek}|${i}|${n}" aria-pressed="${r === n}">${t}</button>`).join('')}</div>`;
+  return `<div class="rirq" role="group" aria-label="Set ${i + 1}: how many more reps could you have done?"><span>How many more could you do?</span>${RIR_OPTS.map(([n, t]) => `<button class="chip" data-act="setrir" data-k="${ek}|${i}|${n}" aria-pressed="${r === n}">${t}</button>`).join('')}${after}</div>`;
 }
 
 /**
@@ -406,7 +410,7 @@ function setNo(x: SetRow, i: number, ek: string, timed: boolean) {
 }
 
 /** Warm-up sets for a barbell lift, from the first set's weight, until the first set is done. */
-function warmLine(k: string, sets: SetRow[]) {
+export function warmLine(k: string, sets: SetRow[]) {
   if (!isBarbell(k, exOf(k).n) || sets.some((x) => x.ok)) return '';
   return warmupText(+(sets[0]?.kg || 0));
 }
@@ -415,7 +419,7 @@ function warmLine(k: string, sets: SetRow[]) {
  * What to do the first time, in words for someone who never trained: "First time: start light. One set is 5–8 in a row.
  * Stop when you could still do 2 more." The set is left out for a range typed in words ("as many as you can").
  */
-function firstTime(range: string, hold: boolean, bodyweight: boolean) {
+export function firstTime(range: string, hold: boolean, bodyweight: boolean) {
   const n = rangeText(range).match(/^\d+(?:–\d+)?/)?.[0];
   const parts = hold
     ? [n ? `one set is one hold of ${withUnits(esc(rangeText(range)))}` : '', 'stop when you can’t keep the position']
@@ -428,7 +432,7 @@ function firstTime(range: string, hold: boolean, bodyweight: boolean) {
  * carried on from the set before, and looks like a proposal until it is typed over or the set is ticked. Never saved: a set is a set.
  */
 const typedIn = new Set<string>();
-const proposed = (s: Session, k: string, i: number, f: 'kg' | 'r') => (!s.ex[k][i].ok && `${s.ex[k][i][f] ?? ''}` && !typedIn.has(`${s.id}|${k}|${i}|${f}`) ? ' class="sug"' : '');
+export const proposed = (s: Session, k: string, i: number, f: 'kg' | 'r') => (!s.ex[k][i].ok && `${s.ex[k][i][f] ?? ''}` && !typedIn.has(`${s.id}|${k}|${i}|${f}`) ? ' class="sug"' : '');
 
 function exCard(s: Session, [k, n, range, rest]: Prescription, isCur: boolean, wide = true) {
   const e = exOf(k),
@@ -450,7 +454,7 @@ function exCard(s: Session, [k, n, range, rest]: Prescription, isCur: boolean, w
     if (kg != null && sets.some((x) => !x.ok && (+x.kg || 0) < kg))
       hint += `<button class="chip" data-act="usekg" data-k="${ek}|${kg}">Use ${kg}&nbsp;kg for ${sets.some((x) => x.ok) ? 'the sets left' : 'all sets'}</button>`;
   }
-  const kg = showsKg(k, sets, last) || loads.has(`${s.id}|${k}`),
+  const kg = showsKg(k, sets, last) || hasLoad(s, k),
     q = asked(s),
     fin = sets.length > 0 && sets.every((x) => x.ok);
   // A finished exercise folds to its name and sets, in one button that opens it again. While its reps left question
@@ -486,13 +490,15 @@ export function trainHead() {
     const ago = daysBetween(d, t);
     return { title: ago === 1 ? 'Yesterday' : ago <= 30 ? `${ago} days ago` : nice(d, true), sub: headDate(d, 400), extra: fromCalendar() ? back('trcal', 'History') : back('trtoday', 'Today') };
   }
+  if (staged(s)) return stageHead(s);
   const at = new Date(s.t0).toLocaleTimeString(LOCALE, { hour: 'numeric', minute: '2-digit' }),
     // One typed in later, or told, has no end, and nobody knows when it began: it said "started 12:00 pm" (until 29 December 2026).
     known = !s.done || s.t1 != null,
     when = s.date === t ? `Started ${at}` : `${nice(s.date)}, started ${at}`;
   return { title: sessionName(s), sub: loggedBack(s) ? forDay(s.date) : known ? when : dayLabel(s.date), extra: back('traway', 'Train') };
 }
-view('train', vTrain, showBody, trainHead);
+// The tabs of the sets are fitted before the light slides to the one that was tapped (render()).
+view('train', vTrain, () => (showBody(), fitStage()), trainHead);
 
 // ---------- rest timer ----------
 // Drawn once, then only the clock and the draining bar change, so a tap on +30 s or Skip is never lost to a
@@ -572,40 +578,55 @@ replaced.push(stopRest); // signed out, everything deleted or a backup restored:
 export const restNow = () => rest;
 /** The last seconds of a rest: the bar takes the colour of the set that is about to begin. */
 const SOON = 10;
+const clockOf = (left: number) => `${Math.floor(left / 60)}:${pad(left % 60)}`;
+/** The rest on the stage of the workout, beside the coach, where a bar over the page would lie on the numbers. What comes next stands on the main button. */
+export function restHtml(): string {
+  if (!rest || S?.active !== rest.s) return '';
+  const { left, frac } = restLeft(rest, Date.now());
+  if (left <= 0) return `<div class="srin over" role="status"><b>Go</b><span class="rl">Rest over</span><button class="ghost" data-act="restskip">Close</button></div>`;
+  return `<div class="srin${left <= SOON ? ' soon' : ''}" role="timer" aria-label="Rest timer" style="--f:${frac.toFixed(3)}"><b>${clockOf(left)}</b><i class="srbar" aria-hidden="true"><i></i></i><span class="row"><button class="ghost" data-act="restadd">+30 s</button><button class="ghost" data-act="restskip">Skip</button></span></div>`;
+}
 function drawRest() {
-  const el = $('#restbar')!;
+  const bar = $('#restbar')!,
+    here = $('#view #srest'),
+    el = here ?? bar;
   // Gone with its workout (deleted here or on another phone, or a backup restored), and 20 seconds after it ended.
   if (rest && (S?.active !== rest.s || restLeft(rest, Date.now()).left < -20)) {
     rest = null;
     keepRest();
   }
-  document.body.classList.toggle('resting', !!rest);
+  document.body.classList.toggle('resting', !!rest && !here);
+  here?.closest('.setw')?.classList.toggle('rests', !!rest);
+  if (here || !rest) bar.innerHTML = '';
   if (!rest) {
     el.innerHTML = restSays = '';
     clearInterval(restT);
     return;
   }
   const { left, frac } = restLeft(rest, Date.now()),
-    says = `${left <= 0 ? 'go' : 'run'}|${rest.name}`,
-    same = says === restSays;
+    says = `${here ? 'stage' : 'bar'}|${left <= 0 ? 'go' : 'run'}|${rest.name}`,
+    same = says === restSays && !!el.firstElementChild;
   restSays = says;
   if (left <= 0) {
-    if (!same) el.innerHTML = `<div class="rest go" role="status"><b>Go</b><span class="rl">Rest over. Next: ${esc(rest.name)}.</span><button data-act="restskip">Close</button></div>`;
+    if (!same && here) here.innerHTML = restHtml();
+    else if (!same) el.innerHTML = `<div class="rest go" role="status"><b>Go</b><span class="rl">Rest over. Next: ${esc(rest.name)}.</span><button data-act="restskip">Close</button></div>`;
     if (!rest.done) dropRest();
     if (!rest.done) haptic('alert'); // a long buzz you feel with the phone in a pocket, as before; it follows the haptics setting
     rest.done = true;
     return;
   }
-  const clock = `${Math.floor(left / 60)}:${pad(left % 60)}`;
-  const live = same ? el.querySelector<HTMLElement>('.rest:not(.go)') : null;
+  const clock = clockOf(left);
+  const live = same ? el.querySelector<HTMLElement>(here ? '.srin' : '.rest:not(.go)') : null;
   if (live) {
     live.querySelector('b')!.textContent = clock;
     live.style.setProperty('--f', frac.toFixed(3));
     live.classList.toggle('soon', left <= SOON);
     return;
   }
+  if (here) return void (here.innerHTML = restHtml());
   el.innerHTML = `<div class="rest${left <= SOON ? ' soon' : ''}" role="timer" aria-label="Rest timer" style="--f:${frac.toFixed(3)}"><i class="rbar" aria-hidden="true"></i><b>${clock}</b><span class="rl">Next: ${esc(rest.name)}</span><button data-act="restadd">+30 s</button><button data-act="restskip">Skip</button></div>`;
 }
+drawn.push(() => rest && drawRest()); // on the stage or in its bar, wherever the page went
 if (typeof document !== 'undefined') {
   // The minutes on the session card tick while the screen is open.
   setInterval(() => {
@@ -801,7 +822,13 @@ function putIn(s: Session, k: string): boolean {
   nameOwn(s);
   return true;
 }
-const toExercise = (k: string) => setTimeout(() => document.getElementById(exDomId(k))?.scrollIntoView({ block: 'center', behavior: scrollBehavior() }), 120);
+/** One exercise at a time stands at the head of the page. What changes it is at the foot, and left the new one above the screen. */
+const toStage = () => globalThis.scrollTo?.({ top: 0 });
+const toExercise = (k: string) => {
+  const s = cur();
+  if (s && staged(s)) return lookAt(s, k), render(true), toStage();
+  setTimeout(() => document.getElementById(exDomId(k))?.scrollIntoView({ block: 'center', behavior: scrollBehavior() }), 120);
+};
 
 /** Swaps the chosen exercise in, starting from the weight used last time if there is one, or adds it at the end. */
 function useExercise(k: string) {
@@ -1180,6 +1207,7 @@ const reveal = (el: Element | null | undefined, block: ScrollLogicalPosition = '
  * button. While the reps-left question waits for an answer (`t.wait`) it is kept in view instead.
  */
 const moveOn = (t: AfterTick) => {
+  if ($('#view .setw')) return; // the next set stands where this one stood
   if (t.wait) reveal($('#view .rirq'));
   else if (t.jump && t.to) reveal(document.getElementById(exDomId(t.to)), 'start');
   else if (t.show) reveal($(`#view .chk[data-act="tickset"][data-k="${CSS.escape(t.show.join('|'))}"]`)?.closest('.set'));
@@ -1188,13 +1216,14 @@ const moveOn = (t: AfterTick) => {
 
 /** Exercises done with your own weight where some was hung on: they have the box for the kilos from then on. */
 const loads = new Set<string>();
+export const hasLoad = (s: Session, k: string) => loads.has(`${s.id}|${k}`);
 act({
   addkg(k) {
     const s = cur();
     if (!s) return;
     loads.add(`${s.id}|${k}`);
     render(true);
-    document.querySelector<HTMLInputElement>(`[data-set="${CSS.escape(`${k}|0|kg`)}"]`)?.focus();
+    document.querySelector<HTMLInputElement>(`[data-set="${CSS.escape(`${k}|${staged(s) ? (onShow(s)?.[1] ?? 0) : 0}|kg`)}"]`)?.focus();
   },
   actopen: (k) => openActivity(k || today()),
   /** From the search: what was typed is a walk or a sport. */
@@ -1322,6 +1351,7 @@ act({
     save();
     closeSheet();
     render(true);
+    if (staged(s)) toStage();
     toast(`${name} removed from this workout`);
   },
   start(k) {
@@ -1350,7 +1380,7 @@ act({
     // The second of two fast taps, a finger that bounced: it took the tick off again.
     if (x.ok && ticked?.id === `${s.id}|${k}` && performance.now() - ticked.at < ARM_MIN_MS) return;
     const odd = x.ok ? null : oddSet(x, beside(s, ex, +i));
-    if (odd && !sureOf(`${s.id}|${k}|${odd[1]}`)) return refuse(`${odd[0]} If ${odd[1]} is right, tap the tick again.`, setRow(k));
+    if (odd && !sureOf(`${s.id}|${k}|${odd[1]}`)) return refuse(`${odd[0]} If ${odd[1]} is right, tap ${tickName(s, +i)} again.`, setRow(k));
     if (odd) carryOn(s, ex, +i, slipped?.box === `${k}|kg` ? slipped.was : '');
     slipped = sure = null;
     restartIfStale(s);
@@ -1364,6 +1394,7 @@ act({
       filled.delete(id);
       unticked.add(id);
       if (rest?.set === k) stopRest(); // the rest this set started
+      lookAt(s, ex, +i);
     }
     if (x.ok) {
       haptic('tap');
@@ -1380,9 +1411,17 @@ act({
       if (t.jump || !(rx[3] > 0) || s.done || loggedBack(s) || (!t.to && !uphill(s))) stopRest();
       else startRest(rx[3], t.name, s.id, k);
       if (askRir) askRir.wait = t.wait;
+      // Straight on to the next set. While the question waits for its answer the exercise it is about stays.
+      if (t.wait) lookAt(s, ex, +i);
+      else lookAt(s, t.show?.[0], t.show?.[1]);
       save();
+      // In the workout that is one set at a time, the button that was pressed goes away with its set: the next one takes the focus,
+      // or a keyboard and a screen reader would be back at the top of the page after every set.
+      const onStage = !!document.activeElement?.closest?.('.sgo');
       render(true);
+      if (onStage) $<HTMLElement>('#view .sgo .btn')?.focus({ preventScroll: true });
       popTick(k);
+      tickTab(k);
       moveOn(t);
       return;
     }
@@ -1395,6 +1434,7 @@ act({
       [ex, i] = cut(k, 1);
     if (!s) return;
     askRir = { s: s.id, ex, i: +i };
+    lookAt(s, ex, +i);
     render(true);
   },
   usekg(k) {
@@ -1425,9 +1465,11 @@ act({
     const wait = askRir?.wait && askRir.ex === ex && askRir.i === i;
     askRir = null;
     haptic('tap');
+    const t = wait ? afterTick(s, planOf(s), ex, false) : null;
+    if (t) lookAt(s, t.show?.[0], t.show?.[1]);
     save();
     render(true);
-    if (wait) moveOn(afterTick(s, planOf(s), ex, false));
+    if (t) moveOn(t);
   },
   addset(k) {
     const s = cur();
@@ -1437,6 +1479,7 @@ act({
     a.push({ kg: l ? l.kg : '', r: '', ok: 0 });
     for (const f of ['kg', 'r']) typedIn.delete(`${s.id}|${k}|${a.length - 1}|${f}`); // a set that was there before may have been typed in
     renameRest(s);
+    lookAt(s, k, a.length - 1);
     save();
     render(true);
   },
@@ -1451,7 +1494,7 @@ act({
       // A set that was typed and not ticked is about to count: a number that looks like a slip is asked about here too.
       const at = (s.ex[k] ?? []).findIndex((x, i) => !x.ok && +x.r > 0 && !unticked.has(`${s.id}|${k}|${i}`) && oddSet(x, beside(s, k, i))),
         odd = at >= 0 ? oddSet(s.ex[k][at], beside(s, k, at)) : null;
-      if (odd) return refuse(`${exOf(k).n}: ${odd[0][0].toLowerCase()}${odd[0].slice(1)} If ${odd[1]} is right, tick the set first.`);
+      if (odd) return refuse(`${exOf(k).n}: ${odd[0][0].toLowerCase()}${odd[0].slice(1)} If ${odd[1]} is right, ${staged(s) ? `tap ${tickName(s, at)}` : 'tick the set'} first.`);
     }
     // Reps typed into a set are a set that was done: the tick is easy to forget, and the reps would be lost.
     for (const [ex, rows] of Object.entries(s.ex)) rows.forEach((x, i) => !x.ok && +x.r > 0 && !unticked.has(`${s.id}|${ex}|${i}`) && (x.ok = 1));
@@ -1507,7 +1550,10 @@ function sureOf(id: string): boolean {
 /** The box a weight that looks like a slip was typed in, and the weight that was there: the sets after it still have that one. */
 let slipped: { box: string; was: SetRow['kg'] } | null = null;
 /** The row of a set, for a line under it. */
-const setRow = (k: string) => document.querySelector(`[data-set="${CSS.escape(`${k}|kg`)}"]`)?.closest<HTMLElement>('.set') ?? null;
+const setRow = (k: string) => {
+  const box = document.querySelector(`[data-set="${CSS.escape(`${k}|kg`)}"]`);
+  return box?.closest<HTMLElement>('.set') ?? box?.closest('.setw')?.querySelector<HTMLElement>('.snums') ?? null;
+};
 /** Carries a weight on to the later sets, in their boxes too: drawing the screen again would swallow the tap that left the box. */
 function carryOn(s: Session, ex: string, i: number, was: SetRow['kg']) {
   const rows = s.ex[ex],
@@ -1545,6 +1591,14 @@ const cut = (k: string, n: number): string[] => {
   const p = k.split('|');
   return [p.slice(0, -n).join('|'), ...p.slice(-n)];
 };
+let kgWas: { key: string; kg: SetRow['kg'] } | null = null;
+/** Somebody is about to change this box: by typing, or with − and +. */
+export function gripKg(key: string) {
+  if (!key.endsWith('|kg')) return;
+  const [ex, i] = cut(key, 2),
+    row = cur()?.ex[ex]?.[+i];
+  kgWas = row ? { key, kg: slipped?.box === key ? slipped.was : row.kg } : null;
+}
 /** Puts what a set's box holds in the workout: kilos to the nearest 10 g, whole reps, and nothing below zero. */
 function setField(t: HTMLInputElement) {
   const [ex, i, f] = cut(t.dataset.set!, 2);
@@ -1587,14 +1641,7 @@ if (typeof document !== 'undefined') {
   });
   // The weight a set had when its box took focus. Typing changes the set as it goes, so this is what tells the
   // later sets that still had the old weight from one changed on purpose.
-  let kgWas: { key: string; kg: SetRow['kg'] } | null = null;
-  document.addEventListener('focusin', (e) => {
-    const t = e.target as HTMLInputElement;
-    if (!t.dataset?.set?.endsWith('|kg')) return;
-    const [ex, i] = cut(t.dataset.set, 2);
-    const row = cur()?.ex[ex]?.[+i];
-    kgWas = row ? { key: t.dataset.set, kg: slipped?.box === t.dataset.set ? slipped.was : row.kg } : null;
-  });
+  document.addEventListener('focusin', (e) => gripKg((e.target as HTMLInputElement).dataset?.set ?? ''));
   document.addEventListener('change', (e) => {
     const t = e.target as HTMLInputElement;
     if (!t.dataset?.set) return;
@@ -1618,7 +1665,7 @@ if (typeof document !== 'undefined') {
       delete row.rir;
       save();
       render(true);
-      return slip ? refuse(slip) : refuse(`${ask} Then tick the set again.`, setRow(`${ex}|${i}`));
+      return slip ? refuse(slip) : refuse(`${ask} Then ${staged(s) ? `tap ${tickName(s, +i)}` : 'tick the set'} again.`, setRow(`${ex}|${i}`));
     }
     if (f === 'kg') {
       const was = kgWas?.key === t.dataset.set ? kgWas.kg : '';
@@ -1630,6 +1677,7 @@ if (typeof document !== 'undefined') {
       }
     }
     save();
+    if (row.ok) paintTabs(s, ex);
     if (ask) refuse(ask, setRow(`${ex}|${i}`));
   });
 }

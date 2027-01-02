@@ -1793,6 +1793,7 @@ body.enter #view>*>*:nth-child(2){animation-delay:15ms}body.enter #view>*>*:nth-
 .manpics{position:absolute;top:0;right:0;bottom:0;left:0;display:flex}
 /* A pair is two squares beside each other in one file; each half shows its own. */
 .mp{position:relative;flex:1 1 0;min-width:0;overflow:hidden}
+.mp i{display:block;position:absolute;top:0;right:0;bottom:0;left:0;overflow:hidden}
 .mp img{position:absolute;top:0;left:0;height:100%;width:200%;max-width:none}
 .mp.mb{display:none}
 .mp.mb img{left:-100%}
@@ -2459,3 +2460,174 @@ button.wc,.wmine{cursor:pointer;transition:transform 160ms var(--out)}button.wc:
 body[data-tab=start]::before{background:var(--start);-webkit-mask:none;mask:none}
 body[data-tab=start] .top,body[data-tab=start] .tabs{visibility:hidden}
 body[data-tab=start] .boot{color:#fff}
+/* ---------- Train: a workout in progress, one set at a time (src/views/setstage.ts) ---------- */
+/* fitRoom() in src/views/setstage.ts measures how much room there is and says how high the coach stands (--mh), so that the button that logs a set covers
+   nothing. low: the clock of a rest is smaller. lower: smaller rows, and no drawing of the bar. lowest: no coach.
+   --ask is how much higher than usual the line of words is, as with the question after a set: the coach gives that room, so the numbers stay where they are. */
+.setw{--mh:156px;display:flex;flex-direction:column}
+.top.lead #tpill{order:-1}
+.top.lead .back{width:48px;height:48px;color:var(--ink)}
+.top.lead .back svg{width:22px;height:22px;margin-left:-2px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.top.lead .ttl h1{font-size:calc(min(var(--fs-head) * min(var(--ts,1), 1.3), 5.8vw) / var(--ts,1))}
+/* The exercises: small pictures in a row, a line round the one on show. “How to” stands at the end of the row, or it lay on a coach who lies down. */
+.xstrip{min-width:0;margin:0 -4px;padding:4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain}
+.xstrip::-webkit-scrollbar{display:none}
+.tls{position:relative;display:flex;gap:6px}
+.tls button{position:relative;flex:0 0 56px;height:56px;display:grid;place-items:center;padding:0;border:0;border-radius:var(--rm);background:none;color:var(--ink);cursor:pointer;transition:transform 160ms var(--out)}
+.tls button:active{transform:scale(var(--press))}
+.tls .exthumb{width:48px;height:48px}
+.tls button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink)}
+.tls .fin .exthumb{opacity:.5}
+.tldone{position:absolute;right:2px;bottom:2px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--acc);color:var(--acc-ink)}
+.tldone svg,.tladd svg{display:block;width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.tls .tladd::before{content:"";position:absolute;top:4px;right:4px;bottom:4px;left:4px;border-radius:var(--ri);background:light-dark(rgba(20,22,26,.09),rgba(255,255,255,.12))}
+.tladd svg{position:relative;width:22px;height:22px;stroke-width:2.2}
+.setw:not(.send)>.tlstrip{margin-right:calc(43px + 53px * var(--ts,1))}
+/* The coach stands free on the page. In the dark a soft light lies behind him, or a dark man stands on a dark page. */
+.sstage{position:relative}
+.sstage .show{position:absolute;right:0;bottom:calc(100% + 8px);z-index:1;min-height:48px}
+.sstage .manbox{--h:var(--mh);width:100%;max-width:none;height:var(--h);border-radius:0;background:radial-gradient(ellipse 46% 50% at 50% 50%,light-dark(rgba(255,255,255,0),#34373B),light-dark(rgba(255,255,255,0),rgba(52,55,59,0)))}
+.sstage .manbox::before{display:none}
+.sstage .manbox.still:not(.hold){--h:min(var(--mh),50vw - var(--ask,0px))}
+.sstage .manpics{transition:transform 280ms var(--out)}
+.sstage .mp{display:flex;align-items:center;justify-content:center}
+.sstage .mp i{position:relative;flex:none;width:min(100%,var(--h))}
+.sstage .mp i::before{content:"";display:block;padding-top:100%}
+.sstage .manbox.still:not(.hold) .mp small{display:none}
+.sstage .manzoom,.sstage .managain{width:48px;min-height:48px;padding:0;right:0;border-color:transparent;background:light-dark(rgba(20,22,26,.09),rgba(255,255,255,.12));color:var(--ink)}
+.sstage .manzoom{top:4px}.sstage .managain{bottom:4px}
+.sstage .managain svg{display:block;width:24px;height:24px}
+.sstage .managain span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.sstage .manbox.near canvas{-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 76%,transparent);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 76%,transparent)}
+/* An exercise of one's own has no coach: a rest takes one row, whose place is kept. */
+.noman .sstage{height:66px}
+/* The rest stands beside the coach, who has the other half meanwhile. */
+.srest{display:none}
+.rests .srest{display:flex;align-items:center;position:absolute;top:0;bottom:0;left:0;z-index:2;width:52%}
+.rests .manbox:not(.still){width:46%;margin-left:54%}
+.rests .manbox.still .manpics{transform:translateX(24%)}
+.rests .manbox.still .mp.mb{display:none}
+.rests .manzoom,.rests .managain{visibility:hidden}
+.srin{width:100%;animation:fadeIn 200ms var(--out)}
+.srin>b{display:block;font-family:var(--disp);font-size:calc(min(var(--fs-hero) * min(var(--ts,1), 1.2), 18vw) / var(--ts,1));font-weight:var(--wn);font-variant-numeric:tabular-nums;letter-spacing:-.04em;line-height:1}
+.srin .rl{display:block;margin-top:4px;font-size:var(--fs-note);line-height:1.25}
+.srbar{display:block;position:relative;height:6px;margin:8px 0 0;border-radius:99px;overflow:hidden;background:light-dark(#CFCCC0,var(--track))}
+.srbar i{position:absolute;top:0;right:0;bottom:0;left:0;border-radius:inherit;background:var(--ink);transform:translateX(calc((var(--f,1) - 1) * 100%));transition:transform 250ms linear,background-color 300ms}
+.srin.soon .srbar i{background:var(--pro)}
+.srin .row{display:flex;gap:8px;margin-top:10px}
+.srin .ghost{min-height:48px;padding:0 16px}
+html:not(.bigtext) .noman .srest{align-items:flex-start;width:100%}
+.noman .srin,.lowest .srin{display:flex;flex-wrap:wrap;align-items:center;column-gap:12px}
+.noman .srbar,.lowest .srbar{order:1;flex-basis:100%;height:4px;margin-top:2px}
+.noman .srin>.row,.lowest .srin>.row,.noman .srin>.ghost,.lowest .srin>.ghost{margin:0 0 0 auto}
+/* The set: one card with the words, the numbers, the plates and the sets. */
+.swork{padding:8px 14px 12px}
+/* What to try, what was done, or the question after a set: one of them, always here, so the numbers under it never move. */
+.ssay{display:flex;align-items:center;min-height:52px}
+.ssay>*{flex:1;min-width:0;margin:0}
+.ssay .hint,.ssay .hint>.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px}
+.ssay .hint>span:first-child{flex:1 1 5em;min-width:0}
+.ssay .hint>.row{flex-wrap:nowrap;margin-left:auto}
+.ssay .hint .chip{flex:none;min-height:48px;margin:0}
+.ssay .lastl,.ssay .aim{display:block}
+.ssay .rirq{display:flex;flex-wrap:wrap;gap:2px 6px;padding:0;background:none;color:var(--ink);line-height:1.25}
+.ssay .rirq>span{flex:1 0 100%}
+.ssay .rirq .chip{flex:none;min-width:50px;min-height:48px;font-weight:var(--wm);white-space:nowrap}
+.ssay .rirq .chip[data-act=tickset]{min-width:0;margin-left:auto;padding:0 10px;font-size:inherit}
+/* The weight and the reps, each with − and + under it. The line under a number says that it is a box; a broken one, that the app proposes it. */
+.snums{display:flex;gap:12px;margin-top:2px}
+.snum{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px}
+.snums .snum+.snum{flex-grow:.82}
+label.sbox{display:flex;flex-direction:row;align-items:baseline;justify-content:center;gap:5px;width:100%;min-height:58px;margin:0;cursor:text}
+/* As large as its place lets it be: --roomy for its width, so 142.5 is smaller than 60, --tall for its height, or larger text cut its top off. */
+.sbox input{--tall:70px;--roomy:calc((50vw - 66px) / var(--w,2));flex:none;width:calc(var(--w,1) * var(--ts,1) * 1em + 10px);height:54px;min-width:48px;min-height:0;padding:0;border:0;border-bottom:2px solid var(--line);border-radius:0;background:none;color:var(--ink);font-family:var(--disp);font-size:calc(min(var(--fs-hero), var(--tall), var(--roomy)) / var(--ts,1));font-weight:var(--wn);font-variant-numeric:proportional-nums;letter-spacing:-.04em;line-height:1;text-align:center}
+.snum+.snum input{--roomy:calc((44vw - 84px) / var(--w,2))}
+.snum+.snum.sec input{--roomy:calc((44vw - 108px) / var(--w,2))}
+.one .sbox input,.bigtext .one .sbox input{--roomy:30vw}
+.sbox input:focus{box-shadow:none;border-bottom-color:var(--ink)}
+.sbox input.sug,.sbox input:placeholder-shown{border-bottom-style:dashed}
+.sbox input.sug,.sbox input::placeholder{color:var(--mute);opacity:1}
+.sbox span:not(.sr){min-width:min-content;overflow-wrap:normal;color:var(--mute);font-size:calc(var(--fs-note) * min(var(--ts,1), 1.3) / var(--ts,1));font-weight:var(--wm)}
+.sstep{display:flex;width:100%;max-width:220px;border-radius:var(--rp);background:light-dark(rgba(20,22,26,.09),rgba(255,255,255,.12))}
+.sstep button{flex:1;display:grid;place-items:center;min-width:48px;min-height:50px;padding:0;border:0;border-radius:var(--rp);background:none;color:var(--ink);cursor:pointer;transition:transform 160ms var(--out)}
+.sstep button:active{transform:scale(var(--press-s))}
+.sstep svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.swork .barrow{justify-content:center;height:36px;margin:8px 0 -2px}
+.swork .barrow .plates{flex:0 1 auto;line-height:1.25}
+.swork .barp{height:36px}
+/* The sets: what is done says what it was. */
+.stabs{display:flex;align-items:center;gap:6px;margin-top:10px}
+.stabs .seg{flex:1;min-width:0;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;scroll-snap-type:x mandatory}
+.stabs .seg::-webkit-scrollbar{display:none}
+.stabs .seg button{flex:1 0 var(--tw,54px);min-height:50px;padding:2px 0;scroll-snap-align:start}
+.bigtext .stabs .seg button{font-size:calc(var(--fs-body) * min(var(--ts,1), 1.2) / var(--ts,1))}
+.stabs b{display:flex;align-items:center;justify-content:center;gap:3px;font-weight:inherit;white-space:nowrap}
+.stabs small{display:block;margin-top:3px;color:inherit;font-size:calc(var(--fs-label) * min(var(--ts,1), 1.2) / var(--ts,1));line-height:1;white-space:nowrap}
+.stabs .two small span{display:block}
+.stabs b svg{flex:none;width:14px;height:14px;fill:none;stroke:var(--okc);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.stabs button.just svg path{stroke-dasharray:26;animation:tickDraw 240ms var(--out)}
+.stabs .x{width:48px;height:48px}
+.stabs .x svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.sgo{position:sticky;z-index:5;bottom:calc(var(--tab-h) + 20px + var(--dock));margin-top:10px}
+.sgo .btn{min-height:56px;border-radius:var(--r);font-size:var(--fs-title)}
+.setw>.warm{margin:14px 0 0;line-height:1.4}
+.smore{display:grid;gap:12px;margin-top:20px}
+.smore>.card{margin:0}
+.smore .smeter{margin-bottom:0}
+.slinks{padding:0 18px}
+.slinks button{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:8px 0;border:0;background:none;color:var(--ink);font:inherit;font-weight:var(--wm);text-align:left;cursor:pointer}
+.slinks button+button{border-top:1px solid var(--rule)}
+.slinks span{flex:1;min-width:0}
+.slinks small{display:block}
+.send{text-align:center}
+.sendm{display:flex;justify-content:center;margin:18px 0 10px}
+.send>h2{margin:0;font-size:var(--fs-head)}
+.send>p{margin:6px 0 0;color:var(--mute)}
+.send .card{margin-top:16px;text-align:left}
+/* A rest that has no stage (every set is done, the walk is next) lies over the page: the button stands above it. */
+body.resting .sgo{bottom:calc(var(--tab-h) + 28px + var(--rest-h) + var(--dock))}
+.tight body.resting .sgo{bottom:calc(var(--tab-h) + 28px + var(--rest-h-big) + var(--dock))}
+body.kbd .sgo{position:static}
+/* A number typed for a set is logged without closing the keyboard first. Not where the button would lie on the box. */
+@media(min-height:320px){body.kbd .sgo{position:sticky;bottom:calc(var(--kb,0px) + 8px)}}
+/* Less room (fitRoom()). */
+.low .srin>b,.noman .srin>b,.lowest .srin>b{font-size:calc(min(var(--fs-hero) * min(var(--ts,1), 1.2), 11.5vw) / var(--ts,1))}
+.low .srbar{margin-top:5px}
+.low .srin .row{margin-top:6px}
+.lower .swork{padding:4px 12px 8px}
+.lower .tls button{flex-basis:50px;height:50px}
+.lower .tls .exthumb{width:42px;height:42px}
+.lower .sstage .show{bottom:calc(100% + 5px)}
+.lower .ssay{min-height:46px}
+.lower label.sbox{min-height:48px}
+.lower .sbox input{--tall:60px;height:46px}
+.lower .snum{gap:4px}
+.lower .sstep button{min-height:48px}
+.lower .barrow{height:auto;margin:6px 0 -4px}
+.lower .barp{display:none}
+.lower .stabs{margin-top:6px}
+.lower .stabs .seg button{min-height:48px}
+.lower .sgo{margin-top:8px}
+/* The small pictures show the exercise. A rest takes their place, so nothing under them moves. */
+.lowest .manbox{display:none}
+.lowest .sstage{height:0}
+.lowest.rests>.tlstrip,.lowest.rests .show{visibility:hidden}
+.lowest.rests .srest{top:auto;bottom:calc(100% + 8px);width:100%}
+/* As high as the question after a set where there is room for it (--say), for the same reason. */
+.lowest .ssay,.noman .ssay{min-height:var(--say,46px)}
+@media(max-width:359px){.ssay .rirq{column-gap:3px}.ssay .rirq .chip,.ssay .rirq .chip[data-act=tickset]{min-width:44px;padding:0 4px}.stabs{gap:4px}.swork{padding-left:10px;padding-right:10px}.snums{gap:8px}}
+@media(min-width:360px) and (max-width:380px){.ssay .rirq .chip{min-width:48px}}
+@media(max-width:380px){.ssay .rirq,.ssay .hint{font-size:var(--fs-label)}}
+.bigtext .ssay .hint>span:first-child{flex-basis:100%}
+.bigtext .ssay .hint>.row{flex-wrap:wrap}
+/* The numbers are as large as their place allows with any text, so they stay beside each other and whole: only what is said around them grows. */
+.bigtext .sbox input{--roomy:calc((50vw - 78px) / var(--w,2))}
+.bigtext .snum+.snum input{--roomy:calc((44vw - 96px) / var(--w,2))}
+.bigtext .swork .barrow{height:auto;margin:10px 0 0}
+.bigtext .swork .plates,.bigtext .ssay .hint,.bigtext .ssay .rirq{font-size:calc(var(--fs-note) * min(var(--ts,1), 1.5) / var(--ts,1))}
+.bigtext .ssay .chip{font-size:calc(var(--fs-note) * min(var(--ts,1), 1.5) / var(--ts,1))}
+/* With large text the clock needs the whole width: the coach leaves the stage to it until the next set, and on a low screen the small pictures too. */
+.bigtext .noman .sstage,.bigtext .setw.rests .sstage{height:auto}
+.bigtext .setw.rests .srest{position:relative;bottom:auto;width:100%;padding:8px 0 4px}
+.bigtext .rests .manbox{display:none}
+.bigtext .setw.lowest.rests>.tlstrip{position:absolute;right:0;left:0}

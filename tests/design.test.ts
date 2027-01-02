@@ -246,7 +246,7 @@ describe('the warm paper design system (Juice direction, December 2026)', () => 
     expect(card).not.toMatch(/backdrop-filter/);
     // nothing coloured lies behind the page; the one light in a
     // card is the red one of a day over its target (the owner, 23 December 2026)
-    expect([...bare.matchAll(/([^{}]+)\{[^}]*radial-gradient/g)].map((m) => m[1].trim())).toEqual(['.manbox', '.mstage', '.mstage.near', '.hhot', '.exstage', '.exstage .manbox.still:not(.hold)']); // the 3D man and the body of the muscles stands in a studio of its own (docs/rules/design.md)
+    expect([...bare.matchAll(/([^{}]+)\{[^}]*radial-gradient/g)].map((m) => m[1].trim())).toEqual(['.manbox', '.mstage', '.mstage.near', '.hhot', '.exstage', '.exstage .manbox.still:not(.hold)', '.sstage .manbox', '.sstage .manbox.near canvas']); // in a workout only a soft light behind him in the dark, and how he fades at the edges close up; the 3D man and the body of the muscles stands in a studio of its own (docs/rules/design.md)
     expect(bare).toMatch(/\nbody::before\{[^}]*position:fixed;inset:0;z-index:-1;pointer-events:none;background:var\(--dawn\)/);
     expect(bare).toMatch(/@media \(prefers-reduced-transparency:reduce\)\{[^@]*backdrop-filter:none/);
     expect(bare).toMatch(/@supports not \(\(backdrop-filter:blur\(1px\)\)/);
@@ -435,7 +435,7 @@ describe('the other screens in the warm paper system', () => {
   });
   it('keeps shadows to the glass: what floats, the frosted cards and their controls, rings and the switch knob', () => {
     const SWITCH_ON = ['fday', 'wrapc[aria-label="Meal"]', 'wrapc[aria-label="Day"]', 'fsort'].map((g) => `.chips.${g}>.chip[aria-pressed=true]`).join(',');
-    const FLOATS = ['.tabs .add', '.rest', '.toast', '.sheet-p', ':root .sheet-p', '.switch i::after', 'input:focus,select:focus,textarea:focus', 'input[aria-invalid=true]:focus,textarea[aria-invalid=true]:focus', '.ex.cur', '.hero', '.fxfood', '.planopt.on', '.exacts .ghost[aria-expanded=true]', '.card,.ex,.res,.rlist,.ailist,.aklist,.skel', '.glass', '.tabs', '.tabs .ind', '.rest,.toast', '.chip,.ghost', SWITCH_ON, '.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason', '.btn,.qask', '.glass,.gear', '.wk button.now', '.tpill'];
+    const FLOATS = ['.tabs .add', '.rest', '.toast', '.sheet-p', ':root .sheet-p', '.switch i::after', 'input:focus,select:focus,textarea:focus', 'input[aria-invalid=true]:focus,textarea[aria-invalid=true]:focus', '.ex.cur', '.hero', '.fxfood', '.planopt.on', '.exacts .ghost[aria-expanded=true]', '.card,.ex,.res,.rlist,.ailist,.aklist,.skel', '.glass', '.tabs', '.tabs .ind', '.rest,.toast', '.chip,.ghost', SWITCH_ON, '.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason', '.btn,.qask', '.glass,.gear', '.wk button.now', '.tpill', '.tls button[aria-pressed=true]'];
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
     const shadowed = [...bare.matchAll(/(?:^|\})\s*([^{}@]+)\{[^}]*box-shadow:(?!none)[^;}]+/g)].map((m) => m[1].trim());
     expect(shadowed.filter((s) => !FLOATS.includes(s))).toEqual([]);
@@ -505,6 +505,8 @@ describe('type scale', () => {
     if (v === 'calc(min(var(--fs-hero), (100vw - 84px - 108px * min(var(--ts,1), 1.15)) / var(--w,2.74)) / var(--ts,1))') return true;
     // The three numbers of a workout, there too: a third of the card less its padding and gaps.
     if (v === 'calc(min(var(--fs-big) * min(var(--ts,1), 1.15), (100vw - 68px) / var(--n,3) / var(--w,3.37)) / var(--ts,1))') return true;
+    // The numbers of a set: the room beside − and + (src/views/setstage.ts).
+    if (v === 'calc(min(var(--fs-hero), var(--tall), var(--roomy)) / var(--ts,1))') return true;
     if (TOKENS.some((t) => v === `var(--fs-${t})`)) return true;
     return TOKENS.some((t) => v === `calc(var(--fs-${t}) / var(--ts,1))` || new RegExp(`^calc\\(var\\(--fs-${t}\\) \\* min\\(var\\(--ts,1\\), ?[\\d.]+\\) / var\\(--ts,1\\)\\)$`).test(v));
   };
@@ -627,7 +629,7 @@ describe('headings', () => {
     expect(rule('.sheet-h h2')).toContain('font-size:23.5px');
     // No heading goes its own way in a rule of its own, and none is set in a template.
     const sizes = [...css.matchAll(/([^{}\n]*\bh[1-3](?:\.[a-z.]+)?)\{([^}]*)\}/g)].filter(([, , d]) => /font-size|font-weight|font-family/.test(d)).map(([, s]) => s.trim());
-    expect(sizes.sort()).toEqual(['.card.nextup h2', '.sec h2', '.sheet-h h2', '.sheet-h h2.long', '.sttl h2', '.ttl h1', '.ttl h1']);
+    expect(sizes.sort()).toEqual(['.card.nextup h2', '.sec h2', '.send>h2', '.sheet-h h2', '.sheet-h h2.long', '.sttl h2', '.top.lead .ttl h1', '.ttl h1', '.ttl h1']);
     for (const f of readdirSync('src/views')) expect(readFileSync(`src/views/${f}`, 'utf8'), f).not.toMatch(/<h[1-6][^>]*style="[^"]*font/);
   });
   it('drops a card title that only repeats its label, and the reading cards nobody opens', async () => {

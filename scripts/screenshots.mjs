@@ -226,7 +226,7 @@ async function workout(p) {
   await kg.fill(String(nextBench));
   await kg.blur();
   await pause(p, 300);
-  await p.locator('.chk[data-act="tickset"]').first().click();
+  await p.locator('.sgo [data-act="tickset"]').click();
   await pause(p, 700);
 }
 

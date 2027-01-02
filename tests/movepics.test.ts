@@ -16,8 +16,9 @@ describe('the still pictures of the exercises', () => {
     expect(files('pics')).toHaveLength(Object.keys(LIB).length + 1); // and one of him standing
     expect(files('pairs')).toHaveLength(Object.keys(LIB).length);
   });
-  it('weigh less than 1.8 MB together', () => {
-    expect([...files('pics'), ...files('pairs')].reduce((a, f) => a + statSync(f).size, 0)).toBeLessThan(1.8e6);
+  // The pairs lie on nothing, with his shadow, so they can stand on any ground (2 January 2027): about 31 KB each.
+  it('weigh less than 2.8 MB together, his or hers', () => {
+    for (const who of ['', 'hers/']) expect([...files(`${who}pics`), ...files(`${who}pairs`)].reduce((a, f) => a + statSync(f).size, 0)).toBeLessThan(2.8e6);
   });
   it('show for an exercise of one’s own the one that moves like it, or him standing', () => {
     const like = (n: string) => showsAs(`u:${n}`, n);

@@ -64,7 +64,7 @@ const STEPS = [
   { name: 'find an exercise sheet', go: '#train', open: '[data-act="picknew"]', then: async (p) => { await p.fill('#sheet [data-exq]', 'bench'); await p.waitForTimeout(400); await p.click('#sheet [data-act="exto"] >> nth=0'); await p.waitForTimeout(300); }, close: true },
   { name: 'a workout of the plan sheet', go: '#train', open: '[data-act="sess"] >> nth=1', close: true },
   { name: 'workout', go: '#train', prep: async (p) => { await p.evaluate(() => (location.hash = '#progress')); await p.waitForTimeout(300); await p.evaluate(() => (location.hash = '#train')); await p.waitForTimeout(400); await p.click('.wgo'); await p.waitForTimeout(500); } },
-  { name: 'workout, set ticked', go: '#train', prep: async (p) => { await p.click('.chk[data-act="tickset"] >> nth=0'); await p.waitForTimeout(300); } },
+  { name: 'workout, set ticked', go: '#train', prep: async (p) => { await p.click('.sgo [data-act="tickset"]'); await p.waitForTimeout(300); } },
   { name: 'change exercise sheet', go: '#train', open: '[data-act="exchg"] >> nth=0', close: true },
   { name: 'programme editor', go: '#train', prep: async (p) => { await p.evaluate(() => (location.hash = '#progress')); await p.waitForTimeout(300); await p.evaluate(() => (location.hash = '#train')); await p.waitForTimeout(400); }, open: '.wswipe [data-act="wkopen"] >> nth=0', then: async (p) => { await p.click('#sheet [data-act="progedit"]'); await p.waitForTimeout(500); }, close: true, optional: true },
   { name: 'progress', go: '#progress' },

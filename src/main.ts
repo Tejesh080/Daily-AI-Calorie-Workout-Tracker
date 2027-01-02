@@ -14,7 +14,7 @@ import { barSigns, cancelRestAlert, hideSplash, initNative, isNative, scheduleRe
 import { restAlert } from './session';
 import { noteClosed, startCrashReports } from './crash';
 import { lookAtNumbers } from './datacheck';
-import { applyTextScale } from './textscale';
+import { applyTextScale, followBars } from './textscale';
 import { setGlass } from './glass';
 import { initKeyboard } from './keyboard';
 import { glideFrom, noteTap } from './motion';
@@ -149,6 +149,7 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pagehide', () => void flushSave());
 // Turned on its side or in split screen, the same text has more or less room.
 window.addEventListener('resize', applyTextScale);
+followBars();
 // Only the technique videos need the network.
 for (const k of ['online', 'offline']) window.addEventListener(k, () => tab === 'train' && render());
 window.addEventListener('hashchange', hashMoved);

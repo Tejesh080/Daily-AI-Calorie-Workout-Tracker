@@ -124,7 +124,7 @@ describe('what must not come back by accident', () => {
     const src = readdirSync('src'),
       views = readdirSync('src/views');
     for (const f of ['rooms.css', 'room.ts', 'rooms', 'thali.ts']) expect(src).not.toContain(f);
-    for (const f of ['thali.ts', 'setstage.ts', 'dishstage.ts', 'pills.ts']) expect(views).not.toContain(f);
+    for (const f of ['thali.ts', 'dishstage.ts', 'pills.ts']) expect(views).not.toContain(f);
   });
   it('only the welcome is drawn with what belongs to it', () => {
     for (const f of readdirSync('src/views').filter((x) => !/^welcome/.test(x))) expect(readFileSync(`src/views/${f}`, 'utf8'), f).not.toMatch(/welcomebits|\/welcome\/|'\.\/wheel'/);

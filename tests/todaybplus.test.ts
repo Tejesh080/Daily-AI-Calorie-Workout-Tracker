@@ -309,7 +309,8 @@ describe('a workout left open from an earlier day', () => {
     app.S.lifts.w1 = { id: 'w1', day: 'UA', date: y, ex: {}, t0: new Date(`${y}T18:00:00`).getTime(), done: 0 };
     app.S.active = 'w1';
     expect(trainHead().sub).toContain(nice(y));
-    expect(trainHead().sub).toContain('started');
+    // “started 6:00 pm” is not said any more; which day it is from still is (31 December 2026).
+    expect(trainHead().sub).toBe(`${nice(y)}. Every set is done`);
   });
 });
 

@@ -105,10 +105,15 @@ describe('the page of an exercise', () => {
     expect(css).toContain('.exstage{--st:min(150px,44vw);');
     expect(css).toContain('.exstage .manbox{max-width:none;');
     expect(css).toContain('.exstage .manbox::before,.exstage .manbox.still:not(.hold)::before{padding-top:var(--st)}');
-    expect(code).toContain('man.size(Math.round(w * px), Math.round(h * px), w > h ? Math.round(BUTTONS * px) : 0)'); // as many pixels as the stage has, or he is blurred or squeezed
+    expect(code).toContain('man.size(Math.round(w * px), Math.round(h * px), w > h && !resting() ? Math.round(BUTTONS * px) : 0)'); // as many pixels as the stage has, or he is blurred or squeezed
     // What says “Show it again” in words on the page of the exercise would lie over him here: a sign, and the words for a screen reader.
     expect(body('squat')).toMatch(/data-act="managain" hidden><svg[^>]*>.*?<\/svg><span>Show it again<\/span><\/button>/);
     expect(css).toMatch(/\.exstage \.managain\{[^}]*width:48px/);
+  });
+  it('stands free on the page in a workout in progress, in no dark box, with his shadow in place of the lit floor', () => {
+    const css = readFileSync('src/styles.css', 'utf8');
+    expect(css).toMatch(/\.sstage \.manbox\{[^}]*border-radius:0;background:radial-gradient\([^;]*light-dark\(rgba\(255,255,255,0\),#34373B\)/);
+    expect(readFileSync('src/views/moveman.ts', 'utf8')).toContain("man.studio(!at.closest('.setw'))");
   });
   it('uses all of a stage that is wider than high, and comes up to it from the size of the still picture', () => {
     // A push-up is long and low, a squat tall: the same stage of 328 by 150.

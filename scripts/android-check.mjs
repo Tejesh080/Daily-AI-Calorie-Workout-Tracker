@@ -1161,9 +1161,9 @@ await step('session', async () => {
   await page.click('#view .wgo');
   await sleep(1200);
   await shot('light-session');
-  const kg = page.locator('.ex input').first();
+  const kg = page.locator('.sbox input').first();
   if (await kg.count()) {
-    await tap('.ex input');
+    await tap('.sbox input');
     await shot('light-session-keyboard');
     await hideKeyboard();
   }
@@ -1171,7 +1171,7 @@ await step('session', async () => {
 
 await step('rest timer and the notification permission', async () => {
   // Ticking a set starts a rest. The first rest asks for notifications, so the phone can say when it ends while locked.
-  await page.click('[data-act=tickset] >> nth=0');
+  await page.click('.sgo [data-act=tickset]');
   await sleep(1500);
   await shot('light-rest-permission', true);
   await back();
@@ -1183,10 +1183,10 @@ await step('rest timer and the notification permission', async () => {
 // December nothing here had ever seen one arrive. The app is in the background, as with the phone in a pocket.
 await step('"Rest over" arrives while the app is in the background', async () => {
   await sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`);
-  if (!(await page.locator('.rest [data-act=restadd]').count())) await page.click('.set:not(.done) .chk[data-act=tickset] >> nth=0');
-  await page.waitForSelector('.rest', { timeout: 5000 });
+  if (!(await page.locator('#srest [data-act=restadd]').count())) await page.click('.sgo [data-act=tickset]');
+  await page.waitForSelector('#srest .srin', { timeout: 5000 });
   const said = async () => (await sh("dumpsys notification --noredact | grep -c 'Rest over'")).trim();
-  const left = () => page.evaluate(() => document.querySelector('.rest b')?.textContent.trim() ?? '');
+  const left = () => page.evaluate(() => document.querySelector('#srest b')?.textContent.trim() ?? '');
   note(`rest left when the app went to the background: ${await left()}`);
   await sh('input keyevent 3');
   const t0 = Date.now();
@@ -1489,7 +1489,7 @@ await step('narrow workout', async () => {
   await go('train');
   await page.click('#view .wgo');
   await sleep(1200);
-  await page.click('[data-act=tickset] >> nth=0');
+  await page.click('.sgo [data-act=tickset]');
   await sleep(1000);
   await shot('narrow-rest-bar');
   await whole('narrow rest bar');

@@ -49,9 +49,10 @@ describe('a rep range as typed', () => {
     expect([topOfRange('12-8'), topOfRange('0')]).toEqual([8, 0]);
   });
   it('shows reps and kilos for "8-12 reps", seconds for "30-45 sec"', () => {
-    const head = (range: string) => /<div class="set seth">.*?<\/div>/.exec(vSession(open([['bench', 1, range, 150]])))![0];
-    expect(head('8-12 reps')).toContain('<span>Reps</span>');
-    expect(head('30-45 sec')).toContain('<span>Seconds</span>');
+    // The unit stands after the number of the one set on show (31 December 2026).
+    const head = (range: string) => /<div class="snum">.*/.exec(vSession(open([['bench', 1, range, 150]])))![0];
+    expect(head('8-12 reps')).toContain('<span>reps</span>');
+    expect(head('30-45 sec')).toContain('<span>seconds</span>');
     const s = open([['bench', 1, '8-12 reps', 150]], { bench: [row(60, 10)] });
     expect(sessionProgress(s, planOf(s)).volume).toBe(600);
     expect(pastSets(s)).toContain('60&nbsp;kg&nbsp;×&nbsp;10');
