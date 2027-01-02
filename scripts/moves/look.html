@@ -11,10 +11,10 @@ window.keys = () => Object.keys(MOTION);
 window.named = (k) => `${Object.keys(LIB).indexOf(k) + 1}. ${LIB[k].n}`; // as on the sheet for the trainer
 window.when = (k, t) => { const m = MOTION[k], first = (setMs(m, 1) - repMs(m)) / 2; if (!t) return 0; if (t < 1) return first + t * m.beat[0][1]; let s = first; for (const [i, [, ms, wait]] of m.beat.entries()) { if (i === Math.floor(t) - 1) return s + ms + wait / 2 + (t % 1) * (m.beat[i + 1]?.[1] ?? 0); s += ms + wait; } return s; }; // 0 is the start, 1 the second pose, 1.5 half way on from it
 window.rep = (k) => setMs(MOTION[k], 1); // with taking the weight before it, where he does
-window.shot = async (k, ms, w, h, by = 0, lit, near = 1) => {
+window.shot = async (k, ms, w, h, by = 0, lit, near = 1, studio = true) => {
   man ??= await makeMan(() => {});
   man.show(MOTION[k], lit ?? litOf(LIB[k]?.m ?? ''));
-  man.turn(by); man.close(near); man.size(w, h); man.draw(ms);
+  man.turn(by); man.close(near); man.studio(studio); man.size(w, h); man.draw(ms);
   return man.canvas;
 };
 window.ready = 1;

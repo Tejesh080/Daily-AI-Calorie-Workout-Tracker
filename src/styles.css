@@ -2631,3 +2631,26 @@ body.kbd .sgo{position:static}
 .bigtext .setw.rests .srest{position:relative;bottom:auto;width:100%;padding:8px 0 4px}
 .bigtext .rests .manbox{display:none}
 .bigtext .setw.lowest.rests>.tlstrip{position:absolute;right:0;left:0}
+/* ---------- Train: what the next workout holds (src/views/nextup.ts) ---------- */
+/* The coach at the exercise that was tapped, in place of the cover. A soft light lies behind him, or a dark man stands on a dark ground. */
+.tnman{display:none}
+.whero .wcov{transition:opacity 200ms var(--out)}
+.whero.man .wcov{opacity:0}
+.whero.man .tnman{--q:calc(55vw - 18px);display:flex;align-items:center;position:absolute;z-index:-1;top:0;right:0;bottom:0;width:var(--q);background:radial-gradient(ellipse 50% 50% at 50% 50%,rgba(255,255,255,.34),rgba(255,255,255,0))}
+/* A square: of the two poses in the picture one is seen. */
+.tnp{display:block;flex:none;width:var(--q);height:var(--q);object-fit:cover;object-position:0 50%}
+.tnp.b{object-position:100% 50%}
+.tnp.just{animation:fadeIn 200ms var(--out)}
+.tnl{margin-top:10px;padding:4px 14px}
+.tnl button{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:8px 0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.tnl button+button{border-top:1px solid var(--rule)}
+.tnl button[aria-pressed=true] .exthumb{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}
+.tnx{flex:1;min-width:0}
+.tnx b{display:block;font-weight:var(--wm);line-height:1.25}
+.tnx small{display:block;line-height:1.4}
+.tnkg{flex:none;font-weight:var(--wm);white-space:nowrap}
+/* With large text the picture stands above the words, and so does he. */
+@media (max-width:559px){.bigtext .whero.man .tnman{--q:46vw;bottom:auto}}
+@media (min-width:560px){.whero.man .tnman{--q:330px;right:5%}}
+.hugetext .tnl button{flex-wrap:wrap}
+.hugetext .tnkg{width:100%;padding-left:56px}

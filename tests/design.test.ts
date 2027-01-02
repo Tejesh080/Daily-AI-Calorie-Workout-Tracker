@@ -246,7 +246,7 @@ describe('the warm paper design system (Juice direction, December 2026)', () => 
     expect(card).not.toMatch(/backdrop-filter/);
     // nothing coloured lies behind the page; the one light in a
     // card is the red one of a day over its target (the owner, 23 December 2026)
-    expect([...bare.matchAll(/([^{}]+)\{[^}]*radial-gradient/g)].map((m) => m[1].trim())).toEqual(['.manbox', '.mstage', '.mstage.near', '.hhot', '.exstage', '.exstage .manbox.still:not(.hold)', '.sstage .manbox', '.sstage .manbox.near canvas']); // in a workout only a soft light behind him in the dark, and how he fades at the edges close up; the 3D man and the body of the muscles stands in a studio of its own (docs/rules/design.md)
+    expect([...bare.matchAll(/([^{}]+)\{[^}]*radial-gradient/g)].map((m) => m[1].trim())).toEqual(['.manbox', '.mstage', '.mstage.near', '.hhot', '.exstage', '.exstage .manbox.still:not(.hold)', '.sstage .manbox', '.sstage .manbox.near canvas', '.whero.man .tnman']); // in a workout only a soft light behind him in the dark, and how he fades at the edges close up; the 3D man and the body of the muscles stands in a studio of its own (docs/rules/design.md)
     expect(bare).toMatch(/\nbody::before\{[^}]*position:fixed;inset:0;z-index:-1;pointer-events:none;background:var\(--dawn\)/);
     expect(bare).toMatch(/@media \(prefers-reduced-transparency:reduce\)\{[^@]*backdrop-filter:none/);
     expect(bare).toMatch(/@supports not \(\(backdrop-filter:blur\(1px\)\)/);
@@ -435,7 +435,7 @@ describe('the other screens in the warm paper system', () => {
   });
   it('keeps shadows to the glass: what floats, the frosted cards and their controls, rings and the switch knob', () => {
     const SWITCH_ON = ['fday', 'wrapc[aria-label="Meal"]', 'wrapc[aria-label="Day"]', 'fsort'].map((g) => `.chips.${g}>.chip[aria-pressed=true]`).join(',');
-    const FLOATS = ['.tabs .add', '.rest', '.toast', '.sheet-p', ':root .sheet-p', '.switch i::after', 'input:focus,select:focus,textarea:focus', 'input[aria-invalid=true]:focus,textarea[aria-invalid=true]:focus', '.ex.cur', '.hero', '.fxfood', '.planopt.on', '.exacts .ghost[aria-expanded=true]', '.card,.ex,.res,.rlist,.ailist,.aklist,.skel', '.glass', '.tabs', '.tabs .ind', '.rest,.toast', '.chip,.ghost', SWITCH_ON, '.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason', '.btn,.qask', '.glass,.gear', '.wk button.now', '.tpill', '.tls button[aria-pressed=true]'];
+    const FLOATS = ['.tabs .add', '.rest', '.toast', '.sheet-p', ':root .sheet-p', '.switch i::after', 'input:focus,select:focus,textarea:focus', 'input[aria-invalid=true]:focus,textarea[aria-invalid=true]:focus', '.ex.cur', '.hero', '.fxfood', '.planopt.on', '.exacts .ghost[aria-expanded=true]', '.card,.ex,.res,.rlist,.ailist,.aklist,.skel', '.glass', '.tabs', '.tabs .ind', '.rest,.toast', '.chip,.ghost', SWITCH_ON, '.seg button[aria-pressed=true]:not(.wasoff),.seg button.wason', '.btn,.qask', '.glass,.gear', '.wk button.now', '.tpill', '.tls button[aria-pressed=true]', '.tnl button[aria-pressed=true] .exthumb'];
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
     const shadowed = [...bare.matchAll(/(?:^|\})\s*([^{}@]+)\{[^}]*box-shadow:(?!none)[^;}]+/g)].map((m) => m[1].trim());
     expect(shadowed.filter((s) => !FLOATS.includes(s))).toEqual([]);

@@ -17,6 +17,7 @@ import { logLine, oddLine, readLine, type Line } from '../setline';
 import { moveOf, type Session } from '../state';
 import { dayWord, esc, fmt, minusSvg, plusSvg, tickSvg, today, withUnits } from '../util';
 import { drawPlace, finderHtml, freshList, freshPlace, goSvg, lately, moveRow, place, searchSvg } from './exlist';
+import { nextUp } from './nextup';
 import { sessCard, sessPart } from './pastworkout';
 import { hasTicks, setsLine, setsReps, startThis } from './train';
 import { dayDone, openTrain, trainDay } from './traindays';
@@ -72,13 +73,6 @@ export function dayCard(d: string): string {
   return `<div class="card dcard"><h2>${esc(dayName(list))}</h2><p class="note num dnums">${all.map(nb).join(', ')}</p>${list.map(sessPart).join('')}</div>`;
 }
 
-/** The workout that comes next in the plan, with its picture: what the page is for. */
-function heroCard(): string {
-  const id = nextDay(),
-    w = workoutById(id)!;
-  if (!w.x.length) return `<div class="card hero nextup"><h2>Next: ${esc(w.n)}</h2><p class="note">No exercises yet</p><button class="btn wide" data-act="progedit" data-k="${esc(id)}">Add exercises</button></div>`;
-  return `<div class="wc whero" style="--g:var(--g-${w.kind})">${img(`w-${w.pic}`, false)}<button class="wtap" data-act="wkopen" data-k="${esc(id)}"><small>Next in your plan</small><b>${esc(w.n)}</b><span class="num">${exCount(w.x.length)}, ${nb(`about ${minutesOf(w)} min`)}</span></button><button class="btn wgo" data-act="wkstart" data-k="${esc(id)}">Start<span class="sr"> ${esc(w.n)}</span></button></div>`;
-}
 const mineCard = (w: Workout, next: string) =>
   `<button class="wmine" data-act="wkopen" data-k="${esc(w.id)}"><span class="wc" style="--g:var(--g-${w.kind})">${img(`w-${w.pic}`)}${w.id === next ? '<span class="wtag">Next</span>' : ''}</span><b>${esc(w.n)}</b><small class="num">${w.x.length ? `${exCount(w.x.length)}, ${nb(`${minutesOf(w)} min`)}` : 'No exercises yet'}</small></button>`;
 const kindTile = (k: KindId) => `<button class="wc wtile" style="--g:var(--g-${k})" data-act="kindopen" data-k="${k}">${img(`t-${k}`)}<span class="wtx"><b>${KINDS[k]}</b><small>${many(inKind(k).length, 'workout')}</small></span></button>`;
@@ -87,7 +81,7 @@ export const myRow = () => `<div class="sec wsec"><h2>My workouts</h2><button cl
   <div class="wswipe" role="group" aria-label="My workouts">${myWorkouts().map((w) => mineCard(w, nextDay())).join('')}</div>`;
 export const kindTiles = () => `<div class="sec wsec"><h2>Choose a workout</h2></div><div class="wtiles">${KIND_IDS.map(kindTile).join('')}${walkTile()}</div>`;
 /** The first page, for today. `running` is the workout in progress, in place of the next one. */
-export const trainHome = (running: string, plan: string) => `${findTop()}${running}${doneToday()}${running ? '' : heroCard()}${myRow()}${kindTiles()}${plan}
+export const trainHome = (running: string, plan: string) => `${findTop()}${running}${doneToday()}${running ? '' : nextUp(workoutById(nextDay())!)}${myRow()}${kindTiles()}${plan}
   <p class="note endnote">New to this, or have an injury or a health condition? Ask a trainer or physio to watch you first.</p>`;
 
 // ---------- one kind ----------
