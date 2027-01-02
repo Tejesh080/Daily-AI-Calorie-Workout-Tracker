@@ -6,7 +6,7 @@ Read this first in a new session, then `AGENTS.md`, and of `docs/rules/` only th
 
 ## Start here, 1 January 2027
 
-**The eight points the audit of 31 December 2026 wanted fixed before the launch** are built on `claude/ecstatic-hawking-tj8ocg` and wait for the owner's yes: a log that was lost when its person signed in again after the account was deleted (`SyncMeta.who`), "1 protein shake" read as 1 g of protein (server, `sanitize.ts`), fried dishes in gravy, chicken biryani, pav bhaji, water that is poured away (`tests/indianfoods.test.ts`), the camera's own pictures on Android (`dropShots()`), and the optimised store build. The false report of a wrong day's total (CALS-AND-REPS-3) is fixed there too. Going live takes two steps: main, and the function `ai-food` on the live server. The audit itself is with the owner, not in this repository.
+**The eight points the audit of 31 December 2026 wanted fixed before the launch are on main and live** (`76571e5`, the server function `ai-food` version 33; the owner's yes of 1 January 2027): a log that was lost when its person signed in again after the account was deleted (`SyncMeta.who`), "1 protein shake" read as 1 g of protein, fried dishes in gravy, chicken biryani, pav bhaji, water that is poured away (`tests/indianfoods.test.ts`), the camera's own pictures on Android (`dropShots()`), and the optimised store build. Next are the audit's points to fix soon; the audit is with the owner, not in this repository. Not tried yet: the optimised store build on a real phone, with Google's sign-in and Health Connect.
 
 ## Start here, 31 December 2026
 
