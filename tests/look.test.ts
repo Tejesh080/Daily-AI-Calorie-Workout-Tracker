@@ -90,6 +90,8 @@ describe('the phone’s own bars', () => {
     const res = (f: string) => readFileSync(`android/app/src/main/res/values/${f}.xml`, 'utf8');
     expect(res('app_theme')).toContain('<color name="splash_background">#B23213</color>');
     for (const k of ['android:windowBackground', 'android:statusBarColor', 'android:navigationBarColor', 'windowSplashScreenBackground']) expect(res('styles')).toContain(`<item name="${k}">@color/splash_background</item>`);
+    // The splash screen goes in one step. To fade, it was drawn a second time, and the page showed through in between.
+    expect(readFileSync('capacitor.config.ts', 'utf8')).toMatch(/SplashScreen: \{ launchAutoHide: false, launchFadeOutDuration: 0, backgroundColor: '#B23213'/);
     const main = readFileSync('src/main.ts', 'utf8');
     expect(main).toMatch(/storeFailed\(\);\s*barSigns\(\);/); // also where the data could not be read
     expect(main).toMatch(/opened\(\(\) => tab !== 'welcome' && barSigns\(\)\)/);

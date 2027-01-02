@@ -15,7 +15,9 @@ const config: CapacitorConfig = {
   },
   plugins: {
     SystemBars: { insetsHandling: 'css', style: 'DARK' }, // white signs on the orange start; the first screen has its own (barSigns() in src/native.ts)
-    SplashScreen: { launchAutoHide: false, backgroundColor: '#B23213', showSpinner: false },
+    // No fade of its own: for that the splash screen is handed over to the app and drawn a second time, and for a moment in between the page showed
+    // through (a film of the start, 2 January 2027). The opening takes over from it (src/opening.ts).
+    SplashScreen: { launchAutoHide: false, launchFadeOutDuration: 0, backgroundColor: '#B23213', showSpinner: false },
     // Google only. The plugin bundles every provider it is not told to leave out, and Facebook's brings its SDK and the
     // advertising ID permission with it (scripts/check-permissions.mjs looks at what was really built).
     SocialLogin: { providers: { google: true, facebook: false, apple: false, twitter: false } },
