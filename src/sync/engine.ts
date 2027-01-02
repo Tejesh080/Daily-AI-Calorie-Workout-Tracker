@@ -99,6 +99,8 @@ export class SyncEngine {
   private readonly meta: SyncMeta;
   private readonly getState: () => State;
   private readonly pageSize: number;
+  /** Told after each part of the first download, so that the screen need not wait for the last one. */
+  private readonly onPart?: () => void;
   /** Records the account cannot take (see MAX_ID, MAX_ROOM): they live on this phone only. */
   private held: Rec[] = [];
   /** Whether the account had no room for what this phone sent at the last round. It waits here, and `unsent()` stays true. */
@@ -106,11 +108,12 @@ export class SyncEngine {
   /** How many records changed here on the account's word since that was last asked (`took()`). */
   private came = 0;
 
-  constructor(o: { server: SyncServer; meta: SyncMeta; getState: () => State; pageSize?: number }) {
+  constructor(o: { server: SyncServer; meta: SyncMeta; getState: () => State; pageSize?: number; onPart?: () => void }) {
     this.server = o.server;
     this.meta = o.meta;
     this.getState = o.getState;
     this.pageSize = o.pageSize ?? 500;
+    this.onPart = o.onPart;
   }
 
   /**
@@ -293,6 +296,7 @@ export class SyncEngine {
           together = theirs.filter((r) => parted(r) && (pending.has(recKey(r.kind, r.id)) || known(r)));
         this.applyRows(plain, first);
         this.putTogether(together, first);
+        if (first) this.onPart?.();
       }
       this.meta.cursor = Math.max(this.meta.cursor, ...rows.map((r) => r.rev));
       if (rows.length < this.pageSize) break;

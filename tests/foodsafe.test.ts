@@ -244,6 +244,21 @@ describe('a recipe being written', () => {
     expect(html).toContain('Add your first ingredient');
     expect(html).not.toContain('Not saved yet');
   });
+  // 2 January 2027: it was only looked at here, and the copy of before was called unsaved and went back over the change.
+  it('that was only looked at shows what another phone made of it since, and is not called unsaved', () => {
+    tap('ownopen', 'u-lunch');
+    tap('redit');
+    app.closeSheet();
+    const saved = app.S.myFoods.find((f) => f.id === 'u-lunch')!,
+      was = saved.recipe!;
+    saved.recipe = { ...was, items: was.items.map((i, n) => (n ? i : { ...i, g: 333 })) };
+    tap('ownopen', 'u-lunch');
+    tap('redit');
+    expect(html).toMatch(/data-ri="0" value="333"/);
+    expect(html).not.toContain('Not saved yet');
+    app.closeSheet();
+    saved.recipe = was;
+  });
   it('that changes a saved one is kept too, says it is not saved, and can go back to the saved one', () => {
     tap('ownopen', 'u-lunch');
     tap('redit');

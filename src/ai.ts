@@ -117,6 +117,8 @@ export const NO_ANSWER = 'The AI didn’t answer. Try again, or search instead.'
 /** The reasons our own function gives, each with words meant for the person. */
 const REASONS = ['signin', 'pro', 'limit', 'off', 'input', 'provider', 'server'] as const;
 
+const offline = () => new AiError('network', 'You’re offline. Search works without a connection.');
+
 /** One request to the ai-food Edge Function with the given headers, turned into a result or a clear error. */
 async function post(fnUrl: string, headers: Record<string, string>, input: AiInput, fetcher: typeof fetch, found?: Found): Promise<AiResult> {
   let res: Response;
@@ -125,7 +127,7 @@ async function post(fnUrl: string, headers: Record<string, string>, input: AiInp
     res = await fetcher(fnUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(found ? { ...input, web: true } : input), signal: timeLimit(70_000) });
   } catch (e) {
     if (timedOut(e)) throw new AiError('provider', 'The AI took too long to answer. Try again, or search instead.');
-    throw new AiError('network', 'You’re offline. Search works without a connection.');
+    throw offline();
   }
   const parts = found && res.ok && res.headers.get('Content-Type')?.startsWith('text/event-stream');
   const body = (await (parts ? inParts(res, found) : res.json()).catch(() => null)) as Record<string, unknown> | null;
@@ -145,7 +147,11 @@ async function post(fnUrl: string, headers: Record<string, string>, input: AiInp
 /** Talks to the ai-food Edge Function. `token` gives the signed-in user's access token. */
 export function httpTransport(fnUrl: string, token: () => Promise<string | null>, fetcher: typeof fetch = fetch): AiTransport {
   return async (input, found) => {
-    const t = await token();
+    // A key that ran out is renewed over the network, and the library tries that for half a minute.
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) throw offline();
+    const t = await token().catch(() => {
+      throw offline();
+    });
     if (!t) throw new AiError('signin', 'Sign in to use AI logging');
     return post(fnUrl, { Authorization: `Bearer ${t}` }, input, fetcher, found);
   };

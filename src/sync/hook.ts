@@ -48,6 +48,11 @@ interface SyncApi {
   now(): Promise<void>;
 }
 let api: SyncApi | null = null;
+let coming = false;
+/** Whether the account may hold more than has come down to this phone yet: signed in, and its first download is not over. */
+export const stillComing = () => coming || (!api && signedInHere());
+/** Told by ./account. */
+export const setComing = (x: boolean) => void (coming = x);
 let status: SyncStatus | null = null;
 let full = false;
 /** Whether the account has no room. It stays true while a round runs, so that a line about it does not blink. */

@@ -27,6 +27,8 @@ const net = vi.hoisted(() => ({
   left: Infinity,
   /** How often the account was asked for what is new. */
   asked: 0,
+  /** Told at each of those requests. */
+  onPull: null as (() => void) | null,
   /** What Google's own sign-in answers with instead of a sign-in, and what it was told on signing out. */
   no: '',
   google: [] as unknown[],
@@ -69,7 +71,7 @@ vi.mock('@supabase/supabase-js', () => ({
       onAuthStateChange: (f: (event: string) => void) => (net.heard.push(f), { data: { subscription: { unsubscribe: () => {} } } }),
     },
     // As the real library: a request can be given a signal that ends it, and an ended one answers with an error.
-    rpc: (fn: string, a: { ops?: Op[]; after_rev?: number }) => {
+    rpc: (fn: string, a: { ops?: Op[]; after_rev?: number; max_rows?: number }) => {
       let signal: AbortSignal | undefined;
       const b = {
         abortSignal: (s: AbortSignal) => ((signal = s), b),
@@ -85,8 +87,11 @@ vi.mock('@supabase/supabase-js', () => ({
 }));
 const answer = vi.hoisted(
   () =>
-    async function answer(fn: string, a: { ops?: Op[]; after_rev?: number }) {
-      if (fn === 'sync_pull') net.asked++;
+    async function answer(fn: string, a: { ops?: Op[]; after_rev?: number; max_rows?: number }) {
+      if (fn === 'sync_pull') {
+        net.asked++;
+        net.onPull?.();
+      }
       if (!net.online || net.left-- <= 0) return { data: null, error: { message: 'fetch failed' } };
       if (fn === 'delete_my_account') return (net.rows.clear(), { data: null, error: null });
       if (net.gone) return fn === 'sync_push' ? { data: null, error: { message: 'insert or update on table "sync_records" violates foreign key constraint "sync_records_user_id_fkey"', code: '23503' } } : { data: [], error: null };
@@ -102,7 +107,7 @@ const answer = vi.hoisted(
             return r;
           }),
         };
-      return { error: null, data: [...net.rows.values()].filter((r) => r.rev > a.after_rev!).sort((x, y) => x.rev - y.rev).map((r) => structuredClone(r)) };
+      return { error: null, data: [...net.rows.values()].filter((r) => r.rev > a.after_rev!).sort((x, y) => x.rev - y.rev).slice(0, a.max_rows).map((r) => structuredClone(r)) };
     },
 );
 
@@ -127,6 +132,10 @@ async function open(s?: (d: ReturnType<typeof import('../src/state').defaultStat
 }
 /** Another phone of the same person logs something and syncs. */
 const other = (kind: string, id: string, data: unknown) => net.rows.set(`${kind}/${id}`, { kind, id, data, rev: ++net.rev, deleted: data === null });
+/** Enough weigh-ins at the server that the first page of a download ends with them. */
+const years = (n = 499) => {
+  for (let i = 0; i < n; i++) other('weight', new Date(Date.UTC(2024, 0, 1 + i)).toISOString().slice(0, 10), { kg: 90 });
+};
 const inAccount = (k: string) => (net.rows.get(k)?.deleted === false ? net.rows.get(k)!.data : undefined);
 const profile = { sex: 'm' as const, age: 30, heightCm: 178, startKg: 90, goalKg: 80, activity: 1.55, pace: 0.5, diet: 'veg' as const };
 /** What every lookup in the page answers with: a message is the last thing written into it. */
@@ -134,16 +143,17 @@ let page: { innerHTML: string };
 const said = () => page.innerHTML.replace(/<[^>]+>/g, '');
 
 beforeEach(() => {
-  Object.assign(net, { online: true, expired: false, rev: 0, rows: new Map(), signedOut: [], full: false, gone: false, heard: [], revoked: false, stalled: false, left: Infinity, asked: 0, no: '', google: [] });
+  Object.assign(net, { online: true, expired: false, rev: 0, rows: new Map(), signedOut: [], full: false, gone: false, heard: [], revoked: false, stalled: false, left: Infinity, asked: 0, onPull: null, no: '', google: [] });
   who.now = user;
   who.rows.clear();
   ls.clear();
   globalThis.indexedDB = new IDBFactory();
   vi.stubGlobal('localStorage', { getItem: (k: string) => ls.get(k) ?? null, setItem: (k: string, v: string) => void ls.set(k, v), removeItem: (k: string) => void ls.delete(k) });
-  const el = { classList: { toggle: () => {}, contains: () => false, add: () => {}, remove: () => {} }, dataset: {}, style: { setProperty: () => {} }, innerHTML: '', querySelector: () => null };
+  const el = { classList: { toggle: () => {}, contains: () => false, add: () => {}, remove: () => {} }, dataset: {}, style: { setProperty: () => {} }, innerHTML: '', querySelector: () => null, closest: () => null, setAttribute: () => {} };
   page = el;
   vi.stubGlobal('document', { addEventListener: on, removeEventListener: (e: string, f: () => void) => listeners[e]?.delete(f), getElementById: () => null, querySelector: () => el, querySelectorAll: () => [], activeElement: null, body: el, documentElement: el, visibilityState: 'visible' });
-  vi.stubGlobal('window', { setTimeout, scrollTo: () => {}, scrollY: 0 });
+  vi.stubGlobal('window', { addEventListener: on, setTimeout, scrollTo: () => {}, scrollY: 0 });
+  vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: () => '' }));
   vi.stubGlobal('location', { hash: '#today', search: '', hostname: 'localhost' });
   vi.stubGlobal('addEventListener', on);
   vi.stubGlobal('removeEventListener', (e: string, f: () => void) => listeners[e]?.delete(f));
@@ -584,6 +594,41 @@ describe('signing in on a new phone', () => {
     expect(p.app.tab).toBe('welcome');
     expect(net.rows.size).toBe(0);
   });
+  // 2 January 2027: on a slow line the questions come up before the account has arrived.
+  it('opens Today as soon as the account says who it is, while the rest still comes', async () => {
+    other('profile', 'profile', { value: profile });
+    years();
+    other('weight', '2026-12-01', { kg: 84 });
+    const p = await open();
+    p.app.route();
+    const seen: string[] = [];
+    net.onPull = () => void seen.push(p.app.tab);
+    expect(await p.account.signIn()).toBe('ok');
+    expect(seen.slice(0, 2)).toEqual(['welcome', 'today']);
+    expect(p.app.S.weights['2026-12-01']).toBe(84);
+  });
+  it('keeps the targets and the settings of the account when the questions are answered before all of it is here', async () => {
+    const mine = { kcal: 1730, protein: 120, carbs: 180, fat: 50, fibre: 30, custom: true };
+    other('profile', 'targets', { value: mine });
+    other('profile', 'prefs', { value: { gymDays: [2, 5], move: 'gym' } });
+    years();
+    other('profile', 'profile', { value: profile });
+    net.left = 1;
+    const p = await open();
+    p.app.route();
+    expect(await p.account.signIn()).toBe('ok');
+    expect(p.hook.syncStatus()?.state).toBe('error');
+    expect(p.app.tab).toBe('welcome');
+    const { applyWelcome } = await import('../src/views/welcome');
+    applyWelcome({ ...profile, startKg: 60 }, 'veg', false);
+    net.left = Infinity;
+    await p.hook.syncNow();
+    expect(p.hook.syncStatus()?.state).toBe('synced');
+    expect(p.app.S.profile?.startKg).toBe(90);
+    expect(p.app.S.targets).toMatchObject({ kcal: 1730, custom: true });
+    expect([p.app.S.prefs.gymDays, p.app.S.prefs.move]).toEqual([[2, 5], 'gym']);
+    expect(inAccount('profile/targets')).toEqual({ value: mine });
+  });
 });
 
 describe('why nobody is signed in', () => {
@@ -677,6 +722,30 @@ describe('two people on one phone', () => {
     expect(weights().sort()).toEqual(['weight/2026-12-01', 'weight/2026-12-02']);
     const { loadAside } = await import('../src/sync/store');
     expect(await loadAside('u1')).toBeNull();
+  });
+  // 2 January 2027: there is no profile yet, so nobody was asked whose it is, and it went up into the next account.
+  it('never get what had come of the other one’s account when its first download broke off', async () => {
+    other('profile', 'targets', { value: { kcal: 1730, protein: 120, carbs: 180, fat: 50, fibre: 30, custom: true } });
+    years();
+    other('profile', 'profile', { value: profile });
+    net.left = 1;
+    const p = await open();
+    p.app.route();
+    await p.account.signIn();
+    expect(Object.keys(p.app.S.weights)).toHaveLength(499);
+    await p.account.signOut(false);
+    net.left = Infinity;
+    nowIs(mum);
+    const asked = vi.fn(async () => 'aside' as const);
+    p.hook.onOtherLog(asked);
+    await p.account.signIn();
+    expect(asked).not.toHaveBeenCalled();
+    expect([p.app.S.weights, p.app.S.targets.kcal === 1730, net.rows.size]).toEqual([{}, false, 0]);
+    // Its own person gets all of it, here too.
+    await p.account.signOut(true);
+    nowIs(user);
+    await p.account.signIn();
+    expect([Object.keys(p.app.S.weights).length, p.app.S.targets.kcal, p.app.S.profile?.startKg]).toEqual([499, 1730, 90]);
   });
   it('need nothing kept when the first account has it all', async () => {
     const p = await mumSignsIn('aside');
@@ -856,5 +925,17 @@ describe('what happens on another phone', () => {
     net.full = false;
     await p.hook.syncNow();
     expect(p.hook.accountFull()).toBe(false);
+  });
+});
+
+describe('the key for the AI', () => {
+  it('says that there is no network, not that nobody is signed in, when a session that ran out cannot be renewed', async () => {
+    const p = await open((d) => (d.profile = profile));
+    await p.account.signIn();
+    Object.assign(net, { online: false, expired: true });
+    await expect(p.account.accessToken()).rejects.toThrow();
+    Object.assign(net, { online: true, expired: false });
+    await p.account.signOut(false);
+    expect(await p.account.accessToken()).toBeNull();
   });
 });

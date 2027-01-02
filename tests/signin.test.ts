@@ -79,7 +79,8 @@ describe('signing in with Google on Android', () => {
     const { signIn } = await import('../src/sync/account');
     const { syncRunning, syncEmail } = await import('../src/sync/hook');
     expect(await signIn()).toBe('ok');
-    expect(calls.google[0]).toEqual(['init', { google: { webClientId: 'web-client.apps.googleusercontent.com' } }]);
+    // Only Google's note about who it is: no key to the person's profile, which nothing here uses and which could fail.
+    expect(calls.google[0]).toEqual(['init', { google: { webClientId: 'web-client.apps.googleusercontent.com', skipAuthOnlyAuthorizationAfterSignIn: true } }]);
     const sent = (calls.google[1] as [string, { options: { nonce: string } }])[1].options.nonce;
     const given = calls.idToken[0] as { provider: string; token: string; nonce: string };
     expect(given).toMatchObject({ provider: 'google', token: 'google-id-token' });

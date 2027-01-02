@@ -22,6 +22,8 @@ interface Writing {
   q: string;
   /** The saved recipe being changed, or null for a new one. */
   editId: Food['id'] | null;
+  /** The saved recipe as it was when this began. Without a change since, what another phone made of it is shown. */
+  from?: string;
   /** Opened again with something in it that was never saved. */
   kept?: boolean;
 }
@@ -40,8 +42,10 @@ const text = (w: Writing) => JSON.stringify([w.name.trim(), w.items.map((i) => [
 /** Puts a recipe in the sheet: what was being written the last time, or the saved one. */
 function write(id: Food['id'] | null) {
   const was = writing.get(id),
-    kept = !!was && text(was) !== text(asSaved(id));
-  R = kept ? { ...was, q: '', kept } : asSaved(id);
+    now = asSaved(id),
+    saved = text(now),
+    kept = !!was && text(was) !== was.from && text(was) !== saved;
+  R = kept ? { ...was, q: '', kept } : { ...now, from: saved };
   writing.set(id, R);
   openSheet('recipe');
   noFoods = false;

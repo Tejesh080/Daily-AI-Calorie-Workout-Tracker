@@ -15,7 +15,7 @@ import { dropAside, loadAside, loadBackup, loadMeta, saveAside, saveBackup, save
 import { followAi } from '../aiaccount';
 import { goesDirect, sha256Hex, toGoogle, type Back } from './google';
 import { dropCode, leaveCode, leavesCode } from './handover';
-import { AUTH_KEY, NO_NET, accountFull, forgetSession, savedUser, setSync, setSyncStatus, signedInHere, wentElsewhere, whoseLog } from './hook';
+import { AUTH_KEY, NO_NET, accountFull, forgetSession, savedUser, setComing, setSync, setSyncStatus, signedInHere, wentElsewhere, whoseLog } from './hook';
 
 // Google sign-in, backup and sync (design: docs/superpowers/specs/2026-11-25-sign-in-and-sync-design.md). Loaded
 // with import() only when the person signs in or is already signed in, so the free offline app never loads the
@@ -48,7 +48,11 @@ const SIGNED_OUT = 'This phone was signed out of your account. Everything you lo
 /** How long signing in and deleting the account wait for an answer. On a connection that stalls, the app then says something. */
 const GIVE_UP_MS = 20_000;
 const NO_ANSWER = 'No answer';
-const GOOGLE = { google: { webClientId: GOOGLE_WEB_CLIENT_ID } };
+/**
+ * Google's note about who it is, is all the server asks for. Without the second line the plugin then asks Google for a key to the
+ * person's profile as well, which nothing here uses and which can fail or ask a second time.
+ */
+const GOOGLE = { google: { webClientId: GOOGLE_WEB_CLIENT_ID, skipAuthOnlyAuthorizationAfterSignIn: true } };
 /** The answer, or an error once it has been waited for long enough. */
 const inTime = <T>(p: PromiseLike<T>): Promise<T> => Promise.race([p, new Promise<never>((_, no) => setTimeout(() => no(new Error(NO_ANSWER)), GIVE_UP_MS))]);
 
@@ -157,8 +161,12 @@ export async function finishSignIn(begun = () => {}, back: Back | null = null): 
   return 'ok';
 }
 
-/** The signed-in person's key for our own server, renewed when it has to be; null when nobody is signed in. */
-export const accessToken = async () => (await sb().auth.getSession()).data.session?.access_token ?? null;
+/** The signed-in person's key for our own server, renewed when it has to be; null when nobody is signed in. Fails when it ran out and there is no network to renew it. */
+export async function accessToken(): Promise<string | null> {
+  const key = (await sb().auth.getSession()).data.session?.access_token ?? null;
+  if (!key && signedInHere()) throw new TypeError('no network');
+  return key;
+}
 
 /**
  * On an iPhone's Home Screen: signs in with the code Safari left (src/sync/handover.ts). 'ok' once signed in and after the
@@ -270,6 +278,12 @@ async function putAside(m: SyncMeta) {
   await clearPhone(true);
   drawAdopted();
 }
+/** Whether anything here says more than a phone nobody has set up. */
+function holdsSome(): boolean {
+  const m = emptyMeta();
+  new SyncEngine({ server: rpcServer(sb()), meta: m, getState: () => S }).capture();
+  return m.outbox.length > 0;
+}
 /** The name of a log put aside whose account may be deleted: its person comes back with another one. */
 const asideOf = (who: string) => `who-${who}`;
 /**
@@ -329,7 +343,8 @@ async function begin(first: boolean) {
   // family's phone one person's whole log went into the other's account, and from there to their other phones.
   // The same person with a new account is not asked: the one before was deleted, and this phone may have the only copy.
   if ((m.user || m.who) && user.id && m.user !== user.id) {
-    if (!(who && who === m.who) && S.profile && (await whoseLog()) === 'aside') await putAside(m);
+    // Without a profile there is no log to ask about: what is here had come from the account before, whose first download broke off.
+    if (!(who && who === m.who) && (S.profile ? (await whoseLog()) === 'aside' : holdsSome())) await putAside(m);
     m = emptyMeta();
   }
   if (user.id) {
@@ -356,8 +371,11 @@ async function begin(first: boolean) {
     save();
   }
   meta = m;
-  const e = new SyncEngine({ server: rpcServer(sb()), meta: m, getState: () => S });
+  // A new phone shows Today as soon as the account has said who it is: with the questions still open, an answer given now
+  // went over the account's own. Apart from the round, which a fault in drawing must not break off.
+  const e = new SyncEngine({ server: rpcServer(sb()), meta: m, getState: () => S, onPart: () => queueMicrotask(() => meta === m && !hadLog && S.profile && showPulled()) });
   engine = e;
+  setComing(!m.started);
   looked = 0;
   let saidFull = false;
   const r = new SyncRunner({
@@ -368,6 +386,7 @@ async function begin(first: boolean) {
         if (e.took()) showPulled();
         throw err;
       });
+      if (meta === m) setComing(false);
       // An account that is gone answers "nothing new" for as long as the session lasts: "Synced just now", under its email.
       if (!round.pushed && Date.now() - looked > LOOK_MS) {
         looked = Date.now();
@@ -492,6 +511,7 @@ function stopSync() {
   runner = null;
   engine = null;
   meta = null;
+  setComing(false);
   removeEventListener('online', wake);
   document.removeEventListener('visibilitychange', onVisible);
   setSync(null);

@@ -1,8 +1,8 @@
 import { APP_NAME } from '../brand';
 import { S, type Head, act, drawn, forms, go, partOf, renderHead, save, tab, view } from '../app';
-import { statusLine, syncStatus, wentElsewhere } from '../sync/hook';
+import { statusLine, stillComing, syncStatus, wentElsewhere } from '../sync/hook';
 import { opened } from '../opening';
-import { MOVES, SLOTS } from '../state';
+import { MOVES, SLOTS, defaultState } from '../state';
 import { MAX_KG, MIN_KG, KG_BOX, kgIssue } from '../trend';
 import { type Diet, type Profile, type Sex, type Targets, ACTIVITY, DIETS, PACES, calcTargets, calculatedTargets, slowAtFloor, val } from '../nutrients';
 import { type PlanMeal, planFor, scalePlanDay } from '../data/plan';
@@ -394,10 +394,15 @@ view('welcome', vWelcome, () => {
 /** What goes into the saved state when the welcome is done. */
 export function applyWelcome(p: Profile, diet: Diet, reports: boolean) {
   const { move } = picked();
+  // Answered while the account is still on its way: what has come of it stays, or it would go up over the account's own.
+  const some = stillComing(),
+    chose = some && !!S.prefs.move,
+    aims = some && JSON.stringify(S.targets) !== JSON.stringify(defaultState().targets),
+    plan = some && !!S.prog;
   S.profile = { ...p, diet };
-  S.prefs = { ...S.prefs, gymDays: trainDays.slice(), crash: reports, ...(move ? { move } : {}) };
-  S.targets = calculatedTargets(p, trains());
-  if (move) planForMove(move);
+  S.prefs = { ...S.prefs, crash: reports, ...(!chose && { gymDays: trainDays.slice(), ...(move ? { move } : {}) }) };
+  if (!aims) S.targets = calculatedTargets(p, trains());
+  if (move && !chose && !plan) planForMove(move);
   S.weights[today()] ??= p.startKg;
 }
 

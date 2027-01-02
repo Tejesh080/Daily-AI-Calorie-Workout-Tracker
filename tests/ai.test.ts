@@ -121,6 +121,10 @@ describe('talking to the Edge Function', () => {
     const t = httpTransport('https://x/functions/v1/ai-food', async () => null, () => res(200, {}));
     await expect(t({ text: 'dal' })).rejects.toMatchObject({ code: 'signin' });
   });
+  it('says that the phone is offline when the key cannot be renewed without a network', async () => {
+    const t = httpTransport('u', async () => Promise.reject(new TypeError('no network')), () => res(200, {}));
+    await expect(t({ text: 'dal' })).rejects.toMatchObject({ code: 'network', message: 'You’re offline. Search works without a connection.' });
+  });
   it('passes on the server reasons: not Pro, daily limit', async () => {
     const pro = httpTransport('u', async () => 'tok', () => res(402, { error: 'pro', message: 'AI logging is part of Cals and Reps Pro' }));
     await expect(pro({ text: 'dal' })).rejects.toMatchObject({ code: 'pro', message: 'AI logging is part of Cals and Reps Pro' });
