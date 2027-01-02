@@ -98,7 +98,7 @@ describe('what Chrome 80 draws differently without a word', () => {
     }
   });
   it('the calories left fit beside the ring before Chrome 105, which brought cqi: the last digit was cut at 320 px with large text', () => {
-    const size = value('.hero .big,.wrh .big', 'font-size').at(-1)!; // the welcome's daily target stands beside the same ring
+    const size = value('.hero .big', 'font-size').at(-1)!;
     /** The size in px for a page this wide, at this text size, for this number. */
     const at = (vw: number, ts: number, n: string) =>
       runInNewContext(size.replace(/^calc/, '').replace(/var\(--fs-hero\)/g, '60').replace(/var\(--ts,1\)/g, `${ts}`).replace(/var\(--w,2\.74\)/g, `${numEms(n)}`).replace(/([\d.]+)vw/g, (_, x) => `${(+x * vw) / 100}`).replace(/(\d)px/g, '$1'), { min: Math.min }) as number;

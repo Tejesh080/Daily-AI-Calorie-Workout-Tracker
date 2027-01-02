@@ -249,3 +249,7 @@ export function glideFrom(el: HTMLElement): (() => void) | null {
   };
 }
 
+/** How long the liquid metal of the opening takes to run off the first screen (src/opening.ts). Once in a cold start, and taps go through it. */
+export const OPEN_MS = 820;
+/** How long one room of the welcome takes to turn into the next (src/look.ts). Only the wall behind everything: the question itself is there at once, and nothing waits for it. */
+export const ROOM_MS = 900;

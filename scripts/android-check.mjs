@@ -4,6 +4,7 @@
 import { _android as android } from 'playwright-core';
 import { spawn } from 'node:child_process';
 import { createWriteStream, mkdirSync, writeFileSync } from 'node:fs';
+import { answerQuestions } from './welcome.mjs';
 
 const OUT = process.env.OUT || 'emu-out';
 const PKG = 'com.calsandreps.app';
@@ -240,6 +241,20 @@ async function reattach() {
     await sleep(500);
   }
   return freshWebView(false);
+}
+/**
+ * A cold start as a film, for the eye: between the phone's own start picture, the metal of the opening (src/opening.ts) and the first screen nothing else
+ * may come up, no empty page and no other colour.
+ */
+async function film(name) {
+  await sh(`am force-stop ${PKG}`);
+  await sleep(800);
+  const running = sh(`screenrecord --time-limit 7 --bit-rate 8000000 /sdcard/${name}.mp4`);
+  await sleep(1500);
+  await sh(`am start -n ${PKG}/.MainActivity`);
+  await running;
+  writeFileSync(`${OUT}/${name}.mp4`, Buffer.from((await sh(`base64 /sdcard/${name}.mp4`)).replace(/\s/g, ''), 'base64'));
+  await sh(`rm -f /sdcard/${name}.mp4`);
 }
 async function launch(label) {
   doing = `starting the app (${label})`;
@@ -709,7 +724,7 @@ async function overTheTarget(name) {
  * app says itself once somebody is signed in, "go to the first question". What follows is a phone with a log that is in no account.
  */
 async function pastTheStartPage() {
-  const ways = await page.$$eval('.ws.s0 button', (l) => l.map((b) => b.innerText.trim()));
+  const ways = await page.$$eval('form[data-form=welcome] button', (l) => l.filter((b) => b.getClientRects().length).map((b) => b.innerText.trim()));
   if (ways.join() !== 'Continue with Google') throw new Error(`The start page offers something else than Google: ${ways.join(', ')}`);
   await page.evaluate(() => {
     const b = Object.assign(document.createElement('button'), { type: 'button' });
@@ -721,32 +736,23 @@ async function pastTheStartPage() {
 }
 
 // ---------- 1. First launch, light mode, onboarding ----------
+await step('film of the first start', () => film('start-first'));
 await launch('light-first');
 await shot('light-welcome');
 await metrics('welcome');
 await step('onboarding', async () => {
   await pastTheStartPage();
-  await sleep(600);
-  await shot('light-welcome-step1');
-  await page.click('[data-act=psex][data-k=m]');
-  await tap('input[name=age]');
-  await shot('light-welcome-keyboard');
-  await hideKeyboard();
-  for (const [k, v] of [['age', '29'], ['height', '176'], ['start', '98']]) await page.fill(`input[name=${k}]`, v);
-  await page.click('[data-act=wstep][data-k="2"]');
-  await sleep(600);
-  await shot('light-welcome-step2');
-  await page.fill('input[name=goal]', '86');
-  await page.click('[data-act=pactivity][data-k="1.55"]');
-  await page.click('[data-act=wstep][data-k="3"]');
-  await sleep(600);
-  await shot('light-welcome-step3');
-  await page.click('[data-act=pdiet][data-k=veg]');
-  await page.click('[data-act=pmove][data-k=gym]');
-  await page.click('form[data-form=welcome] .s3 button:not([type=button])');
+  await answerQuestions(page, {}, async (k) => {
+    await sleep(600);
+    await shot(`light-welcome-${k}`);
+    if (k !== 2) return;
+    await tap('input[name=age]');
+    await shot('light-welcome-keyboard');
+    await hideKeyboard();
+  });
   await sleep(1500);
 });
-await shot('light-today-empty');
+await shot('main-today-empty');
 await step('a log in no account', async () => {
   if (!/Sign in to keep your log/.test(await page.innerText('#view'))) throw new Error('Today does not say how to keep a log that is in no account');
   await page.click('[data-act=homelater]'); // for a week, so for the rest of this check
@@ -1367,6 +1373,7 @@ await step('before the update', async () => {
   await device.installApk('android/check.apk');
   note(`installed again over ${JSON.stringify(before)}`);
 });
+await step('film of a start into Today', () => film('start-today'));
 await launch('dark-cold');
 await step('the camera’s own pictures are gone after a start', async () => {
   let left = 1;
@@ -1566,24 +1573,14 @@ await step('bigtext over the target', () => overTheTarget('bigtext'));
 await step('bigtext onboarding', async () => {
   await sh(`pm clear ${PKG}`);
   await launch('bigtext-fresh');
-  await shot('bigtext-welcome-1');
+  await shot('bigtext-welcome-0');
   await whole('bigtext welcome 0');
   await pastTheStartPage();
-  await sleep(900);
-  await shot('bigtext-welcome-1b');
-  await whole('bigtext welcome 1');
-  await page.click('[data-act=psex][data-k=m]');
-  for (const [k, v] of [['age', '29'], ['height', '176'], ['start', '98']]) await page.fill(`input[name=${k}]`, v);
-  await page.click('[data-act=wstep][data-k="2"]');
-  await sleep(900);
-  await shot('bigtext-welcome-2');
-  await whole('bigtext welcome 2');
-  await page.fill('input[name=goal]', '86');
-  await page.click('[data-act=pactivity][data-k="1.55"]');
-  await page.click('[data-act=wstep][data-k="3"]');
-  await sleep(900);
-  await shot('bigtext-welcome-3');
-  await whole('bigtext welcome 3');
+  await answerQuestions(page, {}, async (k) => {
+    await sleep(900);
+    await shot(`bigtext-welcome-${k}`);
+    await whole(`bigtext welcome ${k}`);
+  });
 });
 await sh('settings put system font_scale 1.0');
 }

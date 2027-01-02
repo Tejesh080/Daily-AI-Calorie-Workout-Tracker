@@ -5,4 +5,6 @@
     <!-- Android 7 and 8.0 can't draw dark navigation buttons, so the bar stays black there (values-v27 has the light bar). -->
     <color name="app_navigation_bar">#000000</color>
     <bool name="app_is_light">true</bool>
+    <!-- The splash screen, by day and by night: the orange that the metal of the opening mirrors and the start page stands in (src/look.ts). -->
+    <color name="splash_background">#B23213</color>
 </resources>

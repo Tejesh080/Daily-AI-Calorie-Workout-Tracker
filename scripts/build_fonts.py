@@ -12,6 +12,8 @@
 
 Both are under the SIL Open Font Licence, which allows this and asks for the licence to go along (public/licences.html).
 Neither has a reserved name. rupee.woff2 is the rupee sign of Figtree, which both lack.
+
+The typeface of the welcome (src/welcome/words.woff2 and rupee.woff2, a copy of Mona Sans) was cut by this script as it stood at commit 76571e5.
 """
 import sys
 from pathlib import Path

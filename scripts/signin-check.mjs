@@ -12,6 +12,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
 const { chromium } = createRequire(import.meta.url)('playwright');
+import { answerQuestions, question } from './welcome.mjs';
 const REPO = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
 const NEW = 'https://calsandreps.vercel.app/', OLD = 'https://cut-to-90.vercel.app/', SB = 'https://yqgvnqeexiytedrwjkzw.supabase.co';
 const ALLOWED = [NEW, NEW + 'delete-account.html'];
@@ -162,7 +163,8 @@ const only = process.argv[2]; const step = async (name, f) => { if (only && !nam
 await step('blank phone first', async () => {
   const b = await w.phone('blank', { google: [P, M] }), a = await w.phone('real', { save: state });
   await b.open(); await b.tap('[data-act="signin"]'); await b.google(P); await wait(1500);
-  ok(await b.p.locator('.s1').isVisible(), 'with an empty account the questions come next', await b.text('#view'));
+  await question(b.p, 1).catch(() => {});
+  ok(await b.p.locator('form[data-form=welcome][data-step="1"]').count() === 1, 'with an empty account the questions come next', await b.text('#view'));
   ok(await b.tab() === 'welcome' && /Signed in as priya@example.com/.test(await b.text('.wzback')), 'the welcome stays and says who is signed in', await b.text('.wzback'));
  
   ok((await w.rows(P)).length === 0, 'nothing of the blank phone is in the account', await w.rows(P));
@@ -178,14 +180,14 @@ await step('new person', async () => {
     const who = `new-${how.length}@example.com`, n = await w.phone(`new ${how}`, { google: [who] });
     await n.open(); await n.tap('[data-act="signin"]'); await n.tap('[data-act="signinok"]'); await n.p.waitForURL(/accounts\.google/); Object.assign(n.net, net);
     await n.p.getByRole('link', { name: who }).click(); await n.p.waitForURL(/vercel\.app/);
-    const t0 = Date.now(); await n.p.locator('.s1').waitFor({ state: 'visible', timeout: 15000 }).catch(() => {});
-    ok(await n.p.locator('.s1').isVisible(), `${how}: the questions come after ${Math.round((Date.now() - t0) / 100) / 10} s`, await n.text('#view'));
-    await n.tap('[data-act="psex"][data-k="m"]'); for (const [k, v] of [['age', '29'], ['start', '82'], ['height', '176']]) await n.p.fill(`.s1 [name=${k}]`, v);
-    await n.p.evaluate(() => { dispatchEvent(new Event('online')); document.dispatchEvent(new Event('visibilitychange')); });
-    await n.tap('.s1 [data-act="wstep"][data-k="2"]'); await wait(900);
-    ok(await n.p.locator('.s2').isVisible(), `${how}: Continue opens step 2, and it stays open`, [await n.toast(), await n.text('#view')]);
-    await n.p.fill('[name=goal]', '74'); await n.tap('[data-act="pactivity"] >> nth=1'); await n.tap('.s2 [data-act="wstep"][data-k="3"]');
-    await n.tap('[data-act="pdiet"] >> nth=0'); await n.tap('[data-act="pmove"][data-k="gym"]'); await n.tap('.s3 .btn >> nth=-1'); await wait(700);
+    const t0 = Date.now(); await question(n.p, 1).catch(() => {});
+    ok(await n.p.locator('form[data-form=welcome][data-step="1"]').count() === 1, `${how}: the questions come after ${Math.round((Date.now() - t0) / 100) / 10} s`, await n.text('#view'));
+    // The phone coming back to life in the middle of them (online, in front again) must not start them over.
+    await answerQuestions(n.p, { start: 82, goal: 74 }, async (k) => {
+      if (k === 2) await n.p.evaluate(() => { dispatchEvent(new Event('online')); document.dispatchEvent(new Event('visibilitychange')); });
+      if (k === 3) { await wait(900); ok(await n.p.locator('form[data-form=welcome][data-step="3"]').count() === 1, `${how}: the question after it stays open`, [await n.toast(), await n.text('#view')]); }
+    });
+    await wait(700);
     ok(await n.tab() === 'today', `${how}: Start opens Today`, [await n.toast(), await n.tab()]);
     ok(!n.errors.length, 'no errors', n.errors); await n.ctx.close();
   }
@@ -265,7 +267,7 @@ await step('two people', async () => {
   ok(/Whose log is this/.test(await a.text('#sheet')), 'the phone asks whose log it is', await a.text('#sheet')); if (process.env.SHOTS) await a.p.screenshot({ path: `${process.env.SHOTS}/whose.png` });
   await a.tap('#sheet [data-act="whoseaside"]'); await wait(3000);
   ok(!Object.keys(core(await a.state()).weights).length && (await w.rows(M)).length <= mums + 3, 'nothing of hers is on the phone or in the other account', [(await w.rows(M)).length, mums, await a.text('#view')]);
-  ok(/Step 1 of 3|Signed in as mum/.test(await a.text('#view')) && !/Getting what/.test(await a.text('#view')), 'an account with nothing in it goes on to the questions', await a.text('#view'));
+  ok((await a.p.locator('form[data-form=welcome][data-step="1"]').count() === 1 || /Signed in as mum/.test(await a.text('#view'))) && !/Getting what/.test(await a.text('#view')), 'an account with nothing in it goes on to the questions', await a.text('#view'));
   await a.tap('[data-act="wzout"]'); await wait(900); await a.tap('[data-act="signin"]'); await a.google(P); await wait(3000);
   const back = core(await a.state()), T = Object.keys(back.weights).sort().pop();
   ok(await a.tab() === 'today' && back.weights[T] === 91.7, 'and all of hers is back when she signs in, with what was never sent', [await a.tab(), back.weights[T]]);

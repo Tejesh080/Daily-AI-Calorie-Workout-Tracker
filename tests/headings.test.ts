@@ -27,6 +27,7 @@ async function load() {
       ...(await import('../src/views/train')),
       ...(await import('../src/views/progress')),
       ...(await import('../src/views/settings')),
+      ...(await import('../src/views/welcome')),
       ...(await import('../src/views/water')),
       ...(await import('../src/views/weight')),
     };

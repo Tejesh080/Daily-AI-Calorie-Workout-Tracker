@@ -150,6 +150,8 @@ export interface Head {
   sub?: string;
   title: string;
   extra?: string;
+  /** What `extra` holds leads back, and stands before the title. */
+  lead?: boolean;
 }
 const views: Partial<Record<Tab, () => string>> = {};
 const after: Partial<Record<Tab, () => void>> = {};
@@ -186,6 +188,7 @@ export function renderHead() {
   // How many letters the title has: a long one is drawn smaller, so it stays on one line (.ttl h1 in styles.css).
   $('#ttitle')?.style.setProperty('--n', String(h.title.length));
   set('#tpill', h.extra ?? '');
+  $('.top')?.classList.toggle('lead', !!h.lead);
   const tabs = $('.tabs');
   const i = TAB_INDEX[tab];
   if (tabs) {
@@ -311,10 +314,12 @@ export function render(force = false) {
   try {
     const html = (views[tab] ?? views.today!)();
     keepFocus(() => keepTyped(v, () => keepPlaying(v, () => (v.innerHTML = html))));
+    dressing.forEach((f) => f());
     renderHead();
   } catch (e) {
     // Never a blank page, or the last screen under another tab's name.
     reportError(e);
+    dressing.forEach((f) => f());
     v.innerHTML = `<section class="wrap"><div class="card stuck" role="alert"><h2>This screen couldn’t be shown</h2><p>Your data is safe on this phone. Save a backup, then try again or open another screen.</p><button class="btn wide" data-act="export">Save a backup</button><button class="ghost wide" data-act="redraw">Try again</button></div></section>`;
   }
   // On a screen of Meals, the Meals tab is the current section ("true"), not the page.
@@ -330,6 +335,8 @@ export function render(force = false) {
   tumblers();
   drawn.forEach((f) => f());
 }
+/** Gives a screen that is being drawn its look (src/look.ts), before anything on it is measured. */
+export const dressing: (() => void)[] = [];
 /** Told when a screen or a sheet has been drawn, before the browser shows it. */
 export const drawn: (() => void)[] = [];
 act({ redraw: () => render(true) });

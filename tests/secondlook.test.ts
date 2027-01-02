@@ -95,27 +95,6 @@ describe('a circle to tick', () => {
   });
 });
 
-describe('a question of the welcome that is not answered yet', () => {
-  it('shows its choices as boxes to pick from, not as a switch that is off', () => {
-    app.S.profile = null;
-    const h = settings.vWelcome();
-    for (const act of ['psex', 'pdiet', 'pmove']) {
-      const seg = h.slice(0, h.indexOf(`data-act="${act}"`)).match(/<div class="(seg[^"]*)"[^>]*>(?:<button[^>]*)?$/)?.[1] ?? '';
-      expect(seg, act).toMatch(/\bopen\b/);
-    }
-    // answered: how fast to lose has a choice from the start
-    expect(h).toMatch(/<div class="seg" id="pacegrp"/);
-    expect(said('.seg.open button')).toMatch(/color:var\(--ink\)/);
-    expect(said('.seg.open button')).toMatch(/border:1px solid var\(--line\)/);
-  });
-  it('says "e.g." in a box that is still empty, so 30 is not taken for an answer', () => {
-    app.S.profile = null;
-    const holders = [...settings.vWelcome().matchAll(/placeholder="([^"]*)"/g)].map((m) => m[1]);
-    expect(holders.length).toBeGreaterThan(4);
-    for (const p of holders) expect(p).toMatch(/^e\.g\. /);
-  });
-});
-
 describe('Today before the first meal is logged', () => {
   it('has a picture on each of the four meals, and each says how it stands', () => {
     const h = today.vToday();

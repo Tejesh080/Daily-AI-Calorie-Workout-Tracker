@@ -1,5 +1,5 @@
 // Everything that differs between the website and the Android app lives here.
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { SplashScreen } from '@capacitor/splash-screen';
@@ -92,6 +92,17 @@ interface NativeHooks {
 export const hideSplash = async () => {
   if (isNative()) await SplashScreen.hide({ fadeOutDuration: 200 }).catch(() => {});
 };
+
+/**
+ * The clock and the signs beside it, over a room of the welcome: white on a dark one, dark on a light one, and '' as the phone has them. Only where the
+ * page runs under them: on a phone with an older browser part they stand on the app's own light strip.
+ */
+export function barSigns(room: 'dark' | 'light' | '') {
+  if (!isNative()) return;
+  const under = parseFloat(document.documentElement.style.getPropertyValue('--safe-area-inset-top')) > 0;
+  const style = !room || !under ? SystemBarsStyle.Default : room === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light;
+  void SystemBars.setStyle({ style }).catch(() => {});
+}
 
 /** Wires up the Android app: back button, and saving when the app goes to the background. */
 export async function initNative(h: NativeHooks) {

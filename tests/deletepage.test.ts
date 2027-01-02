@@ -139,11 +139,10 @@ describe('the page itself', () => {
     expect(head.on).toBe(false);
   });
   // Seen in Chrome 80, which has no :focus-visible: a box stood around "Your account is deleted" after the tap.
-  it('draws no ring around a heading that takes the focus, as the app does for a sheet and a step of the welcome', () => {
+  it('draws no ring around a heading that takes the focus, as the app does for a sheet', () => {
     const css = readFileSync('src/styles.css', 'utf8');
     expect(css).toContain('h2[tabindex]:focus{outline:0}');
     expect(css).toContain('.sheet-p:focus{outline:none}');
-    expect(css).toContain('.ws:focus,.ws:focus-visible{outline:0}');
   });
   it('says what is wrong where its code cannot run', () => {
     expect(html).toMatch(/<main id="view" data-old="This browser is too old to show this page\. [^"]+"><p class="boot">Loading…<\/p><\/main>/);

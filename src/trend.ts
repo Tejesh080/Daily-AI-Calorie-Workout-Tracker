@@ -32,7 +32,7 @@ export function weeklyRate(es: WEntry[]): number | null {
 export const atGoal = (kg: number, goalKg: number) => +kg.toFixed(1) <= goalKg;
 
 /** The lightest and the heaviest weight the app takes: the same for a weigh-in, the start weight and the goal. */
-const MIN_KG = 30,
+export const MIN_KG = 30,
   MAX_KG = 300;
 /** Why a weight cannot be taken, or ''. */
 export const kgIssue = (kg: number | null, what = 'a weight') => (kg == null || kg < MIN_KG || kg > MAX_KG ? `Enter ${what} between ${MIN_KG} and ${MAX_KG} kg` : '');

@@ -46,7 +46,7 @@ describe('the lightest and the heaviest weight', () => {
     const limits = (h: string, name: string) => h.match(new RegExp(`<input name="${name}"[^>]*? min="(\\d+)" max="(\\d+)"`))?.slice(1);
     expect(limits(weightBody(T), 'kg')).toEqual(['30', '300']);
     expect(limits(weightBody(T, true), 'kg')).toEqual(['30', '300']);
-    const welcome = settings.vWelcome();
+    const welcome = (await import('../src/views/welcome')).vWelcome();
     expect(limits(welcome, 'start')).toEqual(['30', '300']);
     expect(limits(welcome, 'goal')).toEqual(['30', '300']);
     // A short adult can weigh that: 32 kg is a healthy weight at 130 cm.

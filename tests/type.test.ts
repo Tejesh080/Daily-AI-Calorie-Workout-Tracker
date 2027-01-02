@@ -75,7 +75,7 @@ describe('weight', () => {
   });
   it('keeps the heaviest for titles, the main button, the tab that is open and the numbers of a set that is done', () => {
     const heavy = rules.filter((r) => /font-weight:var\(--wb\)/.test(r.body)).flatMap((r) => r.sel.split(',').map((x) => x.trim()));
-    expect(heavy.sort()).toEqual(['.btn', '.ct', '.exname', '.fldh b', '.planopt b', '.qask b', '.set.done input', '.tabs a[aria-current=page]', '.tabs a[aria-current=true]', '.wc b', '.xhead button', 'h1', 'h2', 'h2.wzt.big', 'h3']);
+    expect(heavy.sort()).toEqual(['.btn', '.ct', '.exname', '.fldh b', '.planopt b', '.qask b', '.set.done input', '.tabs a[aria-current=page]', '.tabs a[aria-current=true]', '.wc b', '.xhead button', 'h1', 'h2', 'h3']);
   });
   it('sets big numbers in a light hand: size makes them lead', () => {
     const big = rules.filter((r) => /font-family:var\(--disp\)/.test(r.body));
@@ -166,7 +166,7 @@ describe('the calorie card', () => {
     expect(numEms('1,470')).toBeCloseTo(2.74, 5);
     expect(numEms('12,470')).toBeCloseTo(3.37, 5);
     expect(numEms('–')).toBeGreaterThan(0.5);
-    expect(css).toContain('@supports (width:1cqi){.hero .big,.wrh .big{font-size:calc(min(var(--fs-hero), 100cqi / var(--w,2.74)) / var(--ts,1))}}');
+    expect(css).toContain('@supports (width:1cqi){.hero .big{font-size:calc(min(var(--fs-hero), 100cqi / var(--w,2.74)) / var(--ts,1))}}');
     const today = readFileSync('src/views/today.ts', 'utf8');
     expect(today.match(/class="big" style="--w:\$\{numEms\(/g)).toHaveLength(3);
     expect(readFileSync('src/views/settings.ts', 'utf8')).toMatch(/class="big" style="--w:\$\{numEms\(/);

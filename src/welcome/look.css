@@ -1,0 +1,766 @@
+/* The look of the welcome and the opening, and of nothing else: src/look.ts switches it on there, and src/styles.css off. It is what the two used of the
+   look of 31 December 2026 (commit 76571e5, src/styles.css), rule for rule, so a rule of the app that the welcome needs too stands here a second time.
+   The rooms: what is behind each question, and behind a sheet over them (quiet). The notes are for tests/rooms.test.ts: the size of the picture, its darkest and its
+   lightest spot. They were worked out by scripts/rooms.mjs of that commit. */
+[data-room=orange]{--room:url(./rooms/orange.webp);--wall:#B23312;--deep:#4F210C;--pane:#BE3E1C;--lit:255,160,133;--top:#B23213} /* 2648 bytes, #9C2A0F to #BE3E15 */
+[data-room=sex]{--room:url(./rooms/sex.webp);--wall:#722B4D;--deep:#381928;--pane:#84395D;--lit:255,163,187;--top:#5F2143} /* 3776 bytes, #4D1B37 to #AC466B */
+[data-room=age]{--room:url(./rooms/age.webp);--wall:#3D3489;--deep:#241F3F;--pane:#4C439C;--lit:185,168,233;--top:#332C81} /* 2890 bytes, #2E266F to #6D5DB2 */
+[data-room=height]{--room:url(./rooms/height.webp);--wall:#144F7A;--deep:#0C2B3A;--pane:#205F8C;--lit:148,202,233;--top:#0D406F} /* 3696 bytes, #0B3259 to #207399 */
+[data-room=scale]{--room:url(./rooms/scale.webp);--wall:#0D5D6D;--deep:#093135;--pane:#196D7F;--lit:146,233,233;--top:#0B586E} /* 3030 bytes, #0A4759 to #17767A */
+[data-room=goal]{--room:url(./rooms/goal.webp);--wall:#275D36;--deep:#182F1D;--pane:#356E44;--lit:177,246,175;--top:#255D38} /* 2990 bytes, #1D462B to #3B7843 */
+[data-room=week]{--room:url(./rooms/week.webp);--wall:#5F3B18;--deep:#382811;--pane:#704A25;--lit:255,197,140;--top:#794D1E} /* 3420 bytes, #462A11 to #926126 */
+[data-room=diet]{--room:url(./rooms/diet.webp);--wall:#B33512;--deep:#4F210C;--pane:#BD3F1D;--lit:255,160,133;--top:#AD3213} /* 2584 bytes, #A32D10 to #BE3E15 */
+[data-room=train]{--room:url(./rooms/train.webp);--wall:#672746;--deep:#381928;--pane:#793556;--lit:255,163,187;--top:#923B5F} /* 3580 bytes, #451931 to #A74A6E */
+[data-room=target]{--room:url(./rooms/target.webp);--wall:#DFC9A6;--deep:#BBB3A3;--pane:#EFE4D2;--lit:255,239,212;--top:#E1CDAC} /* 3030 bytes, #B6A488 to #FFE8BC */
+[data-room=quiet]{--room:url(./rooms/quiet.webp);--wall:#302F77;--deep:#1A1934;--pane:#3E3D89;--lit:174,167,233;--top:#222268} /* 2716 bytes, #1E1D5B to #5D57A8 */
+/* One file for both widths: the width a family has is said here. The rupee sign and the µ of µg come from two small files. */
+@font-face{font-family:Text;font-weight:540 700;font-stretch:104%;font-display:swap;src:url(./words.woff2) format("woff2-variations")}
+@font-face{font-family:Figures;font-weight:540 700;font-stretch:112%;font-display:swap;src:url(./words.woff2) format("woff2-variations")}
+@font-face{font-family:Signs;font-weight:540 700;font-stretch:104%;font-display:swap;src:url(./rupee.woff2) format("woff2-variations");unicode-range:U+20B9}
+:root{color-scheme:dark;
+/* The ground of the pictures of workouts, one colour for each kind. White on it reaches 4.5 to 1 (tests/covers.test.ts). */
+--fs-label:clamp(13px,9.41px + 1.136vw,14.5px);--fs-input:clamp(16.5px,12.91px + 1.136vw,18px);--fs-note:clamp(14px,10.41px + 1.136vw,15.5px);--fs-body:clamp(15.5px,11.91px + 1.136vw,17px);--fs-btn:clamp(17px,8.44px + 2.71vw,20px);--fs-title:clamp(18.3px,12.87px + 1.7vw,20.5px);--fs-num:clamp(20px,12.82px + 2.27vw,23px);--fs-head:clamp(22.3px,13.27px + 2.84vw,26px);--fs-big:clamp(29px,13.6px + 4.55vw,34px);--fs-hero:clamp(64px,24px + 12.5vw,80px);
+/* Colours of data, the same in every room. --good, --bad and --warm are for words: light enough to read on any wall. */
+--pro:#D4FF3A;--over:#FF6A80;--okc:#D4FF3A;--eaten:#FF6A2B;--bad:#FFE9EC;--jar:rgba(212,255,58,.3);
+/* Brushed titanium (scripts/rooms.mjs) under one light from the upper left. */
+--metal:radial-gradient(90% 150% at 28% -30%,rgba(255,255,255,.72),rgba(255,255,255,0) 70%),url(./rooms/titanium.webp) center/cover,linear-gradient(#CFCBC4,#A19D95);--metal-sh:inset 0 1.5px 0 rgba(255,255,255,.85),inset 0 -1.5px 0 rgba(0,0,0,.24);--metal-ink:#16171A;
+--cream:#FBFAF6;--dark:#15161A;
+--ui:Text,Signs,system-ui,sans-serif;--disp:Figures,Signs,system-ui,sans-serif;--wt:570;--ws:590;--wm:650;--wb:700;--wn:680;
+--r:26px;--rm:20px;--ri:16px;--rp:31px;--press:.97;--press-s:.92;--press-l:.985;--tab-h:74px;--rest-h:68px;--bar-gap:10px;--end-gap:24px;--rest-top:calc(var(--tab-h) + var(--rest-h) + var(--bar-gap) + var(--end-gap));--safe-t:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--safe-b:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));--safe-l:var(--safe-area-inset-left,env(safe-area-inset-left,0px));--safe-r:var(--safe-area-inset-right,env(safe-area-inset-right,0px));--dock:var(--safe-b);
+--snappy:cubic-bezier(.22,.9,.3,1);--bouncy:cubic-bezier(.3,1.5,.5,1);--gentle:cubic-bezier(.25,.7,.35,1);--roll:cubic-bezier(.24,.8,.32,1);
+--out:cubic-bezier(.23,1,.32,1);--drawer:cubic-bezier(.32,.72,0,1);--vh:100vh}
+/* What goes by the room: worked out again on a sheet that stands in a room of its own. White words read 4.5 to 1 on the
+   lightest spot of every room, the quieter ones too (tests/rooms.test.ts). */
+:root,[data-room]{--ink:#FFFFFF;--mute:rgba(255,255,255,.9);--onink:#15161A;--plate:rgba(0,0,0,.18);--line:rgba(255,255,255,.36);--rule:rgba(255,255,255,.18);--track:rgba(0,0,0,.34);--acc:#FBFAF6;--acc-ink:#15161A;
+--card:var(--plate);--well:rgba(0,0,0,.34);--warnbg:rgba(0,0,0,.3);--field:rgba(255,255,255,.72);
+/* Glass is the wall behind it, lighter: a clear pane, a rim 4 px wide that is bright below, a line of light inside the rim
+   that swells at the upper left, and the light it gathers at its lower right edge. */
+--gl:linear-gradient(var(--pane),var(--pane)) padding-box,linear-gradient(158deg,var(--pane) 45%,rgba(var(--lit),.7)) border-box;
+--gl-sh:inset 0 1px 0 rgba(255,255,255,.5),inset 3.2px 3.2px .6px -2.5px #FFFFFF,inset -7px -9px 13px -9px rgba(var(--lit),.8),5px 7px 14px -4px rgba(var(--lit),.44),0 0 8px rgba(0,0,0,.36)}
+/* The one light room, with dark words: the daily target at the end of the welcome. */
+[data-room=target]{--ink:#15161A;--mute:rgba(21,22,26,.86);--onink:#FBFAF6;--plate:rgba(255,255,255,.34);--line:rgba(20,22,30,.44);--rule:rgba(20,22,30,.16);--track:rgba(60,46,20,.3);--acc:#15161A;--acc-ink:#FBFAF6;--field:rgba(20,22,30,.72);
+--gl:linear-gradient(var(--pane),var(--pane)) padding-box,linear-gradient(170deg,var(--pane) 38%,#FFFFFF) border-box;
+--gl-sh:inset 0 1px 0 #FFFFFF,inset 3.2px 3.2px .6px -2.5px #FFFFFF,inset -7px -9px 13px -9px #FFFFFF,5px 7px 14px -4px rgba(255,250,235,.8),0 0 9px rgba(60,46,20,.4);color-scheme:light}
+/* The same four as true springs, where the browser knows linear() (Chrome 113, Safari 17.2). A transition with a token it cannot
+   read is dropped whole: on an older phone nothing moved at all. */
+@supports (transition-timing-function:linear(0,1)){:root{
+--snappy:linear(0,.025,.09,.17,.259,.35,.446,.529,.605,.677,.736,.786,.829,.867,.897,.921,.94,.957,.969,.978,.986,.991,.995,.998,1,1.001,1.002,1.002,1.003,1.003,1.002,1.002,1.002,1.002,1.002,1.001,1);
+--bouncy:linear(0,.059,.205,.387,.575,.749,.899,1.008,1.081,1.122,1.138,1.133,1.115,1.091,1.064,1.04,1.019,1.002,.991,.984,.981,.981,.983,.987,.99,.994,.997,.999,1.001,1.002,1.003,1.003,1.002,1.002,1.001,1.001,1);
+--gentle:linear(0,.022,.074,.148,.227,.31,.39,.467,.541,.606,.663,.714,.758,.798,.831,.86,.883,.904,.921,.936,.947,.957,.965,.972,.978,.982,.986,.988,.991,.993,.994,.996,.997,.997,.998,.998,1);
+--roll:linear(0,.025,.085,.165,.256,.349,.44,.525,.603,.673,.734,.786,.83,.867,.898,.923,.943,.959,.971,.981,.988,.993,.997,1,1.002,1.003,1.003,1.004,1.004,1.004,1.003,1.003,1.003,1.002,1.002,1.002,1)}}
+/* The height of the screen: what is left of it beside a phone browser's own bar, where the browser can say (Chrome 108).
+   It is a token because a line that mixes a unit the browser does not know with a var() leaves the property empty: the
+   line before it does not step in, and a long sheet grew past the top of the screen. */
+@supports (height:100dvh){:root{--vh:100dvh}}
+/* An iPhone keeps 34 px free over its home bar, and the bar stood on top of that with half a line of text showing under it.
+   Apple's own floating bars stand 21 to 25 px from the edge. */
+@supports (hanging-punctuation:first){:root{--dock:max(0px,var(--safe-b) - 20px)}}
+*{box-sizing:border-box;min-width:0}
+/* The hidden attribute always hides, even where a rule such as label{display:flex} gives the element a display. */
+[hidden]{display:none!important}
+/* Marked text, the cursor and the phone's own date and time boxes in the app's colours, not the browser's blue. */
+::selection{background:var(--cream);color:var(--dark)}
+html{accent-color:var(--pro)}
+/* What is scrolled into view, by a tick or by the keyboard, stops clear of the header and of the bar that float over the page. */
+html{font-size:16px;scroll-padding:80px 0 calc(var(--tab-h) + 26px + var(--safe-b));-webkit-text-size-adjust:100%;background:var(--wall)}
+body{margin:0;color:var(--ink);font:var(--wt) var(--fs-body)/1.4 var(--ui);letter-spacing:-.01em;-webkit-font-smoothing:antialiased;overflow-x:clip;overflow-wrap:anywhere;padding-bottom:calc(var(--tab-h) + 40px + var(--safe-b));-webkit-tap-highlight-color:transparent}
+body.resting{padding-bottom:calc(var(--rest-top) + 10px + var(--safe-b))}
+/* Large text and a narrow phone give the rest bar's label a row of its own (.tight .rest), so the bar is up to two lines taller: the end of the page clears it too. */
+body.locked{overflow:hidden}
+body[data-tab=welcome] .tabs,body[data-tab=welcome] .gear,body[data-tab=settings] .gear{display:none}
+body[data-tab=welcome]{padding-bottom:28px}
+/* ---------- the room (src/room.ts) ----------
+   As large as the screen and never smaller than its picture allows; a change lays the new one over the old and takes the old
+   away, so the light melts from one into the other. The header shows the same piece of wall once the page runs under it. */
+:root{--room-w:max(100vw,45.1vh)}
+.room{position:fixed;top:0;right:0;bottom:0;left:0;z-index:-1;overflow:hidden;pointer-events:none;background:var(--wall)}
+.room>i{position:absolute;top:0;right:0;bottom:0;left:0;background:var(--wall) var(--room) 50% 0/var(--room-w) auto no-repeat}
+.sheet-p[data-room]{background:var(--wall) var(--room) 50% 0/max(100%,60vh) auto no-repeat;color:var(--ink)}
+/* Every heading has one look, at the size of a card's title; the screen's title, a sheet's title and a
+   heading over several cards are larger (.ttl h1, .sheet-h h2, .sec h2). .ct is a card's title where the card is one big
+   button, which cannot hold a heading element: an h2 for screen readers stands before the button. */
+h1,h2{margin:0;font-family:var(--disp);font-size:var(--fs-title);font-weight:var(--wb);letter-spacing:-.02em;line-height:1.25;text-wrap:balance;overflow-wrap:break-word}
+/* The style only: text-wrap itself would also let the unit inside a nowrap number fall to the next line. */
+p,li,.note,small,b{text-wrap-style:pretty}
+/* Safari, the one browser that knows hanging-punctuation, evens out every line of a text and not only its last: a name over
+   a small line broke in two with room to spare ("Upper / body A"). There only running text gets it. */
+@supports (hanging-punctuation:first){li,small,b{text-wrap-style:auto}}
+.num{font-variant-numeric:tabular-nums}
+p{margin:0 0 10px}
+/* A browser's own bold is 700, and 900 inside a title: neither is one of the weights. A name or a number in a sentence
+   is one step over the text around it. */
+b{font-weight:var(--wm)}
+small{font-size:var(--fs-note);font-weight:var(--ws);color:var(--mute)}
+a{color:inherit}
+button,input{font:inherit;letter-spacing:inherit;color:inherit}
+input:placeholder-shown{text-overflow:ellipsis}
+button{cursor:pointer;border:0}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.boot{padding:40px 20px;color:var(--mute)}
+/* Held sideways, a phone has its own buttons or the camera at the sides (--safe-l, --safe-r): the page keeps clear of them. */
+.wrap{max-width:calc(720px + var(--safe-l) + var(--safe-r));margin:0 auto;padding:0 calc(16px + var(--safe-r)) 0 calc(16px + var(--safe-l))}
+/* The two materials that are more than a colour. Glass has a clear edge 4 px wide: whatever can be chosen keeps that much
+   room for it, so nothing moves when the glass comes. */
+.sgl{border:4px solid transparent;background:var(--gl);box-shadow:var(--gl-sh)}
+/* ---------- header ---------- */
+.top{position:sticky;top:0;z-index:20;padding-top:var(--safe-t)}
+/* The page fades away under the title: the wall of this very spot lies over it, with a soft lower edge. */
+.top .room{position:absolute;bottom:-16px;background:none;-webkit-mask:linear-gradient(#000 calc(100% - 26px),transparent);mask:linear-gradient(#000 calc(100% - 26px),transparent);opacity:0;visibility:hidden;transition:opacity 160ms var(--out),visibility 0s 160ms}
+.top .room>i{bottom:auto;height:var(--vh)}
+.top.scrolled .room{opacity:1;visibility:visible;transition:opacity 160ms var(--out)}
+.top .wrap{position:relative;display:flex;align-items:center;gap:10px;min-height:66px;padding-top:9px;padding-bottom:7px}
+.ttl{display:flex;flex-direction:column;flex:1;min-width:0;gap:0;container-type:inline-size}
+/* The screen's name, with one line under it (the date, the plan). --n is how many letters the name has: a long one
+   ("12 days ago", a workout of the person's own) gets the size that fits on one line, down to that of a heading. It
+   grows only a little with the phone's text size, being large already. */
+.ttl h1{font-size:calc(min(var(--fs-big) * min(var(--ts,1),1.3), 9vw) / var(--ts,1));letter-spacing:-.03em;line-height:1.1}
+@supports (width:1cqi){.ttl h1{font-size:calc(clamp(var(--fs-head), 100cqi / (var(--n,8) * .66), var(--fs-big) * min(var(--ts,1),1.3)) / var(--ts,1))}}
+.ttl small{font-size:calc(var(--fs-note) * min(var(--ts,1), 1.3) / var(--ts,1));line-height:1.4;overflow-wrap:normal;color:var(--ink)}
+.ttl small:empty{display:none}
+.pill{min-height:36px;padding:0 13px;border-radius:var(--rp);display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-note);font-weight:var(--wm);flex:none;color:var(--ink);background:var(--plate);border:1.5px solid var(--line)}
+header .pill{font-size:calc(var(--fs-note) * min(var(--ts,1), 1.3) / var(--ts,1))}
+.pill svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.gear{position:relative;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;color:var(--ink);background:var(--plate);border:1.5px solid var(--line);flex:none;transition:transform 160ms var(--out)}
+.gear:active{transform:scale(var(--press-s))}
+.gear svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+/* The darkest piece of the room, off the screen's edges. Two tabs either side of the +, which has a fixed slot in the exact
+   middle of the screen. Six equal slots had put the + 32 px left of the middle. */
+.tabs{--slot:78px;--pad:4px;position:fixed;left:calc(12px + var(--safe-l));right:calc(12px + var(--safe-r));bottom:calc(10px + var(--dock));z-index:30;max-width:520px;height:var(--tab-h);margin-inline:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) var(--slot) minmax(0,1fr) minmax(0,1fr);align-items:center;padding:0 var(--pad);border-radius:99px;background:var(--deep);box-shadow:0 10px 26px rgba(0,0,0,.24);transition:background-color 900ms}
+/* Glass over the sign of the tab that is open: --tx is where that tab's middle is, in halves of the bar (TAB_X in src/app.ts),
+   and --tg the slot of the + it is past (on the right the whole of it, on the left nothing). It springs over to the
+   tab, a little past and back, stretched by how far it goes (dropMove() in src/glass.ts). */
+.tabs .ind{position:absolute;top:8px;left:calc(var(--pad) + (100% - 2 * var(--pad) - var(--slot)) / 2 * var(--tx,0) + var(--tg,0px) - 31px);width:62px;height:40px;border-radius:99px;border:3px solid transparent;background:var(--gl);box-shadow:var(--gl-sh);pointer-events:none;transition:left 280ms cubic-bezier(.3,1.2,.4,1),opacity 160ms var(--out)}
+@supports (transition-timing-function:linear(0,1)){.tabs .ind{transition:left 280ms linear(0,.38 10%,.76 24%,1.04 42%,1.03 56%,1 76%),opacity 160ms var(--out)}}
+@media (max-width:370px){.tabs{--slot:66px;left:calc(8px + var(--safe-l));right:calc(8px + var(--safe-r))}} /* “Progress” stays clear of the round end */
+.tabs .ind.go{animation:drop 280ms var(--out)}
+@keyframes drop{35%{scale:var(--sx,1.2) .86}}
+.tabs.noind .ind{opacity:0}
+.tabs a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;height:100%;padding-top:14px;box-sizing:border-box;color:var(--ink);text-decoration:none;font-size:calc(min(var(--fs-label) * min(var(--ts,1), 1.1), 3.7vw) / var(--ts,1));line-height:1.1;font-family:var(--disp);font-weight:var(--wm);letter-spacing:-.01em;white-space:nowrap}
+.tabs svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.tabs a[aria-current=page],.tabs a[aria-current=true]{font-weight:var(--wb)}
+.tabs .add{position:relative;justify-self:center;width:64px;height:64px;min-height:0;border-radius:50%;padding:0;display:grid;place-items:center;background:var(--metal);box-shadow:var(--metal-sh),0 6px 16px rgba(0,0,0,.28);color:var(--metal-ink);transition:transform 160ms var(--out)}
+.tabs .add:active{transform:scale(var(--press-s))}
+.tabs .add svg{width:32px;height:32px;stroke-width:3.4}
+/* ---------- surfaces ---------- */
+.band{padding:8px 0 4px}
+.band small{color:var(--mute)}
+.date{font-size:var(--fs-note);color:var(--mute);margin:0 0 4px}
+.kc{font-size:var(--fs-body);color:var(--mute);margin:8px 0 6px;line-height:1.5}
+section.wrap{padding-top:10px}
+/* Cards that follow each other get a gap. Never with :where(): browsers before Chrome 88 leave such a rule out whole. */
+section.wrap>.card+.card{margin-top:12px}
+section.wrap>.card+h2.sr+.card{margin-top:12px}
+/* Every box that holds something is made of the same material: a card, an exercise, a list of foods. */
+.card{position:relative;background:var(--card);border-radius:var(--r)}
+.card{padding:18px}
+/* What can be tapped has a line round it. */
+button.card,a.card{box-shadow:inset 0 0 0 1.5px var(--line)}
+.card h2:not(.sr),.card h3{margin-bottom:6px}
+/* The arrow of a row that opens something. A drawing without a size takes the whole row, and its words stood one letter to a line. */
+svg.go{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.stack12{display:flex;flex-direction:column;gap:12px}
+/* ---------- buttons ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:4px 24px;border:0;border-radius:var(--rp);background:var(--acc);color:var(--acc-ink);font-family:var(--disp);font-weight:var(--wb);font-size:var(--fs-btn);line-height:1.25;letter-spacing:-.02em;text-align:center;text-decoration:none;box-shadow:0 8px 22px rgba(0,0,0,.16);transition:transform 160ms var(--out),opacity 200ms}
+/* Pressing goes down fast and comes back a little slower, by one of three depths: a button (--press), a small round one
+   (--press-s), a whole card (--press-l). */
+button:active,a:active,label:active{transition-duration:90ms}
+.btn:active,.ghost:active,.chip:active{transform:scale(var(--press))}
+.btn.wide{width:100%;min-height:62px}
+.ghost.wide{width:100%;min-height:56px}
+.btn:disabled{opacity:.5;cursor:default}
+.ghost{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:2px 18px;border:1.5px solid var(--line);border-radius:var(--rp);background:var(--plate);font-weight:var(--wm);font-size:var(--fs-body);line-height:1.25;text-align:center;text-decoration:none;color:var(--ink);transition:transform 160ms var(--out)}
+.ghost.sm{min-height:42px;padding:0 15px;font-size:var(--fs-note)}
+.ghost svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.link,.about-link{color:var(--ink);font-weight:var(--wm);text-decoration:underline;text-decoration-color:var(--field);text-decoration-thickness:2px;text-underline-offset:4px}
+.link{border:0;background:none;font-size:var(--fs-body);padding:8px 0;min-height:40px}
+/* A button in a sentence keeps to its line: the tap area over it is 48 px all the same. */
+p .link{font-size:inherit;min-height:0;padding:0;vertical-align:baseline}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+/* Each day is its weekday letter over a 36 px circle with the date inside (the same anatomy as Train's strip); glass lies on the day on screen. */
+.wk{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) 40px;gap:2px;margin:2px 0 12px}
+.wk button{border:4px solid transparent;background:transparent;border-radius:var(--rm);padding:3px 0 2px;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--mute);font-size:var(--fs-label);transition:transform 160ms var(--out)}
+.wk button:active{transform:scale(var(--press))}
+/* The date grows only a little with the phone's text size, so two digits stay inside the 36 px ring. */
+.wk .r{position:relative;width:min(36px,9.2vw);height:min(36px,9.2vw);display:grid;place-items:center;color:var(--ink);font-size:calc(var(--fs-label) * min(var(--ts,1), 1.15) / var(--ts,1));font-weight:var(--wm)}
+.wk button[aria-pressed=true]{color:var(--ink);font-weight:var(--wm)}
+.wk .r svg{position:absolute;inset:0;transform:rotate(-90deg)}
+/* ---------- Today: the calories ---------- */
+.hero{display:flex;flex-direction:column;padding:4px 0 6px;background:none;color:var(--ink)}
+.hero[data-days]{display:block;padding:0}
+/* What is left of the day stands on the wall itself, as the largest thing on the screen, with a tube under it that fills. All of it is one button that
+   opens the food log. */
+.nmac:active{transform:scale(var(--press-l))}
+.hnum{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px}
+.hnum>small{font-size:calc(var(--fs-body) * min(var(--ts,1),1.5) / var(--ts,1));font-weight:var(--wt);color:var(--mute)}
+.big{display:flex;font-family:var(--disp);font-size:calc(var(--fs-hero) / var(--ts,1));font-weight:var(--wn);font-variant-numeric:proportional-nums;letter-spacing:-.04em;line-height:1.1}
+/* Each digit shows one row of a 0 to 9 column. The window takes its size from an invisible copy of the digit, never from
+   em lengths: Android's text size setting scales glyphs but not em, which made digits spill out of em-sized windows.
+   A flex box, because an inline-block that hides something stands on its bottom edge: in Safari, and in Chrome 104, the
+   point of "82.3" and the kg hung below the digits. */
+.dcol{position:relative;display:inline-flex;overflow:hidden;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 12%,#000 88%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 12%,#000 88%,transparent 100%)}
+@supports (overflow:clip){.dcol{overflow:clip}}
+.dcol::before{content:attr(data-d);visibility:hidden}
+.dstack{position:absolute;inset:0 0 auto;display:flex;flex-direction:column;transition:transform 280ms var(--roll)}
+.dstack span{display:block;text-align:center}
+.dsep{display:inline-block}
+/* The tube is the wall seen through dark glass, with one line of light along its upper edge. The liquid has a line of its own, lies a little inside the
+   glass and lights the ground under it. All of it is measured in parts of the tube's height (--h). Its colours are lit the same in every room. */
+.tube{--h:clamp(20px,5.4vw,24px);--in:calc(var(--h) * .09);position:relative;display:block;height:var(--h);padding:var(--in) var(--in) calc(var(--in) * 1.15);border-radius:var(--rp);background:linear-gradient(rgba(6,8,40,.42),rgba(6,8,40,.24) 70%,rgba(6,8,40,.18));
+box-shadow:calc(var(--h) * .08) calc(var(--h) * .15) calc(var(--h) * .24) rgba(0,0,0,.36),0 0 2px rgba(0,0,0,.5),inset calc(var(--h) * -.03) calc(var(--h) * -.035) calc(var(--h) * .035) rgba(255,255,255,.36)}
+.tube.thick{--h:clamp(38px,10.7vw,48px)}
+.tube>i{position:relative;display:block;height:100%;min-width:calc(var(--h) - 2.1 * var(--in));border-radius:var(--rp);background:linear-gradient(180deg,var(--la) 0,var(--lm) 30%,var(--lm) 58%,var(--lb) 86%,var(--lm) 100%);box-shadow:0 calc(var(--h) * .2) calc(var(--h) * .42) calc(var(--h) * -.06) var(--lg);transition:width 300ms var(--gentle)}
+.tube>i.none{visibility:hidden}
+.tube>i::before{content:"";position:absolute;top:calc(var(--h) * .075);right:calc(var(--h) * .12);bottom:calc(var(--h) * .1);left:calc(var(--h) * .12);border-radius:var(--rp);border:solid transparent;border-width:calc(var(--h) * .062) 0 0 calc(var(--h) * .03);border-top-color:rgba(255,255,255,.86);border-left-color:rgba(255,255,255,.44);background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.05) 34%,rgba(255,255,255,0) 40%) padding-box;
+-webkit-mask-image:linear-gradient(180deg,#000 40%,transparent 72%);mask-image:linear-gradient(180deg,#000 40%,transparent 72%)}
+.tube::after{content:"";position:absolute;top:calc(var(--h) * .03);right:calc(var(--h) * .03);bottom:calc(var(--h) * .03);left:calc(var(--h) * .03);border-radius:var(--rp);border:solid transparent;border-width:calc(var(--h) * .055) 0 0 calc(var(--h) * .035);border-top-color:rgba(255,255,255,.7);border-left-color:rgba(255,255,255,.4);-webkit-mask-image:linear-gradient(180deg,#000 40%,transparent 72%);mask-image:linear-gradient(180deg,#000 40%,transparent 72%);pointer-events:none}
+.tube .eat{--la:#C63A08;--lm:#FB7530;--lb:#FF9A46;--lg:rgba(255,96,32,.42)}
+.tube .pro{--la:#9CBF14;--lm:#C9EC38;--lb:#E9FF66;--lg:rgba(200,240,60,.34)}
+.tube .carb{--la:#D98A1C;--lm:#F7B047;--lb:#FFD070;--lg:rgba(255,170,60,.34)}
+.tube .fat{--la:#7F86EE;--lm:#A9B0FA;--lb:#D5D9FF;--lg:rgba(150,160,255,.34)}
+.tube .over{--la:#B3102F;--lm:#FF4766;--lb:#FF7D8F;--lg:rgba(255,60,90,.4)}
+/* What was in it before is darker than what comes to it. */
+.tube>b{position:absolute;top:var(--in);bottom:calc(var(--in) * 1.15);left:var(--in);min-width:calc(var(--h) - 2.1 * var(--in));border-radius:var(--rp);background:rgba(8,10,16,.46)}
+.tube>u{position:absolute;z-index:1;top:var(--in);bottom:var(--in);width:3px;margin-left:-1px;border-radius:2px;background:#fff;box-shadow:0 0 0 1px rgba(80,0,20,.3)}
+/* Three tubes under the calories; they open the food behind them. */
+.nmac{display:flex;gap:14px;width:100%;margin-top:14px;padding:0;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
+/* Beside the number for all three, or under it for all three. */
+.mc{display:flex;flex-direction:column;align-items:center;min-width:0;text-align:center}
+.mc em{margin-top:7px;font-style:normal;font-size:var(--fs-note);font-weight:var(--wm);line-height:1.25;color:var(--ink)}
+/* What lies in a dark channel is lit the same on every ground. */
+.prog,.rest{--pro:#C9F232;--eaten:#FF5A1F;--over:#FF4D6A}
+/* What a dish gives and the week on Train: protein, carbs and fat as columns, each a small dial with its number in it. It grows only a little with the text size, and so does what stands in it. */
+.mc .of{font-size:var(--fs-label);line-height:1.25;color:var(--mute);white-space:nowrap}
+/* details used as an expanding section */
+details.card>summary{margin:-4px 0}
+/* ---------- food rows ---------- */
+.mfoods{display:flex;flex-direction:column;margin-top:4px}
+/* A name beside a number (.mfood, .exh, .akhd, .exl li): the name starts as wide as its longest word and grows, so when that word
+   and the number do not fit side by side the number goes under the name, and no word is broken in two. A word longer than the
+   whole row still breaks (break-word). */
+.mfood{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 10px;width:100%;min-height:48px;border:0;background:none;padding:6px 0;text-align:left;font:inherit;font-size:var(--fs-body);line-height:1.25;color:var(--ink);cursor:pointer;transition:opacity 160ms var(--out)}
+.mfood:active{opacity:.6}
+.mfood .num{flex:none;font-size:var(--fs-body)}
+.mfood>.num{margin-left:auto}
+/* The amount in one row with its name; at large text under it. */
+.goes{list-style:none;margin:4px 0 14px;padding:0}
+.goes li{display:flex;align-items:center;gap:12px;min-height:50px;padding:6px 0}
+.goes li+li{border-top:1px solid var(--rule)}
+.goes li>span:not(.num){flex:1;min-width:0}
+.goes small{display:block}
+.goes .num small{display:inline}
+.goes .num{flex:none;font-weight:var(--wm)}
+.there{margin:10px 0 0}
+.keep svg{width:23px;height:23px;stroke-width:2.2}
+.keep[aria-pressed=true] svg{fill:currentColor}
+/* The targets in Settings, on a slab of their own inside the card. */
+.row.two>*{flex:1 1 0;min-width:max-content}
+.hugetext .row.two>*{flex-basis:100%;min-width:0}
+/* The things themselves on one line, large, and under each what it came to and what it is out of. A tap on the glass pours another one into it; what is
+   under it, the shoe and the scale open their sheets. */
+.thing{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;width:100%;min-width:0;padding:0;border:0;background:none;font:inherit;color:var(--ink);text-align:center;cursor:pointer}
+button.thing{transition:transform 160ms var(--out)}
+button.thing:active{transform:scale(var(--press))}
+/* The scale, and the weight on its display: bars that are lit, and the others as a shade. */
+.th-scale{position:relative;display:block;flex:none;width:min(112px,100%)}
+.th-scale img{display:block;width:100%;height:auto}
+.lcd{position:absolute;left:15.4%;top:9.8%;width:69.2%;height:27.1%;fill:none;stroke:#F4F7F2;stroke-width:.17;stroke-linecap:round}
+.lcd .dot{stroke-width:.24}.lcd .off{opacity:.07}
+.lcd .kg{fill:#F4F7F2;stroke:none}
+/* A step count was saved, a weigh-in was saved: the shoe takes a step, the scale is stepped on. */
+.th-scale.just{transform-origin:50% 100%;animation:trodden 300ms var(--out)}
+@keyframes trodden{35%{transform:translateY(3px) scale(1.03,.88)}70%{transform:translateY(-1px) scale(.99,1.03)}}
+/* With large text each has a row of its own, the words beside it. */
+.bigtext .thing{display:flex;flex-direction:row;justify-content:flex-start;gap:16px;text-align:left}
+.add{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:48px;border:0;background:none;color:var(--ink);font-weight:var(--wm);border-radius:var(--ri)}
+/* ---------- small pieces ---------- */
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+/* In a form the gap between its parts is the form's own. */
+.form>.chips{margin-bottom:0}
+.chips.wrapc{flex-wrap:wrap;overflow:visible}
+/* All on one row, or two rows of 2: once the four no longer fit (57 px of room around them, 168 px of words at normal text), each
+   asks for 40% of the row. Without it the last one landed on a row of its own. The same for Trends (.tseg), 5 or 3 and 2,
+   and for the diet; the three ways of moving go one under the other. */
+#pacegrp{flex-wrap:wrap}
+#pacegrp button{white-space:nowrap;min-width:max-content;padding:2px 6px;flex-basis:clamp(0%,(57px + 11.6 * var(--fs-body) * min(var(--ts,1),1.5) - 100%) * 99,40%)}
+/* The four diets are as wide as their words, with the same room around each: in equal cells "Veg + egg" had 4 px. */
+.seg.moves button{padding:2px 4px;flex-basis:clamp(0%,(30px + 10.8 * var(--fs-body) * min(var(--ts,1),1.5) - 100%) * 99,100%)}
+.chip{flex:none;min-height:48px;min-width:52px;padding:0 15px;border-radius:var(--rp);border:1.5px solid var(--line);background:var(--plate);font-weight:var(--wm);font-size:var(--fs-body);letter-spacing:-.01em;scroll-snap-align:start;transition:transform 160ms var(--out)}
+/* A long portion or exercise name goes on two lines, not out of the side of the sheet. */
+.chips.wrapc>.chip{max-width:100%}
+.chip[aria-pressed=true],.chip.on{border:4px solid transparent;background:var(--gl);box-shadow:var(--gl-sh);color:var(--ink);font-weight:var(--wb);padding:0 12.5px}
+/* A chosen chip is soft, so the one solid button on a screen is the main action. The tick keeps the choice clear without colour. */
+.chip[aria-pressed=true]::before,.chip.on::before{content:"";display:inline-block;flex:none;width:5px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg);margin:0 9px 0 3px}
+/* The days someone trains: also 4 and 3, in equal cells, so a tick that comes or goes moves nothing. */
+.chips.tdays{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.chips.tdays>.chip{justify-content:center;white-space:nowrap;font-size:calc(var(--fs-body) * min(var(--ts,1),1.5) / var(--ts,1))}
+.chips.tdays>.chip,.chips.tdays>.chip[aria-pressed=true]{padding:0 2px}
+.tight .chips.tdays>.chip::before{display:none}
+/* Large text with the keyboard up: the first result needs the room more than the order they come in. */
+.list{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.check{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center}
+.check.done span{color:var(--mute);text-decoration:line-through}
+/* Three names of that size do not stand side by side: one under the other then. */
+.hugetext .nmac{flex-direction:column}
+.hugetext .mc{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:center;text-align:left}.hugetext .mc em{align-self:end;margin:0}.hugetext .mc .of{align-self:start}
+.hugetext .lift{grid-template-columns:minmax(0,1fr) 64px;grid-template-areas:"n n" "v g" "c c"}
+/* tap48 */
+.ghost,.btn,.chip,.link,.pill,.x,.gear,.seg button,.about-link,.rest button{position:relative}
+.ghost::after,.btn::after,.chip::after,.link::after,.pill::after,.x::after,.gear::after,.seg button::after,.about-link::after,.rest button::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,48px);height:max(100%,48px);transform:translate(-50%,-50%)}
+/* A link right under a main button is only as tall as its word, so its tap area reached over the button's lower edge: the button keeps its own. */
+.btn{z-index:1}
+/* ---------- Today: another day, and the food log ---------- */
+.pill.back{color:var(--ink);text-decoration:none;cursor:pointer;min-height:38px;height:auto;padding:4px 14px 4px 11px}
+.pill.back svg{stroke:currentColor}
+/* A sheet that fills the screen, so nothing jumps between the ways to log a food (`page` in src/app.ts). */
+.sheet-p.page{height:100%;max-height:none;border-radius:0}
+@media(min-width:700px){.sheet-p.page{height:86vh;border-radius:var(--rp)}}
+/* The main button stays in sight over what scrolls. */
+@media (max-width:340px){.hugetext #sheet-t{font-size:calc(min(var(--fs-title) * var(--ts,1), 7.5vw) / var(--ts,1))}}
+/* The line under a sheet's title is never larger than the title. */
+body.kbd .fput{padding:8px 16px}
+/* The thali: a picture as wide as its height allows. What lies on it is placed by src/views/thali.ts, from the middle. */
+.laid{position:absolute;top:50%;left:50%;width:52%;height:0;margin:-26% 0 0 -26%;padding:0 0 52%;border:0;border-radius:50%;background:none;cursor:pointer;transition:transform 300ms var(--out),opacity 200ms var(--out)}
+.laid img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain}
+.laid img.own{top:12%;left:12%;width:76%;height:76%;border-radius:50%;object-fit:cover}
+.laid.off{opacity:0;pointer-events:none}
+/* ---------- forms ---------- */
+label{display:flex;flex-direction:column;gap:6px;font-size:var(--fs-note);font-weight:var(--wm);color:var(--ink)}
+/* A box to type in is cream with dark words, on every wall: nobody has to look for it. */
+input{font-size:var(--fs-input);min-height:52px;padding:10px 16px;border-radius:var(--rm);border:0;background:var(--cream);color:var(--dark);font-weight:var(--wm);width:100%;transition:box-shadow 200ms;color-scheme:light}
+input{caret-color:var(--dark)}
+::placeholder{color:#68655C;opacity:1;font-weight:var(--wt)}
+/* An iPhone puts its own look over a box to type in: a date box had a width of its own whatever the page said, with the day in
+   its middle, and the search box lost its magnifier and got a blue ring. Safari only: Android keeps its arrow in a date box. */
+@supports (hanging-punctuation:first){input{-webkit-appearance:none;appearance:none}input::-webkit-date-and-time-value{text-align:left}}
+input:focus{outline:none;box-shadow:0 0 0 3px var(--wall),0 0 0 5.5px var(--ink)}
+/* Why a form cannot be sent, under the box it is about (sayUnder() in src/feedback.ts), across the whole row it stands in. */
+input[aria-invalid=true]{box-shadow:0 0 0 3px var(--over)}
+input[aria-invalid=true]:focus{box-shadow:0 0 0 3px var(--wall),0 0 0 6px var(--over)}
+.berr{grid-column:1/-1;flex:1 0 100%;margin:-4px 0 0;color:var(--bad);font-size:var(--fs-note);font-weight:var(--wm);line-height:1.4;scroll-margin:90px 0 110px}
+.berr.end{text-align:right}
+label+.berr{margin-top:4px}
+.form>.berr{margin-top:-6px}
+.haserr.row{flex-wrap:wrap}
+/* A list to choose from has the app's own arrow, where the browser's stood 3 px from the edge. */
+.pick{position:relative;display:block}
+.pick select{-webkit-appearance:none;appearance:none;padding-right:44px;text-overflow:ellipsis}
+.pick svg{position:absolute;right:14px;top:50%;width:18px;height:18px;margin-top:-9px;fill:none;stroke:var(--dark);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.form{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(130px * var(--ts,1))),1fr))}
+/* Never more than two in a row, so four boxes are two and two. */
+.form.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(calc(130px * var(--ts,1)),34%)),1fr))}
+.card.form>h2{margin:0}
+/* Boxes beside each other stay level when the label over one of them takes two lines. */
+.form>label{justify-content:flex-end}
+/* A choice is never narrower than its longest word, so no word runs into the next choice. */
+.seg{display:flex;flex-wrap:wrap;border-radius:var(--rp);background:var(--plate);box-shadow:inset 0 0 0 1.5px var(--line)}
+.seg button{flex:1 1 auto;min-width:min-content;min-height:54px;padding:2px 5px;overflow-wrap:normal;line-height:1.1;border:4px solid transparent;border-radius:var(--rp);background:none;font-family:var(--disp);font-weight:var(--wm);font-size:calc(var(--fs-body) * min(var(--ts,1), 1.5) / var(--ts,1));letter-spacing:-.02em;color:var(--ink);transition:box-shadow 200ms}
+/* Not answered yet (the welcome): boxes to pick from, as white as a field and in line with them. Grey on grey looked
+   switched off. The first pick takes the class away and the switch comes, in the same place and the same size. */
+.seg.open{gap:8px;background:none;box-shadow:none}
+.seg.open button{background:var(--plate);box-shadow:inset 0 0 0 1.5px var(--line)}
+.hgt .hseg{flex:0 0 auto}
+.hgt .hseg button{padding:2px 14px;white-space:nowrap}
+/* Meals: the week on show between two arrows, which stay at the ends at any text size; the name wraps instead. */
+.hgt .hcm,.hgt .hfi{margin-top:4px}
+.hgt .hfi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr));gap:10px}
+.hgt [hidden]{display:none}
+.seg button[aria-pressed=true]:not(.wasoff),.askt button[aria-pressed=true]:not(.wasoff),.askr button[aria-pressed=true]:not(.wasoff){background:var(--gl);box-shadow:var(--gl-sh)}
+.seg button[aria-pressed=true]:not(.wasoff){font-weight:var(--wb)}
+/* For one frame after a tap the new button shows its old look with no transition, then glides (glideFrom() in src/motion.ts). */
+.still button{transition:none}
+/* While the glass slides over it is a thing of its own (.sgl), under the words, and no button has any. */
+.seg{position:relative;isolation:isolate}
+.sgl{position:absolute;z-index:-1;margin:0;pointer-events:none}
+.glid button[aria-pressed],.glid button[aria-expanded]{background:none!important;box-shadow:none!important}
+.switch{display:flex;align-items:center;gap:12px;border:0;background:none;padding:0;min-height:48px;text-align:left}
+.switch i{width:58px;height:34px;border-radius:var(--rp);background:var(--plate);box-shadow:inset 0 0 0 1.5px var(--line);position:relative;flex:none;transition:background-color 220ms}
+.switch i::after{content:"";position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:var(--cream);transition:transform 260ms var(--snappy),background-color 220ms;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.switch[aria-pressed=true]:not(.wasoff) i{background:var(--acc)}.switch[aria-pressed=true]:not(.wasoff) i::after{transform:translateX(24px);background:var(--acc-ink)}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.note{font-size:var(--fs-note);color:var(--mute);line-height:1.5}
+/* A screen, or the whole save, that could not be read: what happened, and the way on (storeFailed(), render()). */
+.stuck{display:grid;gap:10px;margin-top:12px}.card.stuck h2{margin:0}.stuck .btn{margin-top:4px}
+.warn{background:var(--warnbg);border-radius:var(--ri);padding:12px 14px;font-size:var(--fs-body);margin-top:10px}
+.empty{color:var(--mute);font-size:var(--fs-body);padding:8px 0}
+/* The loaded end of the bar beside the words, with its plates in the colours they have in a gym. */
+.set{display:grid;grid-template-columns:36px minmax(0,1fr) minmax(0,1fr) 40px;gap:8px;align-items:center}
+.set input{text-align:center;font-size:calc(var(--fs-input) * min(var(--ts,1), 1.55) / var(--ts,1));font-weight:var(--wm);padding:8px 4px;min-height:48px}
+.bigtext .set{gap:6px}
+/* Three things a box can hold: what the app proposes, in grey, what was typed, in black, and what was done, white and bold on the wall. */
+.set input::placeholder{color:#68655C;font-weight:var(--wt);opacity:1}
+.set:not(.done) input:placeholder-shown{color:#68655C;font-weight:var(--wt)}
+.set.done input{background:var(--plate);color:var(--ink);border:1.5px solid var(--line);font-weight:var(--wb)}
+.set>span{font-size:var(--fs-body);font-weight:var(--wm);color:var(--mute);text-align:center}
+/* While the rest bar shows, everything stops clear of that too: the next set after a tick, the question under it, Finish, and what the keyboard is on.
+   The page's own scroll-padding already covers the tab bar. */
+body.resting #view button,body.resting #view input,body.resting #view a,body.resting .set,body.resting .rirq,body.resting .sfin{scroll-margin-bottom:calc(var(--rest-top) - var(--tab-h) - 10px)}
+/* The same list between two paragraphs: what the page for deleting an account takes away (src/pages/). */
+.plist{margin:0 0 10px;padding-left:20px}
+.plist li{margin-bottom:4px}
+.plist+.note{margin-bottom:0}
+/* Training: this week's gym days, in the same shape as Today's strip */
+.tw{margin-top:10px}
+.tw>div{border:1px solid transparent;border-radius:var(--rm);padding:7px 0 6px;min-height:58px;display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--mute);font-size:var(--fs-label);font-weight:var(--ws)}
+.tw>div.go{padding:0}
+/* No calendar button here, so seven columns and not the eight of the week on Today. */
+.wk.tw{grid-template-columns:repeat(7,minmax(0,1fr))}
+.tw>div.now{background:var(--card);border-color:var(--line);color:var(--ink)}
+.tw .r{border-radius:50%;border:2.5px solid var(--track);color:var(--mute)}
+.tw .r.gym{border-color:var(--ink);color:var(--ink)}
+.tw .r.did{border-color:var(--okc);background:var(--okc)}
+.tw .r svg{position:static;transform:none;width:18px;height:18px;fill:none;stroke:var(--onink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.rest{position:fixed;left:calc(12px + var(--safe-l));right:calc(12px + var(--safe-r));bottom:calc(var(--tab-h) + var(--bar-gap) + 10px + var(--dock));z-index:40;border-radius:99px;padding:10px 10px 10px 20px;display:flex;align-items:center;gap:10px;max-width:520px;min-height:var(--rest-h);margin:0 auto;background:var(--deep);color:#fff;box-shadow:0 10px 26px rgba(0,0,0,.34),inset 0 0 0 1.5px rgba(255,255,255,.2)}
+.rest b{flex:none;font-size:calc(var(--fs-big) * min(var(--ts,1), 1.15) / var(--ts,1));font-family:var(--disp);font-weight:var(--wn);letter-spacing:-.03em;line-height:1.1;min-width:68px;font-variant-numeric:tabular-nums}
+.rest button{flex:none;min-height:48px;padding:0 16px;border-radius:var(--rp);border:1.5px solid var(--line);background:var(--plate);color:inherit;font-weight:var(--wm);font-size:calc(min(var(--fs-body) * min(var(--ts,1), 1.5), 5.6vw) / var(--ts,1))}
+.rest.go{background:var(--cream);color:var(--dark)}
+.rest.go button{background:rgba(20,22,30,.08);border-color:rgba(20,22,30,.4)}
+.rest{overflow:hidden;isolation:isolate;animation:rise 200ms var(--out) both}
+/* Large text (bigtext, set by src/textscale.ts): the clock and buttons on top, the label on a row of its own under them. */
+.tight .rest{flex-wrap:wrap;row-gap:4px}
+/* reminders in Settings */
+.switch:disabled{opacity:.5}
+/* A card that holds nothing but one of these rows is no taller than the row. */
+.card.srows{padding:4px 18px}
+.srow{width:100%;justify-content:space-between;min-height:56px;padding:6px 0;cursor:pointer}
+.srow span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.srow b{font-size:var(--fs-body);font-weight:var(--wt);color:var(--ink)}
+.srow small{font-size:var(--fs-note);line-height:1.4}
+/* The title of a page takes the focus when the page opens, for a screen reader: it is no control, so it gets no ring. */
+.ttl h1:focus{outline:none}
+/* Held 16px in from both edges and centred with auto margins: left:50% would leave it half the screen to wrap in */
+.toast{pointer-events:none;position:fixed;left:calc(16px + var(--safe-l));right:calc(16px + var(--safe-r));margin-inline:auto;width:fit-content;bottom:calc(150px + var(--safe-b));z-index:80;background:var(--cream);color:var(--dark);padding:15px 22px;border-radius:var(--r);font-weight:var(--wm);font-size:var(--fs-body);max-width:min(440px,calc(100vw - 32px));text-align:center;text-wrap:balance;box-shadow:0 14px 32px -12px rgba(0,0,0,.5);animation:toastIn 260ms var(--bouncy) both}
+body.resting .toast{bottom:calc(var(--tab-h) + var(--bar-gap) + 10px + var(--rest-h) + var(--bar-gap) + var(--dock))}
+/* With a sheet open the toast would sit over it (the search box, the buttons): show it at the top instead */
+body.locked .toast{bottom:auto;top:calc(12px + var(--safe-t))}
+/* beside the sheet's round button: over it, a tap to close the sheet was a tap on Undo, and the food just logged was gone. */
+@media(max-width:699px){body.locked .toast{right:calc(72px + var(--safe-r))}}
+/* The start page has its buttons where a message would lie. */
+body[data-tab=welcome] .toast,body.kbd .toast{bottom:auto;top:calc(12px + var(--safe-t))}
+/* A reason why something cannot be done stands at the top, whatever else is open: lower down it lay on the button that was tapped. */
+.toast.no{bottom:auto!important;top:calc(12px + var(--safe-t))!important}
+.toast.hasundo{display:flex;align-items:center;gap:6px;text-align:start;padding-block:2px;padding-inline:18px 6px}
+.toast.hasundo>span:first-child{flex:1;overflow-wrap:break-word}
+/* At the largest text the button goes under the words: beside them it left a column of one or two words a line. On the
+   left, because over an open sheet the right is where its Close button is: closing it took the food back out. */
+.hugetext .toast.hasundo{flex-wrap:wrap;gap:0;padding:12px 18px 2px;border-radius:var(--r)}
+.hugetext .toast.hasundo>span:first-child{flex-basis:100%}
+/* Over a sheet it stands at the top, where the sheet's round button is: it grows less there, or it lay on it at 320 px. */
+.hugetext body.locked .toast{font-size:calc(var(--fs-body) * min(var(--ts,1), 1.3) / var(--ts,1));line-height:1.25}
+/* The message lets taps through; only its Undo button takes them. */
+@keyframes toastIn{from{opacity:0;transform:translateY(14px) scale(.96)}}
+.toast.out{animation:toastOut 180ms var(--out) both}
+@keyframes toastOut{to{opacity:0;transform:translateY(8px) scale(.98)}}
+/* ---------- charts ---------- */
+.prog{height:8px;border-radius:var(--rp);background:linear-gradient(180deg,rgba(0,0,0,.34),rgba(0,0,0,0) 60%),var(--well);overflow:hidden;margin:8px 0 4px}
+.prog i{--c:var(--pro);display:block;height:100%;background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.62) 24%,rgba(255,255,255,.1) 50%,rgba(0,0,0,.16)),var(--c);border-radius:var(--rp);transition:width 300ms var(--gentle)}
+.lift{display:grid;grid-template-columns:minmax(0,1fr) auto 72px;grid-template-areas:"n v g" "c c c";column-gap:12px;row-gap:2px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule)}
+.lift{width:100%;border-left:0;border-right:0;border-top:0;background:none;font:inherit;color:inherit;text-align:left;min-height:48px;cursor:pointer}
+.lift svg{grid-area:g;width:72px;height:32px;overflow:visible}
+/* A small line of liquid: its colour, and a light along its upper side. */
+.lift svg path{fill:none;stroke:var(--pro);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(2px 4px 3px rgba(0,0,0,.3))}
+.lift svg.eat path{stroke:var(--eaten)}
+.lift svg path.top{stroke:rgba(255,255,255,.62);stroke-width:1.5;filter:none}
+/* With large text the name has a line of its own: "Calories" has no room beside its number. */
+@media (max-width:349px){.lift{grid-template-columns:minmax(0,1fr) auto 50px;column-gap:8px}.lift svg{width:50px}}
+.scroll{overflow-x:auto}
+/* ---------- bottom sheet ---------- */
+.sheet-bg{position:fixed;top:0;right:0;bottom:0;left:0;z-index:60;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;animation:fadeIn 240ms var(--out) backwards}
+.sheet-p{position:relative;background:var(--wall);width:100%;max-width:640px;max-height:calc(var(--vh) - 40px - var(--safe-t));border-radius:var(--rp) var(--rp) 0 0;display:flex;flex-direction:column;box-shadow:0 -18px 44px -14px rgba(0,0,0,.6);animation:sheetUp 300ms var(--drawer) both}
+.sheet-bg.out{pointer-events:none;animation:fadeOut 240ms var(--out) both}
+.sheet-p:focus{outline:none}
+.sheet-bg.out .sheet-p{animation:sheetDown 260ms var(--drawer) both}
+@media(min-width:700px){.sheet-bg{align-items:center}.sheet-p{border-radius:var(--rp);max-height:86vh}.sheet-b{border-radius:0 0 var(--rp) var(--rp)}}
+@keyframes sheetUp{from{transform:translateY(105%)}}
+@keyframes sheetDown{to{transform:translateY(105%)}}
+@keyframes fadeIn{from{opacity:0}}
+@keyframes fadeOut{to{opacity:0}}
+.sheet-h{flex:none;padding:9px 16px 8px;touch-action:none;cursor:grab}
+.sheet-h::before{content:"";display:block;width:44px;height:5px;border-radius:var(--rp);background:var(--field);margin:0 auto 8px}
+.sheet-h>div{display:flex;align-items:center;gap:12px}
+.sheet-h h2{flex:1;font-size:var(--fs-head);letter-spacing:-.03em;line-height:1.1}
+.bigtext .sheet-h h2:not(.long){font-size:calc(min(var(--fs-head) * var(--ts,1), 8.8vw) / var(--ts,1))}
+/* A food's full name can be long: from about two lines of it (LONG_TITLE in src/app.ts) it goes by a card's size. */
+.sheet-h h2.long{font-size:var(--fs-title);letter-spacing:-.02em}
+/* A sheet with a picture on top (`cover`): what belongs to the header lies on the picture, and the title stands under it. */
+.covered .sheet-b{padding-top:0;border-radius:var(--rp) var(--rp) 0 0}
+.x{width:48px;height:48px;border-radius:50%;border:1.5px solid var(--line);background:var(--plate);display:grid;place-items:center;padding:0;flex:none;cursor:pointer}
+.x svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.sheet-b{flex:1 1 auto;min-height:0;overflow-y:auto;scroll-padding:12px 0;padding:6px 16px calc(22px + var(--safe-b));overscroll-behavior:contain}
+/* A box that opens the camera or the gallery is hidden from the eye only: its label shows when the keyboard is on it. */
+input[type=file].sr{min-height:0;height:1px;padding:0;border:0}
+/* The photo of a meal, where the thali lies without one; and the words, while they are read. */
+.x.sm{width:36px;height:36px}.x.sm svg{width:15px;height:15px}
+/* What is on the way to the log lands on the thali one after the other. */
+.landed .laid{animation:laid 220ms var(--out) both}
+.landed .laid:nth-child(3){animation-delay:30ms}.landed .laid:nth-child(n+4){animation-delay:60ms}
+@keyframes laid{from{opacity:0;transform:translate(0,-40%) scale(.5)}}
+/* The row of a set just ticked is swept once by the colour of progress. */
+.set.just{position:relative;isolation:isolate}
+.set.just::before{content:"";position:absolute;z-index:-1;inset:0;border-radius:var(--ri);background:var(--pro);opacity:0;transform-origin:0 50%;animation:setSweep 300ms var(--out)}
+/* Its boxes fill. */
+.set.just input{animation:setDone 180ms var(--out)}
+@keyframes setDone{from{background-color:var(--cream)}}
+@keyframes setSweep{from{opacity:.4;transform:scaleX(.1)}to{opacity:0;transform:none}}
+/* The sign of the tab just chosen moves once: the house hops, fork and knife sway, the dumbbell is lifted, the line is drawn. */
+.tabs a.just svg{overflow:visible}
+.tabs a[data-k=today].just svg{transform-origin:50% 90%;animation:tabHop 300ms var(--out)}
+.tabs a[data-k=meals].just svg{transform-origin:50% 90%;animation:tabSway 300ms var(--out)}
+.tabs a[data-k=train].just svg{animation:tabLift 300ms var(--out)}
+.tabs a[data-k=progress].just path:first-child{stroke-dasharray:24;animation:tabLine 300ms var(--out)}
+@keyframes tabHop{30%{transform:translateY(-4px) scale(.96,1.06)}65%{transform:translateY(0) scale(1.05,.95)}}
+@keyframes tabSway{30%{transform:rotate(-12deg)}65%{transform:rotate(7deg)}}
+@keyframes tabLift{35%{transform:translateY(-4px) rotate(-14deg)}70%{transform:translateY(0) rotate(5deg)}}
+@keyframes tabLine{from{stroke-dashoffset:24}}
+.mfood.just,li.just{animation:landed 300ms var(--out)}
+@keyframes landed{from{opacity:.4;transform:translateY(6px) scale(.98)}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+/* A tab comes in from its own side (--dir, set in route()); a screen inside a tab rises. */
+body.enter #view>*>*{animation:rise 240ms var(--out) both}
+/* What comes from the side is cut off at the screen's edge: without it the page was wider for a moment, and the tab bar jumped with it. A browser that cannot cut (before Chrome 90) lets the tab rise. */
+@supports (overflow:clip){body.enter #view{overflow-x:clip}body.enter #view>*>*{animation:come 240ms var(--out) both}}
+@keyframes come{from{opacity:0;transform:translate(calc(var(--dir,0)*36px),calc((1 - var(--dir,0)*var(--dir,0))*12px))}to{opacity:1;transform:none}}
+body.enter #view>*>*:nth-child(2){animation-delay:15ms}body.enter #view>*>*:nth-child(3){animation-delay:30ms}body.enter #view>*>*:nth-child(4){animation-delay:45ms}body.enter #view>*>*:nth-child(n+5){animation-delay:60ms}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Indian veg / egg / non-veg mark, as on food packaging */
+.diet{display:inline-block;width:13px;height:13px;border:1.5px solid currentColor;border-radius:2px;margin-right:6px;vertical-align:-1px;position:relative;flex:none}
+.diet::after{content:"";position:absolute;inset:2.5px;border-radius:50%;background:currentColor}
+/* ---------- editing the programme: one session per sheet ---------- */
+.ghost:disabled{opacity:.45;cursor:default}
+/* Train: the plan the person is on (one tap to choose another), the chooser, and walking as a plan. */
+.plans{display:flex;flex-direction:column;gap:10px}
+/* On-screen keyboard (src/keyboard.ts): the tab bar steps aside, the rest bar and sheets lift by what the keyboard covers (--kb). */
+body.kbd .tabs{display:none}
+body.kbd .rest{bottom:calc(var(--kb,0px) + 12px)}
+.sheet-bg{padding:0 var(--safe-r) var(--kb,0px) var(--safe-l)}
+body.kbd .sheet-p{max-height:calc(var(--vh) - var(--kb,0px) - 16px - var(--safe-t))}
+body.kbd .sheet-p.page{max-height:none}
+/* ---------- the calories and what plays on them ---------- */
+.hero[data-days]{touch-action:pan-y}
+/* The day beside the one on screen, while it is pulled. What is off the screen makes the page no wider, or the tab bar moves. */
+@supports (overflow:clip){body.pulling #view{overflow-x:clip}}
+.hero{isolation:isolate}
+/* The moment today goes over (src/views/crossing.ts), at most CROSS_MS long: what stood there before lies on top (.hwas) and counts down to
+   nothing while the tube fills to its end; at 320 ms it is gone, the new number runs up, and red runs over the orange from the left.
+   --t is how long it has been playing, as a delay below zero, so what is drawn again meanwhile goes on where it was. */
+.tube>.s{position:absolute;top:var(--in);left:var(--in);height:auto;bottom:calc(var(--in) * 1.15);width:calc(100% - 2 * var(--in))}
+/* The numbers of the day wait until the food has landed. */
+.late .hero .tube>i{transition-delay:430ms}
+/* ---------- What is being waited for ----------
+   A glass tube whose liquid runs from one end to the other and back, and the words under it (waiting() in src/feedback.ts). It is the only thing in the
+   app that moves by itself, it goes the moment the answer is there, and with less motion the tube is simply full. */
+.wait{width:100%;max-width:420px}
+.wait p{margin:10px 0 0;font-size:var(--fs-body);font-weight:var(--wm)}
+.wait .tube>i{width:34%;animation:flow 1.4s cubic-bezier(.45,0,.55,1) infinite alternate}
+.wait.sm .tube{--h:14px}
+.wait.sm p{margin-top:6px;font-size:var(--fs-note)}
+@keyframes flow{to{transform:translateX(194.1%)}}
+@media(prefers-reduced-motion:reduce){.wait .tube>i{width:100%;opacity:.6}}
+/* Reduce transparency: plates and glass are solid, in the same places. */
+@media (prefers-reduced-transparency:reduce){:root,[data-room]:not([data-room=target]){--plate:var(--deep);--card:var(--deep);--gl:linear-gradient(rgba(255,255,255,.26),rgba(255,255,255,.26)) border-box,linear-gradient(var(--deep),var(--deep)) border-box}}
+/* Before Chrome 83 a button is no grid (selector() came with that version), and its parts stood one under the other: the calories
+   of a food under its name, the arrow under the words. A row that wraps puts them in their places there, with margins,
+   because it has no gap yet either (public/old.js gives the other rows theirs). */
+@supports not selector(a){
+.lift{display:flex;flex-wrap:wrap}
+.lift svg{order:3;flex:none;margin-left:12px}
+}
+/* The scale, the number on it as a box, and the wheel. The scale gives way first when the screen is short or the keyboard is up. */
+.wscale .th-scale{width:clamp(92px,calc(var(--vh) - var(--kb,0px) - 440px),252px);max-width:72%;margin:0 auto}
+.wnum{display:flex;flex-direction:column;align-items:center}
+.wnum>.berr{text-align:center}
+.askn+.berr,.askw+.berr{flex:none;margin:6px 0 10px;text-align:center}
+.wnum .sbox input{height:64px;min-width:96px;font-size:calc(min(var(--fs-hero) * min(var(--ts,1), 1.2), 19vw) / var(--ts,1));-webkit-appearance:none;-moz-appearance:textfield;appearance:textfield}
+.wnum .sbox input::-webkit-inner-spin-button{-webkit-appearance:none}
+/* fitRoom() in src/views/setstage.ts measures how much room there is and says how high the coach stands (--mh), so that the button that logs a set covers
+   nothing. low: the clock of a rest is smaller. lower: smaller rows, and the plates of a bar come after the button. lowest: no coach.
+   --ask is how much higher than usual the line of words is, as with the question after a set: the coach gives that room, so the numbers stay where they are. */
+.top.lead #tpill{order:-1}
+.top.lead .back svg{margin-left:-2px}
+.top.lead .ttl h1{font-size:calc(min(var(--fs-head) * min(var(--ts,1), 1.3), 5.8vw) / var(--ts,1))}
+/* The rest stands beside the coach, who has the other half meanwhile: a push-up is that much smaller, or the buttons lay over his hands. */
+html:not(.bigtext) .noman .srest{align-items:flex-start;width:100%}
+/* A number to turn or to type: the line under it says that it is a box. */
+label.sbox{display:inline-flex;flex-direction:row;align-items:baseline;gap:8px;margin:0;cursor:text}
+.sbox input{flex:none;width:calc(var(--w,1) * var(--ts,1) * 1em + 10px);min-height:0;padding:0;border:0;border-bottom:2px solid var(--line);border-radius:0;background:none;color:var(--ink);caret-color:var(--ink);font-family:var(--disp);font-weight:var(--wn);font-variant-numeric:proportional-nums;letter-spacing:-.04em;line-height:1;text-align:center;transition:none}
+.sbox input:focus{box-shadow:none;border-bottom-color:var(--ink)}
+/* What the app proposes is quieter than what was typed or turned to. */
+.sbox input::placeholder{color:var(--mute);opacity:1}
+.sbox span:not(.sr){min-width:min-content;overflow-wrap:normal;font-size:var(--fs-head);font-weight:var(--wm);letter-spacing:-.02em}
+/* The reps beside the weight, with their own minus and plus: smaller, for they change less. */
+.turn{display:flex;align-items:center;gap:12px;margin-top:8px}
+.tstep{flex:none;display:grid;place-items:center;width:60px;height:60px;padding:0;border:1.5px solid var(--line);border-radius:50%;background:var(--plate);color:var(--ink);cursor:pointer;transition:transform 160ms var(--out)}
+.tstep:active{transform:scale(var(--press-s))}
+.tstep svg{display:block;width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
+.wheel{display:block;flex:1;width:10px;min-width:0;height:52px;border-radius:var(--ri);box-shadow:0 0 0 1.5px rgba(255,255,255,.16),0 0 0 4px rgba(0,0,0,.24),0 1.5px 0 4px rgba(255,255,255,.16);touch-action:pan-y;cursor:ew-resize;-webkit-user-select:none;user-select:none}
+/* Four done sets stand whole on a narrow phone: cut at the edge, 62.5 read as 2.5. */
+.send{text-align:center}
+.send>h2{margin:0;font-size:calc(min(var(--fs-big) * min(var(--ts,1), 1.3), 10vw) / var(--ts,1));letter-spacing:-.03em}
+.send>p{margin:6px 0 0;font-size:var(--fs-body)}
+.send .card{margin-top:16px;text-align:left}
+/* A rest that has no stage (every set is done, the walk is next) lies over the page: the button stands above it. */
+body.resting .sgo{bottom:calc(var(--tab-h) + 28px + var(--rest-h) + var(--dock))}
+body.kbd .sgo,body.kbd .tngo{position:static}
+/* A number typed for a set is logged without closing the keyboard first, as with the tick beside the box. Not where the button would lie on the box. */
+@media(min-height:320px){body.kbd .sgo{position:sticky;bottom:calc(var(--kb,0px) + 8px)}}
+/* The small pictures show the exercise. A rest takes their place, so nothing under them moves. */
+.lowest .turn{margin-top:4px}
+/* As high as the question after a set where there is room for it (--say), for the same reason. */
+@media(max-width:340px){.tstep{width:54px;height:54px}.turn{gap:8px}}
+/* ---------- The opening (src/opening.ts) ---------- */
+#open{position:fixed;z-index:200;top:0;right:0;bottom:0;left:0;overflow:hidden}
+#open.runs{pointer-events:none}
+#open canvas{position:absolute;top:0;left:0;width:100%;height:100%}
+#open p{position:absolute;top:25%;left:calc(20px + var(--safe-l));margin:0;font-family:var(--disp);font-weight:var(--wb);font-size:calc(min(var(--fs-hero) * 2, 25vw) / var(--ts,1));line-height:1;letter-spacing:-.04em}
+#open b{display:block;width:max-content;transform-origin:0 0;font-weight:inherit;overflow-wrap:normal}
+.opening #ttitle,.opening #view{opacity:0}
+.opening.named #view{opacity:1;transition:opacity 160ms 120ms}
+/* --free is the height between the phone's clock and its buttons, which the Android app's page reaches under: every size that goes by the height goes by it. */
+body[data-tab=welcome]{--free:calc(var(--vh) - var(--safe-t) - var(--safe-b));display:flex;flex-direction:column;box-sizing:border-box;min-height:calc(var(--vh) - var(--kb,0px));padding-bottom:calc(20px + var(--safe-b))}
+body[data-tab=welcome] #view,body[data-tab=welcome] #view>.wrap,.wz{display:flex;flex-direction:column;flex:1 0 auto}
+body[data-tab=welcome] #view>.wrap{box-sizing:border-box;width:100%;max-width:calc(520px + var(--safe-l) + var(--safe-r))}
+body[data-tab=welcome] .top{position:relative}
+body[data-tab=welcome] .top .wrap{box-sizing:border-box;width:100%;max-width:calc(520px + var(--safe-l) + var(--safe-r));min-height:58px}
+body[data-tab=welcome] .top h1{font-size:calc(min(var(--fs-title) * min(var(--ts,1), 1.3), 7vw) / var(--ts,1));letter-spacing:-.02em}
+body[data-tab=welcome] .top.lead .wrap{flex-wrap:wrap;justify-content:space-between;gap:2px 10px}
+body[data-tab=welcome] .top.lead .ttl{display:contents}
+body[data-tab=welcome] .top.lead h1{order:3;flex:1 0 100%;font-size:calc(min(var(--fs-big) * min(var(--ts,1), 1.3), 9vw) / var(--ts,1));letter-spacing:-.03em;line-height:1.1;text-wrap:balance}
+body[data-tab=welcome] .top.lead small{display:flex;align-items:center;min-height:48px;margin-left:auto;font-weight:var(--wm)}
+body[data-tab=welcome] .top .x.back{margin:0 0 0 -15px;border:0;background:none;box-shadow:none}
+.wz .ws{display:none}
+[data-room=target] body[data-tab=welcome] .top.lead h1{font-size:calc(min(var(--fs-title) * min(var(--ts,1), 1.3), 7vw) / var(--ts,1))}
+[data-room=week] body[data-tab=welcome] .top.lead h1{padding-right:42%}
+/* On the narrowest phones the figure is small too: the question keeps the room, or it stood there in four short lines. */
+@media(max-width:349px){[data-room=week] body[data-tab=welcome] .top.lead h1{padding-right:27%}}
+.wz .ws.on{display:flex;flex-direction:column;flex:1 0 auto}
+/* A step takes the focus itself when it opens, so nothing in it looks chosen; it needs no ring of its own. */
+.ws:focus,.ws:focus-visible{outline:0}
+.ws>.kc{margin:4px 0 0;font-weight:var(--ws)}
+.ws>.turn{margin:0}
+.wzn{margin-top:auto;padding-top:22px;flex-wrap:nowrap}
+.wzn>button{flex:1;min-height:62px;font-size:var(--fs-btn)}
+.wzfile{justify-content:center;margin-top:4px}
+.wzback{display:flex;flex-wrap:wrap;gap:0 24px;margin-top:14px}
+.wzback[hidden]{display:none}
+.wzback>span{flex:1 0 100%;overflow-wrap:anywhere}
+/* The start page: what is on the table, and what it comes to. */
+.askcal{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin:0}
+.askcal .big{font-size:calc(min(var(--fs-hero) * 1.5, (100vw - 40px) / var(--w,2.74)) / var(--ts,1));line-height:1;margin-left:-.04em}
+.askcal>small{color:var(--ink);font-size:var(--fs-title);font-weight:var(--wm);line-height:1.25}
+/* The table gives way first in little room, so that the button and the words under it stay in sight: the rest of the page needs about 262px and
+   55vw, as the number on it grows with the width, but never more than 230px: on a laptop the foods were as small as buttons in an empty page.
+   What the table lost it gets back beside the number, where the roti moves up: --up is part of that. */
+.wtable{--all:min(78vw,300px,calc(var(--free) * .36));--h:min(var(--all),max(106px,calc(var(--free) - 262px - min(55vw,230px))));--up:calc((var(--all) - var(--h)) * .6);position:relative;flex:1 0 auto;height:var(--h);margin:4px 0 10px}
+.wtable>span{position:absolute;width:var(--d)}
+/* The pictures are square, and their room is kept before they are there: the words under them stand in their places from the start. */
+.wtable img{display:block;width:100%;height:var(--d)}
+.wtable i{position:absolute;white-space:nowrap;font-style:normal;font-weight:var(--ws);font-size:calc(min(var(--fs-body) * min(var(--ts,1), 1.3), 5vw) / var(--ts,1))}
+.wtable .khatti-dal{--d:calc(var(--h) * .72 + var(--up) * .2);left:-2%;top:calc(12% - var(--up) * .2)}.wtable .khatti-dal i{left:36%;top:97%}
+.wtable .roti{--d:calc((var(--h) + var(--up)) * .66);right:-2%;top:calc(-12% - var(--up))}.wtable .roti i{right:12%;top:88%}
+.wtable .chai{--d:calc((var(--h) + var(--up)) * .4);left:52%;top:calc(56% - var(--up) * .55)}.wtable .chai i{left:92%;top:52%}
+.wzt{margin:auto 0 6px;font-size:calc(min(var(--fs-head) * min(var(--ts,1), 1.6), 9vw) / var(--ts,1));font-weight:var(--wb);letter-spacing:-.03em;line-height:1.1;text-wrap:balance}
+.wzhello{margin-top:clamp(12px,calc(var(--free) - 604px),18px)}
+.wzhello .note{margin:-2px 4px 0;text-align:center}
+.wzhello .wait{margin:24px auto;text-align:center}
+/* Google asks for its sign on white. */
+.glogo{width:24px;height:24px;padding:4px;flex:none;border-radius:50%;background:#fff}
+/* The clear sides of a person reach past the edge of the screen, and a page wider than the screen can be pushed sideways: cut off there. */
+.askt{position:relative;isolation:isolate;flex:1 0 auto;display:flex;flex-wrap:wrap;align-content:center;gap:12px;overflow:hidden;margin:4px calc(-16px - var(--safe-r)) 0 calc(-16px - var(--safe-l));padding:12px calc(16px + var(--safe-r)) 12px calc(16px + var(--safe-l))}
+.askt button,.askr button,.askc button{position:relative;padding:0;border:4px solid transparent;border-radius:var(--r);background:none;color:var(--ink);font:inherit;cursor:pointer;transition:transform 160ms var(--out)}
+.askt button:active,.askr button:active,.askc button:active{transform:scale(var(--press-l))}
+.askt button::before,.askr button::before{content:"";position:absolute;z-index:-2;top:-4px;right:-4px;bottom:-4px;left:-4px;border-radius:inherit;background:var(--plate);box-shadow:inset 0 0 0 1.5px var(--line)}
+.askt button{flex:1 0 calc(50% - 6px);min-width:0;min-height:200px;height:clamp(200px,calc(var(--free) - 330px),520px)}
+/* A person stands at 60% of the picture, with their shadow on the left of them: it is the person who goes in the middle. */
+.askt img{position:absolute;top:3%;left:50%;height:86%;transform:translateX(-60.5%)}
+.askt b{position:absolute;right:6px;bottom:12px;left:6px;font-size:calc(min(var(--fs-num) * min(var(--ts,1), 1.4), 6vw) / var(--ts,1));font-weight:var(--wm);letter-spacing:-.02em;line-height:1.1}
+/* A dish ends above its name: in a low tile it is smaller and further up, as its picture is empty at the top. */
+.askt.four{--tile:clamp(146px,calc((var(--free) - 262px) / 2),270px)}
+.askt.four button{height:var(--tile);min-height:146px}
+.askt.four img{top:min(4%,calc(var(--tile) * .2 - 32px));height:auto;transform:translateX(-50%);width:min(94%,calc(var(--free) * .24),calc(var(--tile) * .9 - 17px))}
+/* A number to turn or to type. On glass where nothing else holds it. */
+.askn{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:200px;overflow:hidden;margin:0 calc(-16px - var(--safe-r)) 0 calc(-16px - var(--safe-l))}
+.askn>p{margin:12px 0 0;font-size:var(--fs-title);font-weight:var(--wm)}
+.asky{display:flex;align-items:center;justify-content:center;gap:12px}
+.asky>i{flex:none;width:calc(1.7em * var(--ts,1));text-align:center;font-family:var(--disp);font-style:normal;font-weight:var(--wm);font-size:calc(var(--fs-head) * min(var(--ts,1), 1.3) / var(--ts,1))}
+.asky>[data-by="-2"],.asky>[data-by="2"]{opacity:.62}
+.askg{flex:none;display:flex;align-items:center;justify-content:center;padding:6px 22px;border:4px solid transparent;border-radius:var(--rp);background:var(--gl);box-shadow:var(--gl-sh)}
+.askg .sbox input{border-bottom-color:transparent;font-size:calc(min(var(--fs-hero) * min(var(--ts,1), 1.2), 18vw) / var(--ts,1))}
+.askg .sbox input:focus{border-bottom-color:var(--ink)}
+.ws .sbox input{-webkit-appearance:none;-moz-appearance:textfield;appearance:textfield}
+.ws .sbox input::-webkit-inner-spin-button{-webkit-appearance:none}
+.askn .askg{min-width:150px;min-height:104px;border-radius:var(--rp)}
+/* The height: the figure grows with it, and a line stands at the top of the head. --k is its height against the tallest there can be. */
+.askh{flex:1 0 auto;display:flex;flex-direction:column;margin-top:10px}
+.askh .hseg{align-self:flex-start}
+.askw{position:relative;flex:1 0 clamp(180px,calc(var(--free) - 420px),520px);margin:34px 0 0}
+.askw .askm{position:absolute;right:-7%;bottom:-4.9%;height:109%;transform:scale(var(--k,.74));transform-origin:50% 95.1%}
+.askl{position:absolute;top:calc((1 - var(--k,.74)) * 100%);right:0;left:0;height:2px;background:var(--ink)}
+.askw .askg{position:absolute;top:calc((1 - var(--k,.74)) * 100%);left:0;padding:4px 18px;transform:translateY(-50%)}
+.askw .askg input{font-size:calc(min(var(--fs-hero), 11vw) / var(--ts,1))}
+.askw .sbox{gap:4px}.askw .sbox span{font-size:calc(var(--fs-title) * min(var(--ts,1), 1.2) / var(--ts,1))}
+.askw .hfi{display:flex;gap:10px}
+.askw [hidden]{display:none}
+.asku{position:absolute;top:100%;left:20px;margin:10px 0 0;font-size:var(--fs-title);font-weight:var(--wm);white-space:nowrap}
+/* The weight, on the scale as it is on Today. */
+.ws .wscale{margin:auto 0 0;padding:14px 0 8px}
+.ws .wscale .th-scale{width:clamp(84px,calc(var(--free) - var(--kb,0px) - 450px),290px)}
+#wlose{min-height:1.4em;margin:6px 0 0;line-height:1.25;text-align:center;font-size:var(--fs-title);font-weight:var(--wm)}
+/* Once Continue has put the reason under the box, the line that said it already gives way: it stood there twice, and pushed the button down. */
+.wnum .berr~#wlose{display:none}
+.ws .wnum{margin-bottom:auto;padding-bottom:16px}
+/* Answers in rows, the figure beside the question doing what the answer says. */
+.asks{--fig:clamp(110px,calc(var(--free) - 470px),340px);align-self:flex-end;flex:none;height:var(--fig);margin:-104px -4px -6px 0;pointer-events:none}
+/* At 320 px the question is two lines, not three: the figure reaches up less far, or its head stands on “6 of 8”. */
+@media(max-width:349px){.asks{--fig:clamp(80px,calc(var(--free) - 500px),340px);margin-top:calc(-1 * min(72px,var(--fig) - 6px))}}
+.askr{position:relative;isolation:isolate;display:flex;flex-direction:column;gap:10px}
+.askr button{display:flex;align-items:center;justify-content:space-between;min-height:68px;padding:6px 14px;text-align:left}
+.askr b{display:block;font-size:var(--fs-title);font-weight:var(--wm);letter-spacing:-.02em;line-height:1.25}
+.askr small{display:block;line-height:1.25}
+.askr button::after{content:"";flex:none;width:22px;height:22px;margin-left:12px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--ink)}
+.askr button[aria-pressed=true]::after{box-shadow:inset 0 0 0 7px var(--ink)}
+/* How somebody likes to move: the coach of Train doing it. */
+.askc{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.askc button{height:clamp(88px,calc((var(--free) - 462px) / 3),158px);border-radius:var(--r);overflow:hidden;text-align:left}
+/* Under the picture only, so the edge stays clear: on a slow line the three have their shape before the pictures are there. */
+.askc button::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;border-radius:var(--rm);background:var(--plate);box-shadow:inset 0 0 0 1.5px var(--line)}
+.askc img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;object-position:100% 9%;border-radius:var(--rm)}
+.askc b{position:absolute;top:50%;left:16px;max-width:56%;transform:translateY(-50%);font-size:calc(min(var(--fs-head) * min(var(--ts,1), 1.4), 7vw) / var(--ts,1));font-weight:var(--wb);letter-spacing:-.03em;line-height:1.1}
+.askc button[aria-pressed=true]{background:var(--gl);box-shadow:var(--gl-sh)}
+#wdays{margin-top:16px}
+#wdays .note{margin:2px 0 10px}
+/* The target, in the one light room. */
+.wpl{display:block;margin:16px 0 8px;font-size:var(--fs-note);font-weight:var(--ws);color:var(--ink)}
+.wday{display:flex;justify-content:space-between;gap:6px}
+.wday>span{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+.wday img{display:block;width:100%;max-width:104px;height:auto}
+.wday b{font-family:var(--disp);font-size:calc(var(--fs-title) * min(var(--ts,1), 1.3) / var(--ts,1));font-weight:var(--wm);letter-spacing:-.02em;line-height:1.1}
+.wparts{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
+.wparts>div{flex:1 1 calc((100% - 24px) / 3);min-width:min-content;overflow-wrap:normal}
+.wparts span{display:block;font-weight:var(--ws)}
+.wparts .tube{margin-bottom:8px}
+.wparts b{display:block;font-family:var(--disp);font-size:var(--fs-num);font-weight:var(--wm);letter-spacing:-.02em;line-height:1.1}
+.wparts small{font-size:var(--fs-label);line-height:1.25;letter-spacing:0}
+.ws .srows{margin-top:10px}
+#wwhen{margin:10px 0 0}
+/* The target is a page to read, and the days may not fit under the ways to move: the button stays in view, and the page goes away under it. */
+.wzfoot{position:sticky;bottom:0;z-index:2;padding:14px 0 calc(20px + var(--safe-b));margin-bottom:calc(-20px - var(--safe-b))}
+.wzfoot::before{content:"";position:absolute;z-index:-1;top:-14px;right:calc(50% - 50vw);bottom:0;left:calc(50% - 50vw);background:linear-gradient(transparent,var(--wall) 40px);pointer-events:none}
+.bigtext .wparts>div{flex-basis:100%}
+@media(max-width:349px){.asky{gap:8px}.asky>[data-by="-2"],.asky>[data-by="2"]{display:none}.askt{gap:8px}.askt button{flex-basis:calc(50% - 4px)}}
+.bigtext .asks{margin-top:0}
+.tight .asky>[data-by="-2"],.tight .asky>[data-by="2"]{display:none}
+.gbtn{font-size:calc(min(var(--fs-btn) * min(var(--ts,1), 1.6), 5.4vw) / var(--ts,1))}
+.hugetext .wzn>*{padding-left:12px;padding-right:12px}
+/* A trained day has a drop of its colour under the number; a walk or sport one of its own beside it. */
+.kg{width:9px;height:9px;border-radius:50%;background:var(--okc)}
+/* A workout of one's own: the sets stand on a row of their own under the name, beside it only where there is room. */
+.wstep{display:flex;flex:0 0 100%;justify-content:flex-end;align-items:center;gap:2px}
+.wstep>b{min-width:62px;text-align:center;font-weight:var(--wm)}
+.wstep small{color:inherit;font-size:var(--fs-note)}
+@media (min-width:600px){.wstep{flex:none;margin-left:auto}}
+/* And a sheet with a way back gives its title the whole width under the two buttons: "exercises" broke between them. */
+.hugetext .sheet-h>div{flex-wrap:wrap}
+/* The profile in groups. Its button stays in reach over the tab bar, however far the page is scrolled. */
+body.resting .setform>.savebtn{bottom:calc(var(--rest-top) + var(--safe-b))}
+body.kbd .setform>.savebtn{position:relative;bottom:0}

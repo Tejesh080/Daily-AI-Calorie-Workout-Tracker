@@ -1,8 +1,18 @@
 # Where the build stands and what comes next
 
-Read this first in a new session, then `AGENTS.md`, and of `docs/rules/` only the file of the part you work on. Start a new session for each larger job: every step reads the whole conversation again. Updated 29 December 2026. Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
+Read this first in a new session, then `AGENTS.md`, and of `docs/rules/` only the file of the part you work on. Start a new session for each larger job: every step reads the whole conversation again. Updated 2 January 2027. Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
 
 **The current plan is `docs/PLAN.md`**: the audit fixes still to do (Part A), the text cleanup (Part B), the look of the app (Part C), and the owner's decisions. The owner chose to build it in that order, one item per pull request, at most two at once. On 13 December the owner accepted every pick in section 8, and Parts C and most of D were built (#208 to #224); what is left and what waits on the owner is in the Status section. The sections below are the history up to 9 December.
+
+## Start here, 2 January 2027
+
+**The eight points the audit of 31 December 2026 wanted fixed before the launch are on main and live** (`76571e5`, the server function `ai-food` version 33; the owner's yes of 2 January 2027): a log that was lost when its person signed in again after the account was deleted (`SyncMeta.who`), "1 protein shake" read as 1 g of protein, fried dishes in gravy, chicken biryani, pav bhaji, water that is poured away (`tests/indianfoods.test.ts`), the camera's own pictures on Android (`dropShots()`), and the optimised store build. Next are the audit's points to fix soon; the audit is with the owner, not in this repository. Not tried yet: the optimised store build on a real phone, with Google's sign-in and Health Connect.
+
+**The audit's points to fix soon, accounts and sync first, are on main and live** (`7c23391`, the owner's yes of 2 January 2027). The point about a deleted account was fixed already (`256db81`). To be tried on a real phone: sign out and in, because Google on Android is asked for no key to the profile any more. The other points to fix soon (AI, food numbers, search, targets, workouts, store) are not begun, and wait for the old look, which draws some of their screens again.
+
+**The old look is back, on the work branch `claude/ecstatic-hawking-tj8ocg`, and waits for the owner's yes for main** (part 0 of the owner's plan of 2 January 2027; why, and how the two looks are kept apart, is in `docs/rules/design.md`, “Two looks that never touch”). It undoes `884ebf2` and keeps everything made after it. The welcome with its eight questions and the target, and the opening, stay as they were. The whole new look is commit `76571e5` and the branch `feature/molten-sun`. What went with it and is no look: a website without a connection fetched the foods by itself once it had one again, and what was typed for the AI before signing in was carried over. Both can come back by themselves.
+
+The owner's answers to that plan: the new type only on the welcome and in the opening; plain minus and plus with a number to type in the workout and the weigh-in, no metal wheel; a tap on a food tile opens the amount and its + logs at once; the opening at every cold start; the phone's start picture in the colour the opening shows; each part goes to main only with their yes. The six parts come next, one at a time and in this order: the workout one set at a time, the next workout's exercises before Start, the weigh-in, the top of Edit food, thin meters in the micronutrient tiles, picture tiles for the usual foods.
 
 ## Start here, 28 December 2026
 

@@ -15,6 +15,7 @@ const today = { ...(await import('../src/views/today')), ...(await import('../sr
 const train = await import('../src/views/train');
 const progress = await import('../src/views/progress');
 const settings = await import('../src/views/settings');
+const welcome = await import('../src/views/welcome');
 const meals = await import('../src/views/meals');
 const steps = await import('../src/views/steps');
 const food = await import('../src/views/food');
@@ -120,7 +121,7 @@ describe('workouts are counted one way', () => {
 
 describe('words that explain themselves', () => {
   it('says what the app is for in words nobody has to learn first', () => {
-    expect(read(settings.vWelcome())).toContain('Write down what you eat and train. It’s free, and once you’re in it works without internet.');
+    expect(read(welcome.vWelcome())).toContain('See the calories in your dal, roti and chai. It’s free, and once you’re in it works without internet.');
   });
   it('asks about a normal week in answers that do not overlap, with one for someone on their feet all day', () => {
     const h = read(settings.planFields({}));

@@ -53,6 +53,7 @@ Vanilla TypeScript (strict) with Vite 8. No UI framework. Capacitor 8 wraps the 
 - `src/main.ts`: start-up and the single delegated click, submit and keydown handlers
 - `src/app.ts`: shared state `S`, hash routes (`#today #meals #dishes #train #progress #settings #welcome`, and `#settings?data` for a part of Settings, `inner()`), `render()`, bottom sheet, toasts, debounced `save()`
 - `src/views/*.ts`: one file per screen. Each returns an HTML string and registers handlers with `act({...})` (for `data-act` buttons) and `forms({...})` (for `data-form` forms)
+- `src/look.ts`: the welcome and the opening have a look of their own (`src/welcome/look.css`, `src/views/welcome.ts`, `src/opening.ts`), every other screen that of `src/styles.css`; one stylesheet is on at a time
 - `src/logic.ts`, `src/trend.ts`: daily log, totals, weight trend, workout history
 - `src/entryedit.ts`, `src/foodlog.ts`: changing a food after it was logged (a draft that is saved in one go) and the day-by-day food log
 - `src/dish.ts`, `src/views/dish.ts`: a meal of several foods as one line with one name (`Entry.dish`), and the Edit meal sheet

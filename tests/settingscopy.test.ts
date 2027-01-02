@@ -30,9 +30,9 @@ describe('Settings text', () => {
     expect(settings).not.toContain('Free, private and offline.');
     expect(settings).not.toContain('meal plan on Today');
     expect(settings).not.toContain('tick off');
-    expect(settings).toContain('>General fitness guidance, not medical advice. If you are pregnant, have a medical condition or have had an eating disorder, talk to your doctor first.');
-    expect(settings).toContain('Enter a goal weight and choose your normal week to see your daily target');
-    expect(settings).not.toContain('Fill in your goal');
+    const welcome = read('src/views/welcome.ts');
+    expect(welcome).not.toContain('Fill in your goal');
+    expect(welcome).toContain('>General fitness guidance, not medical advice. If you are pregnant, have a medical condition or have had an eating disorder, talk to your doctor first.');
   });
 });
 
@@ -84,8 +84,8 @@ describe('Pro sheet text', () => {
 describe('welcome and the privacy pages', () => {
   it('says why sex is asked at welcome, and only there', () => {
     // settings.ts needs a page to load, so this reads its source like the tests above.
-    expect(settings).toContain("${why ? '<small class=\"note\" style=\"display:block;margin-top:4px\">Your calorie target depends on it</small>' : ''}");
-    expect(settings).toContain('${sexSeg(true)}${bodyFields({}, \'Current weight\')}');
+    expect(read('src/views/welcome.ts').match(/Your calorie target depends on it/g)).toHaveLength(1);
+    expect(settings).not.toContain('Your calorie target depends on it');
     expect(settings).toContain('return sexSeg() + bodyFields(p, ');
   });
   it('names the export button as it reads in the app', () => {
