@@ -2,9 +2,11 @@ import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, newDay, ope
 import type { State } from '../state';
 import { flashLater } from '../motion';
 import { haptic } from '../native';
-import { dayWord, esc, num, today } from '../util';
+import { $, clamp, dayWord, esc, minusSvg, num, plusSvg, today } from '../util';
 import { refuse } from '../feedback';
-import { KG_BOX, kgIssue } from '../trend';
+import { KG_BOX, MAX_KG, MIN_KG, kgIssue } from '../trend';
+import { lcdOf, scaleOf } from './things';
+import { numEms } from './todaybits';
 
 // The weigh-in sheet, opened from the + button, the Weight tile on Today, Progress and reminders.
 
@@ -19,7 +21,11 @@ export function openWeight(d = today(), ask = false) {
   askDay = ask;
   disarm('wsdel');
   openSheet('weight');
-  setTimeout(() => document.querySelector<HTMLInputElement>('form[data-form=wsheet] input[name=kg]')?.focus(), 80);
+  setTimeout(() => {
+    const box = kgBox();
+    box?.focus();
+    box?.select?.(); // what is typed takes the place of last time's weight
+  }, 80);
 }
 
 /** Removes the weigh-in on a day. False when there was none. */
@@ -38,12 +44,39 @@ function hint(d: string) {
   return k ? S.weights[k] : (S.profile?.startKg ?? 80);
 }
 
+/** The sheet: the scale with the number on it, the number as a box to type in, − and + under it, and the day where it is asked for. */
 export function weightBody(d: string, ask = false) {
   // With a day to choose the box starts empty: the weight of today is not the one of the day that is picked.
-  const v = ask ? undefined : S.weights[d];
-  return `<form data-form="wsheet" class="form" novalidate>${ask ? `<label class="full">Date<input name="date" type="date" value="${d}" max="${today()}" required></label>` : ''}<label class="full">Weight (kg)<input name="kg" ${KG_BOX} required value="${v ?? ''}" placeholder="e.g. ${esc(hint(d))}" autofocus></label><button class="btn wide full">Save</button></form>
-    ${v == null ? '' : `<div class="row del"><button class="ghost danger" data-act="wsdel">${isArmed('wsdel') ? 'Tap again to delete' : 'Delete this weigh-in'}</button></div>`}`;
+  const own = ask ? undefined : S.weights[d],
+    last = Object.keys(S.weights).some((x) => x <= d && Number.isFinite(S.weights[x])),
+    v = own ?? (ask || !last ? undefined : hint(d)), // what it was last time, until it is changed
+    step = (f: 'less' | 'more', says: string, svg: string) => `<button data-act="kgstep" data-f="${f}" aria-label="${says}" type="button">${svg}</button>`;
+  return `<form data-form="wsheet" class="wlog" novalidate><div class="wscale${v == null ? ' hinted' : ''}">${scaleOf(v ?? hint(d))}</div>
+    <div class="wnum"><label class="sbox" style="--w:${wide(v == null ? `e.g. ${hint(d)}` : `${v}`)}"><input name="kg" ${KG_BOX} required${v != null && own == null ? ' class="sug"' : ''} aria-label="Weight in kg" autocomplete="off" value="${v ?? ''}" placeholder="e.g. ${esc(hint(d))}" autofocus><span>kg</span></label>
+    <div class="sstep">${step('less', 'Less weight', minusSvg)}${step('more', 'More weight', plusSvg)}</div></div>
+    ${ask ? `<label class="wdate">Date<input name="date" type="date" value="${d}" max="${today()}" required></label>` : ''}<button class="btn wide">Save</button></form>
+    ${own == null ? '' : `<div class="row del"><button class="ghost danger" data-act="wsdel">${isArmed('wsdel') ? 'Tap again to delete' : 'Delete this weigh-in'}</button></div>`}`;
 }
+/** How wide the box is for what stands in it, in ems. The example has letters. */
+const wide = (t: string) => +(numEms(t) - (/^e\.g\. /.test(t) ? 0.5 : 0)).toFixed(2);
+/** The grey number of an empty box: "e.g. 72.6" is 72.6. */
+const example = (box: HTMLInputElement) => num(box.placeholder.replace(/^e\.g\. /, ''));
+const kgBox = () => $<HTMLInputElement>('#sheet form[data-form=wsheet] [name="kg"]');
+
+/** The box, its width and the display of the scale follow the number, typed or stepped. An empty box shows where − and + begin. */
+function follow(box: HTMLInputElement) {
+  const typed = num(box.value),
+    lcd = $('#sheet .wscale .lcd');
+  box.classList.remove('sug');
+  box.closest<HTMLElement>('.sbox')?.style.setProperty('--w', `${wide(box.value || box.placeholder)}`);
+  $('#sheet .wscale')?.classList.toggle('hinted', typed == null);
+  if (lcd) lcd.innerHTML = lcdOf(clamp(typed ?? example(box) ?? 0, 0, 999.9));
+}
+if (typeof document !== 'undefined')
+  document.addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement;
+    if (t?.name === 'kg' && t.closest?.('form[data-form=wsheet]')) follow(t);
+  });
 
 /** The sheet for a day: logging a new weigh-in, or changing the one already there. */
 export function weightSheet(d: string, ask = false) {
@@ -57,6 +90,18 @@ export function weightSheet(d: string, ask = false) {
 sheetView('weight', () => weightSheet(date || today(), askDay));
 
 act({
+  /** − and +: 0.1 kg, from the number in the box, or from the example while there is none. */
+  kgstep(_k, el) {
+    const box = kgBox();
+    if (!box) return;
+    const was = num(box.value) ?? example(box) ?? MIN_KG,
+      now = clamp(Math.round((was + (el?.dataset.f === 'less' ? -0.1 : 0.1)) * 10) / 10, MIN_KG, MAX_KG);
+    if (box.value && now === was) return;
+    haptic('tap');
+    box.value = `${now}`;
+    follow(box);
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+  },
   wsdel() {
     if (!arm('wsdel', drawSheet('weight', '[data-act="wsdel"]'))) return;
     if (!clearWeight(S, date || today())) return;

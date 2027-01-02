@@ -2654,3 +2654,14 @@ body.kbd .sgo{position:static}
 @media (min-width:560px){.whero.man .tnman{--q:330px;right:5%}}
 .hugetext .tnl button{flex-wrap:wrap}
 .hugetext .tnkg{width:100%;padding-left:56px}
+/* ---------- the weigh-in (src/views/weight.ts) ---------- */
+.wlog{display:flex;flex-direction:column;gap:14px}
+.wscale .th-scale{width:clamp(96px,calc(var(--vh) - var(--kb,0px) - 430px),220px);max-width:72%;margin:0 auto}
+.wscale.hinted .lcd{opacity:.5}
+.wnum{display:flex;flex-direction:column;align-items:center;gap:10px}
+.wnum .sbox input{--roomy:calc((100vw - 130px) / var(--w,2));-webkit-appearance:none;-moz-appearance:textfield;appearance:textfield}
+.wnum .sbox input::-webkit-inner-spin-button{-webkit-appearance:none}
+.wnum .sbox input:placeholder-shown{font-size:calc(var(--fs-big) / var(--ts,1));line-height:1.25}
+.wnum .berr{text-align:center}
+.wlog>.wdate{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin:0;font-size:var(--fs-body)}
+.wlog>.wdate input{width:calc(10.5em * var(--ts,1));max-width:100%}

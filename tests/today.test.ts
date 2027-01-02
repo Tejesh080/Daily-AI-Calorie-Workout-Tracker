@@ -194,6 +194,7 @@ describe('dashboard tiles', () => {
     expect(weightBody('2026-11-24')).toContain('data-act="wsdel"');
     expect(weightBody('2026-11-25')).not.toContain('wsdel');
     expect(weightBody('2026-11-25')).toContain('placeholder="e.g. 96.4"');
+    expect(weightBody('2026-11-25')).toContain('value="96.4"'); // filled in since 2 January 2027
     expect(typeof openWeight).toBe('function');
   });
   it('names the weigh-in sheet for what it does', async () => {

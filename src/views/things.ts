@@ -85,6 +85,8 @@ export function digits(text: string): string {
 /** Where the display lies in the picture, and the size of the picture. scripts/objects_3d.py --pack prints both. */
 const DISPLAY = 'matrix(27.65, -5.16, 6.72, 21.07, 135.73, 49.24)';
 const SIZE = '320 260';
+/** What the display of the scale shows. The weigh-in draws it again while the number is typed or stepped. */
+export const lcdOf = (kg: number) => digits(kg.toFixed(1));
 /** A digital scale with the person's weight on its display. */
 export const scaleOf = (kg: number) =>
-  `<span class="th-scale" aria-hidden="true"><img src="${PICS['../objects/scale.webp']}" alt="" draggable="false"><svg viewBox="0 0 ${SIZE}"><g class="lcd" transform="${DISPLAY}">${digits(kg.toFixed(1))}</g></svg></span>`;
+  `<span class="th-scale" aria-hidden="true"><img src="${PICS['../objects/scale.webp']}" alt="" draggable="false"><svg viewBox="0 0 ${SIZE}"><g class="lcd" transform="${DISPLAY}">${lcdOf(kg)}</g></svg></span>`;
