@@ -401,12 +401,12 @@ describe('the other screens in the warm paper system', () => {
     expect(css).toMatch(/\.tf\{stop-color:var\(--eaten\)\}\.tf\.over\{stop-color:var\(--over\)\}\.tf\.pro\{stop-color:var\(--pro\)\}\.tf\.wt\{stop-color:var\(--water\)\}/);
     expect(at('.tline')).toMatch(/stroke:var\(--pro\)/);
     expect(at('.stbars i')).toMatch(/background:var\(--pro\)/);
-    // The nutrients line and what to keep low: orange at or near a limit, red past it, grey otherwise. A jar is lime once it is full.
+    // The nutrients line and what to keep low: orange at or near a limit, red past it, grey otherwise. A nutrient's bar is green on its way to its target, on a quiet tile.
     expect(at('.ndot')).toContain('background:var(--eaten)');
     expect(at('.nfoot.over .ndot')).toBe('background:var(--over)');
     expect(at('.ml u')).toContain('background:var(--mute)');
     expect(css).toContain('.ml.near u{background:var(--eaten)}.ml.over u{background:var(--over)}');
-    expect(at('.mt.ok')).toContain('background:var(--v-lime)');
+    expect(at('.mbar u')).toContain('background:var(--pro)');
     expect(readFileSync('src/views/progress.ts', 'utf8')).not.toMatch(/class="lift"[^\n]*color:var\(--ink\)/);
   });
   it('writes the unit of a big number small and quiet everywhere, a meal on Today included', () => {

@@ -14,7 +14,7 @@ const { microDial, microList, microTiles, MINERALS, VITAMINS } = await import('.
 const { EVERYDAY, sourcesOf } = await import('../src/sources');
 const { SET_ICON } = await import('../src/views/seticons');
 const { nutrientSeries } = await import('../src/foodlog');
-const { resetTweens } = await import('../src/motion');
+const { atRest, resetTweens } = await import('../src/motion');
 setDB(JSON.parse(readFileSync('public/foods.json', 'utf8')));
 
 const T = '2026-12-21';
@@ -53,6 +53,30 @@ describe('the tiles', () => {
     expect(all).toContain('<em class="num">40&nbsp;mg</em>');
     expect(all).toContain('<em class="num">3.0&nbsp;µg</em>');
     expect(all).toMatch(/data-k="zinc">(?:(?!<\/button>).)*<small class="num">Not known<\/small>/);
+  });
+  // The owner, 2 January 2027, of the tiles that filled up and turned lime: “that radium green colour every where”.
+  it('have a thin bar as long as the day has come, full and with a tick once reached, and none where nobody knows; no tile is filled', () => {
+    const t = atRest(() => microTiles(microList(vec({ vitC: 40, vitD: 200 })), ['vitC', 'vitD']) + microTiles(microList(vec({}), new Set<NKey>(['zinc'])), ['zinc'], true)).html,
+      one = (k: string) => new RegExp(`data-k="${k}">(.*?)</button>`).exec(t)![1],
+      long = (k: string) => /class="mbar"[^>]*><u [^>]*width:([\d.]+)%/.exec(one(k))?.[1];
+    expect([long('vitC'), long('vitD'), long('zinc')]).toEqual(['50.0', '100.0', undefined]);
+    expect([one('vitC'), one('vitD')].map((h) => h.includes('class="mtk"'))).toEqual([false, true]);
+    const css = readFileSync('src/styles.css', 'utf8');
+    expect(css).not.toMatch(/\.mt(?:\.ok|\.part)?(?: i)?\{[^}]*(?:--jar|--v-lime)/);
+    expect(css).toMatch(/\n\.mt\{[^}]*background:var\(--card\);color:var\(--ink\)/);
+  });
+  it('can be read: the words 4.5 to 1, the bar and the tick 3 to 1, in light and in dark', () => {
+    const css = readFileSync('src/styles.css', 'utf8'),
+      tok = (n: string) => /^light-dark\((#\w{6}),(#\w{6})\)$/.exec(new RegExp(`--${n}:([^;]+);`).exec(css)![1])!.slice(1),
+      lum = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((a, c, i) => a + c * [0.2126, 0.7152, 0.0722][i], 0), // prettier-ignore
+      to = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); }; // prettier-ignore
+    for (const at of [0, 1]) {
+      for (const words of ['ink', 'mute']) expect(to(tok(words)[at], tok('card')[at]), words).toBeGreaterThanOrEqual(4.5);
+      for (const ground of ['card', 'track']) expect(to(tok('pro')[at], tok(ground)[at]), ground).toBeGreaterThanOrEqual(3);
+      expect(to(tok('okc')[at], tok('card')[at])).toBeGreaterThanOrEqual(3);
+    }
+    expect(css).toContain('.mbar u{display:block;height:100%;border-radius:inherit;background:var(--pro)}');
+    expect(css).toMatch(/\.mtk\{[^}]*stroke:var\(--okc\)/);
   });
   it('never say a round hundred for what was not reached, and tell a trace from nothing', () => {
     const t = (n: number) => read(microTiles(microList(vec({ vitC: n })), ['vitC']));

@@ -3,8 +3,8 @@ import { META, fmtAmount, hasGap, microAmount, microTargets, shownAmount, type N
 import { clamp } from '../util';
 import { tw, twAttr } from '../motion';
 
-// The vitamins and minerals of a day as things to look at: twenty tiles that fill up like jars and light up when the day has
-// enough, a dial with a petal for each, and four tiles for what to keep low (owner, 27 December 2026: "change the nutrients
+// The vitamins and minerals of a day as things to look at: twenty quiet tiles, each with a thin bar that is full when the day has
+// enough (2 January 2027; they filled up like jars and turned lime), a dial with a petal for each, and four tiles for what to keep low (owner, 27 December 2026: "change the nutrients
 // option to micro nutrition and make its interface better"). Page-free, so it can be tested without a DOM.
 
 export type MicroKey = NKey | 'omega3';
@@ -73,6 +73,7 @@ export const reachedOf = (list: readonly Micro[]) => {
 };
 /** How much of a target, never rounded up to one that was not reached. */
 const percent = (m: Micro) => (m.part > 0 && m.part < 0.01 ? 'Under&nbsp;1%' : `${Math.floor(m.part * 100 + 1e-9)}%`);
+const TICK = '<svg class="mtk" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const inOrder = (list: readonly Micro[], keys: readonly MicroKey[]) => keys.flatMap((k) => list.find((m) => m.key === k) ?? []);
 
 /**
@@ -83,13 +84,12 @@ const inOrder = (list: readonly Micro[], keys: readonly MicroKey[]) => keys.flat
 export function microTiles(list: readonly Micro[], keys: readonly MicroKey[], names = false): string {
   const tiles = inOrder(list, keys).map((m) => {
     const id = `mt-${m.key}`,
-      turn = names ? 'scaleX' : 'scaleY',
       known = m.state !== 'unk',
       amount = known ? `<em class="num">${fmtAmount(m.x, m.unit)}&nbsp;${m.unit}</em><span class="sr"> of ${fmtAmount(m.target, m.unit)}&nbsp;${m.unit}${m.gap ? MORE : ''}, </span>` : '',
       far = `<small class="num">${!known ? 'Not known' : m.state === 'ok' ? 'Reached' : percent(m)}</small>`,
       // Omega-3 has no letter, so its name stands under its fish; the other vitamins are named by their letter.
       name = `<span class="${names || m.key === 'omega3' ? 'mtn' : 'sr'}">${m.key === 'omega3' ? 'Omega-3' : m.name}</span><span class="sr">, ${m.guess ? 'about ' : ''}</span>`;
-    return `<button class="mt${m.state ? ` ${m.state}` : ''}" data-act="nutr" data-k="${m.key}"><i aria-hidden="true" ${twAttr(id)} style="${tw(id, 'transform', `${turn}(${clamp(m.part, 0, 1).toFixed(3)})`, `${turn}(0)`)}"></i><b aria-hidden="true">${SIGN[m.key]}</b><span class="mtw">${name}${amount}${far}</span></button>`;
+    return `<button class="mt${m.state ? ` ${m.state}` : ''}" data-act="nutr" data-k="${m.key}"><span class="mth"><b aria-hidden="true">${SIGN[m.key]}</b><span class="mtw">${name}${amount}${far}</span></span>${known ? `<span class="mbar" aria-hidden="true"><u ${twAttr(id)} style="${tw(id, 'width', `${clamp(m.part * 100, 0, 100).toFixed(1)}%`, '0%')}"></u></span>` : ''}${m.state === 'ok' ? TICK : ''}</button>`;
   });
   return `<div class="mts${names ? ' named' : ''}">${tiles.join('')}</div>`;
 }
