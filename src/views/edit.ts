@@ -81,10 +81,8 @@ function shown(d: Draft, k: NKey): string {
 }
 
 function sumHtml(d: Draft) {
-  const when = d.date ? `${SLOT_NAME[d.slot]}, ${dayWord(d.date, today())}` : SLOT_NAME[d.slot];
   // With the amount box empty there is no amount yet, so there are no numbers either.
-  const hit = findEntry(d.id);
-  return `${hit ? favButton([hit.e], 'efav', !!(photo || lineUrl(hit.e))) : ''}<small>${esc(when)}</small><p class="hnum num"><span class="big">${noAmount ? '–' : fmt(val(d.v, 'kcal'))}</span><small> kcal</small></p>
+  return `<p class="hnum num"><span class="big">${noAmount ? '–' : fmt(val(d.v, 'kcal'))}</span><small> kcal</small></p>
   <p class="akmacl num">${noAmount ? 'Type the amount to see what is in it' : factLine(macroFacts(d.v))}</p>`;
 }
 
@@ -157,25 +155,30 @@ function body() {
   ${withPic(`<div class="card aitot" id="esum">${sumHtml(d)}</div>`, photo || lineUrl(hit.e))}
   <label>Name<input name="name" maxlength="80" autocomplete="off" value="${esc(d.name)}"></label>
   ${amountHtml(d, hit.e.fid)}
+  <h3 class="eh">Meal</h3>
+  <div class="chips wrapc" role="group" aria-label="Meal">${SLOTS.map((s) => `<button type="button" class="chip" data-act="emeal" data-k="${s}" aria-pressed="${s === d.slot}">${SLOT_NAME[s]}</button>`).join('')}</div>
+  <div class="ewhen"><label>Date<input name="date" type="date" value="${d.date}" min="${addDays(t, -EDIT_DAYS_BACK)}" max="${t}" required></label><label>Time<input name="time" type="time" value="${d.time}" required></label></div>
   <h3 class="eh">Nutrition</h3>
   <div class="evals">${MAIN.map((k) => field(d, k)).join('')}</div>
   <details class="emore"><summary>Micronutrients</summary><div class="evals">${MORE.map((k) => field(d, k)).join('')}</div></details>
   ${d.items ? '<p class="note" style="margin-top:6px">These update when you change a food above.</p>' : ''}
   ${d.est ? `<p class="note" style="margin-top:6px">${esc(estNote(d.est))}</p>` : ''}
-  <h3 class="eh">Meal</h3>
-  <div class="chips wrapc" role="group" aria-label="Meal">${SLOTS.map((s) => `<button type="button" class="chip" data-act="emeal" data-k="${s}" aria-pressed="${s === d.slot}">${SLOT_NAME[s]}</button>`).join('')}</div>
-  <div class="ewhen"><label>Date<input name="date" type="date" value="${d.date}" min="${addDays(t, -EDIT_DAYS_BACK)}" max="${t}" required></label><label>Time<input name="time" type="time" value="${d.time}" required></label></div>
   <div class="esave"><button class="btn wide">Save changes</button></div>
   <div class="row eacts"><button type="button" class="ghost" data-act="eagain">Log again today</button><button type="button" class="ghost danger" data-act="edel">${isArmed('edel') ? 'Tap again to delete' : 'Delete'}</button></div>
   </form>`;
 }
 
-sheetView('edit', () => ({ title: 'Edit food', sub: D ? esc(timeLabel(D.time)) : undefined, body: body() }));
+/** The line under the sheet's title: the meal, the day and the time. */
+const whenOf = (d: Draft) => [SLOT_NAME[d.slot], d.date && dayWord(d.date, today()), timeLabel(d.time)].filter(Boolean).join(', ');
+export function editSheet() {
+  const hit = D && findEntry(D.id);
+  return { title: 'Edit food', sub: D ? esc(whenOf(D)) : undefined, side: hit ? favButton([hit.e], 'efav', true) : '', body: body() };
+}
+sheetView('edit', editSheet);
 
-/** The time under the sheet's title. */
 function showTime() {
   const sub = $('.sheet-h p');
-  if (sub && D) sub.textContent = timeLabel(D.time);
+  if (sub && D) sub.textContent = whenOf(D);
 }
 
 /** After typing: bring the other boxes and the summary up to date without redrawing the box being typed in. */

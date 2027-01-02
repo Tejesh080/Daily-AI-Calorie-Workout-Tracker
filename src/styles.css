@@ -986,6 +986,9 @@ details.card>summary{margin:-4px 0}
 .ef .aitot{margin:0}
 .ef .chips{padding-bottom:2px}
 .ef .ailist{margin:0}
+/* The amount is what is changed most: its − and + are the largest. */
+.ef>.estep button{width:56px;height:56px}
+.ef>.estep input{min-height:56px}
 .eh{padding-top:10px;margin-bottom:-2px}
 #fmic{margin-top:10px}
 .eamt{padding-top:4px;margin-bottom:-5px}
@@ -1477,8 +1480,12 @@ label:has(>input[type=file]:focus-visible){outline:2px solid var(--ink);outline-
 .ftw .hnum{min-height:var(--fp);align-content:center;margin:0;padding-left:calc(var(--fp) + 16px)}
 .ftw .aitot>small{padding-left:calc(var(--fp) + 16px)}
 .ftw .aitot>small~.hnum{clear:right;min-height:calc(var(--fp) - 26px)}
-/* The star alone, so that the meal and the day fit beside it. Its word is still spoken. */
-.ftw .favb{width:40px;padding:0;justify-content:center}
+/* Edit food: nothing but the calories beside the picture, which is larger for it, and the macros in one line under both. */
+.ef .ftw{--fp:clamp(88px,29vw,120px)}
+.ef .ftw .hnum{display:flex;flex-wrap:wrap;align-items:center;align-content:center;column-gap:6px}
+.ef .ftw .akmacl{margin-top:14px}
+/* The star beside a sheet's title is a round button, as the X is. */
+.sheet-h .favb{float:none;flex:none;width:44px;min-height:44px;margin:0;padding:0;justify-content:center;border-color:transparent;background:light-dark(rgba(41,40,30,.06),rgba(255,255,255,.08))}
 .ailist{list-style:none;margin:10px 0 8px;padding:0 16px}
 .airow{padding:12px 0;border-top:1px solid var(--line);transition:opacity 220ms}
 .airow:first-child{border-top:0}
