@@ -2634,8 +2634,8 @@ body.kbd .sgo{position:static}
 /* ---------- Train: what the next workout holds (src/views/nextup.ts) ---------- */
 /* The coach at the exercise that was tapped, in place of the cover. A soft light lies behind him, or a dark man stands on a dark ground. */
 .tnman{display:none}
-.whero .wcov{transition:opacity 200ms var(--out)}
-.whero.man .wcov{opacity:0}
+.whero .tncov{transition:opacity 200ms var(--out)}
+.whero.man .tncov{opacity:0}
 .whero.man .tnman{--q:calc(55vw - 18px);display:flex;align-items:center;position:absolute;z-index:-1;top:0;right:0;bottom:0;width:var(--q);background:radial-gradient(ellipse 50% 50% at 50% 50%,rgba(255,255,255,.34),rgba(255,255,255,0))}
 /* A square: of the two poses in the picture one is seen. */
 .tnp{display:block;flex:none;width:var(--q);height:var(--q);object-fit:cover;object-position:0 50%}

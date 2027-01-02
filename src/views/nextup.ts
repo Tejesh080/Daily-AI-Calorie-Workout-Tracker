@@ -35,7 +35,7 @@ export function nextUp(w: Workout): string {
     name = esc(w.n);
   if (!w.x.length) return `<div class="card hero nextup"><h2>Next: ${name}</h2><p class="note">No exercises yet</p><button class="btn wide" data-act="progedit" data-k="${id}">Add exercises</button></div>`;
   const on = V.w === w.id && w.x.some((x) => x[0] === V.k) ? V.k : '';
-  return `<div class="wc whero${on ? ' man' : ''}" style="--g:var(--g-${w.kind})"><img class="wcov" src="${esc(coverUrl(`w-${w.pic}`))}" alt="" decoding="async"><span class="tnman" aria-hidden="true">${on ? figure(on) : ''}</span><button class="wtap" data-act="wkopen" data-k="${id}"><small>Next in your plan</small><b>${name}</b><span class="num">${exCount(w.x.length)}, about&nbsp;${minutesOf(w)}&nbsp;min</span></button><button class="btn wgo" data-act="wkstart" data-k="${id}">Start<span class="sr"> ${name}</span></button></div>
+  return `<div class="wc whero${on ? ' man' : ''}" style="--g:var(--g-${w.kind})"><img class="tncov" src="${esc(coverUrl(`w-${w.pic}`))}" alt="" decoding="async"><span class="tnman" aria-hidden="true">${on ? figure(on) : ''}</span><button class="wtap" data-act="wkopen" data-k="${id}"><small>Next in your plan</small><b>${name}</b><span class="num">${exCount(w.x.length)}, about&nbsp;${minutesOf(w)}&nbsp;min</span></button><button class="btn wgo" data-act="wkstart" data-k="${id}">Start<span class="sr"> ${name}</span></button></div>
   <div class="card tnl" role="group" aria-label="Exercises of ${name}" data-w="${id}">${w.x.map((x) => row(x, x[0] === on)).join('')}</div>`;
 }
 

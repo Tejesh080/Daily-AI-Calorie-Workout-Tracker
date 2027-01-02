@@ -69,6 +69,12 @@ describe('a tap on an exercise of the next workout', () => {
     expect([JSON.stringify(app.S.lifts), app.S.active]).toEqual([before, defaultState().active]);
     page.doc.querySelector = plain;
   });
+  // The cover had the class of the picture at the head of a workout's sheet, which shifts it by 16 px: a darker strip stood at the right of the card.
+  it('leaves the cover where it was: what is said about it is only how it fades', () => {
+    const cls = /<img class="(\w+)"/.exec(nextUp(w))![1];
+    const rules = [...css.matchAll(new RegExp(`([^{}]*\\.${cls}(?![\\w-])[^{}]*)\\{([^}]*)\\}`, 'g'))].map((m) => m[2]);
+    expect(rules).toEqual(['transition:opacity 200ms var(--out)', 'opacity:0']);
+  });
   it('shows one pose: its picture holds two, and beside each other they were two half people', () => {
     expect(css).toContain('.tnp{display:block;flex:none;width:var(--q);height:var(--q);object-fit:cover;object-position:0 50%}');
     expect(css).toContain('.tnp.b{object-position:100% 50%}');
