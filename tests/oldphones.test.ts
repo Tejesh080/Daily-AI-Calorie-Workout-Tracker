@@ -210,7 +210,7 @@ describe('a phone whose browser part cannot read the app at all', () => {
     expect(p.view.innerHTML).toContain('This phone needs an update first');
     expect(p.view.innerHTML).toContain('Nothing you logged is lost');
     expect(p.view.innerHTML).toContain('https://play.google.com/store/apps/details?id=com.google.android.webview');
-    expect(p.native).toEqual(['SplashScreen.hide']);
+    expect(p.native).toEqual(['SplashScreen.hide', 'Frame.paint']);
     expect(p.body.attrs['data-tab']).toBe('welcome'); // no tab bar: none of it works
   });
 

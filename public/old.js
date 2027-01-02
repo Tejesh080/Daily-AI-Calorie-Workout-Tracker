@@ -32,7 +32,10 @@
             '<p>If there is no update, this phone is too old for the app. Nothing you logged is lost.</p>')
         : card('This browser is too old', '<p>Update it, then open Cals and Reps again. Nothing you logged is lost.</p>');
     document.body.setAttribute('data-tab', 'welcome'); // no tab bar: none of it works
-    if (phone) window.Capacitor.nativePromise('SplashScreen', 'hide', { fadeOutDuration: 200 });
+    if (phone) {
+      window.Capacitor.nativePromise('SplashScreen', 'hide', { fadeOutDuration: 200 });
+      window.Capacitor.nativePromise('Frame', 'paint', { colour: '' }); // the strips behind the clock leave the orange of the start
+    }
   }
   // Before Chrome 84 the parts of a row or a column (flex) have no space between them: cards touch, and two links read as
   // one word. The same space is given as margins there, worked out from the app's own stylesheet and put in front of it in

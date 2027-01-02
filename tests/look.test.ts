@@ -98,6 +98,22 @@ describe('the phone’s own bars', () => {
   });
 });
 
+describe('before the first screen', () => {
+  const css = readFileSync('src/styles.css', 'utf8');
+  it('the page is the orange of the start picture: a pale one showed between it and the metal', () => {
+    expect(readFileSync('index.html', 'utf8')).toContain('<body data-tab="start">');
+    expect(css).toContain('--start:#B23213;');
+    expect(css).toContain('body[data-tab=start]::before{background:var(--start);-webkit-mask:none;mask:none}');
+    expect(css).toContain('body[data-tab=start] .top,body[data-tab=start] .tabs{visibility:hidden}');
+    expect(JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8')).background_color).toBe('#B23213');
+  });
+  it('the pages that say why the app cannot start have no tab bar', () => {
+    expect(css).toContain('body[data-tab=welcome] .tabs,body[data-tab=welcome] .gear,body[data-tab=settings] .gear{display:none}');
+    expect(readFileSync('src/app.ts', 'utf8')).toMatch(/function storeFailed\(\) \{\s*document\.body\.dataset\.tab = 'welcome';/);
+    expect(readFileSync('public/old.js', 'utf8')).toContain("setAttribute('data-tab', 'welcome')");
+  });
+});
+
 describe('what must not come back by accident', () => {
   const css = readFileSync('src/styles.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   it('the app has both its light and its dark look, and no room, in its own stylesheet', () => {
