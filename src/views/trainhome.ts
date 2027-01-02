@@ -16,8 +16,7 @@ import { exCount, exOf, ownName, timeOf, timeText } from '../session';
 import { logLine, oddLine, readLine, type Line } from '../setline';
 import { moveOf, type Session } from '../state';
 import { dayWord, esc, fmt, minusSvg, plusSvg, tickSvg, today, withUnits } from '../util';
-import { drawPlace, finderHtml, freshList, freshPlace, goSvg, lately, moveRow, place } from './exlist';
-import { nextUp } from './nextup';
+import { drawPlace, finderHtml, freshList, freshPlace, goSvg, lately, moveRow, place, searchSvg } from './exlist';
 import { sessCard, sessPart } from './pastworkout';
 import { hasTicks, setsLine, setsReps, startThis } from './train';
 import { dayDone, openTrain, trainDay } from './traindays';
@@ -29,6 +28,9 @@ const img = (name: string, lazy = true) => `<img src="${esc(coverUrl(name))}" al
 const facts = (w: Workout, sets = false) => [`${minutesOf(w)} min`, w.at === 'home' ? 'at home' : 'in the gym', sets && many(setsIn(w), 'set'), `about ${fmt(kcalOf(w))} kcal`].filter(Boolean).map((x) => nb(x as string)).join(', '); // prettier-ignore
 
 // ---------- the first page ----------
+/** Search, or one line of what was done. It opens the page of exercises with the keyboard up. */
+export const findTop = () => `<button class="exq exqb tfind" data-act="trfind">${searchSvg}<span>Search, or type what you did</span></button>`;
+
 const gymOf = (d: string) => sessions().filter((s) => s.done && s.date === d && isGymSession(s)).reverse();
 /** What the workouts of one day are called together: the name of the only one, or what they were for. */
 export const dayName = (list: readonly Session[]): string => {
@@ -48,7 +50,7 @@ export function doneToday(t = today()): string {
   const time = timeOf(gym),
     kcal = burnText(burnAll(gym), true),
     says = [gym.length ? many(setsDone(gym), 'set') : '', time ? `${time.about ? 'about ' : ''}${time.min} min` : '', kcal, ...acts.map((s) => `${sessionName(s).toLowerCase()} ${s.min} min`)].filter(Boolean);
-  return `<button class="card tdone" data-act="daydone" data-k="${t}"><span class="tdk ti">${tickSvg}</span><span class="tdt"><b>Done today: ${esc(gym.length ? dayName(gym) : sessionName(acts[0]))}</b><small class="num">${says.map((x) => nb(esc(x))).join(', ')}</small></span>${goSvg}</button>`;
+  return `<button class="card tdone" data-act="daydone" data-k="${t}"><span class="tdk">${tickSvg}</span><span class="tdt"><b>Done today: ${esc(gym.length ? dayName(gym) : sessionName(acts[0]))}</b><small class="num">${says.map((x) => nb(esc(x))).join(', ')}</small></span>${goSvg}</button>`;
 }
 /** It says so once when something was just logged: the row lights up and its tick is drawn. After a workout that is when its sheet is closed, which lies over it. */
 const arrive = () => flash(document.querySelector('#view .tdone'));
@@ -70,6 +72,13 @@ export function dayCard(d: string): string {
   return `<div class="card dcard"><h2>${esc(dayName(list))}</h2><p class="note num dnums">${all.map(nb).join(', ')}</p>${list.map(sessPart).join('')}</div>`;
 }
 
+/** The workout that comes next in the plan, with its picture: what the page is for. */
+function heroCard(): string {
+  const id = nextDay(),
+    w = workoutById(id)!;
+  if (!w.x.length) return `<div class="card hero nextup"><h2>Next: ${esc(w.n)}</h2><p class="note">No exercises yet</p><button class="btn wide" data-act="progedit" data-k="${esc(id)}">Add exercises</button></div>`;
+  return `<div class="wc whero" style="--g:var(--g-${w.kind})">${img(`w-${w.pic}`, false)}<button class="wtap" data-act="wkopen" data-k="${esc(id)}"><small>Next in your plan</small><b>${esc(w.n)}</b><span class="num">${exCount(w.x.length)}, ${nb(`about ${minutesOf(w)} min`)}</span></button><button class="btn wgo" data-act="wkstart" data-k="${esc(id)}">Start<span class="sr"> ${esc(w.n)}</span></button></div>`;
+}
 const mineCard = (w: Workout, next: string) =>
   `<button class="wmine" data-act="wkopen" data-k="${esc(w.id)}"><span class="wc" style="--g:var(--g-${w.kind})">${img(`w-${w.pic}`)}${w.id === next ? '<span class="wtag">Next</span>' : ''}</span><b>${esc(w.n)}</b><small class="num">${w.x.length ? `${exCount(w.x.length)}, ${nb(`${minutesOf(w)} min`)}` : 'No exercises yet'}</small></button>`;
 const kindTile = (k: KindId) => `<button class="wc wtile" style="--g:var(--g-${k})" data-act="kindopen" data-k="${k}">${img(`t-${k}`)}<span class="wtx"><b>${KINDS[k]}</b><small>${many(inKind(k).length, 'workout')}</small></span></button>`;
@@ -78,7 +87,7 @@ export const myRow = () => `<div class="sec wsec"><h2>My workouts</h2><button cl
   <div class="wswipe" role="group" aria-label="My workouts">${myWorkouts().map((w) => mineCard(w, nextDay())).join('')}</div>`;
 export const kindTiles = () => `<div class="sec wsec"><h2>Choose a workout</h2></div><div class="wtiles">${KIND_IDS.map(kindTile).join('')}${walkTile()}</div>`;
 /** The first page, for today. `running` is the workout in progress, in place of the next one. */
-export const trainHome = (running: string, plan: string) => `${running}${doneToday()}${running ? '' : nextUp(workoutById(nextDay())!)}${myRow()}${kindTiles()}${plan}
+export const trainHome = (running: string, plan: string) => `${findTop()}${running}${doneToday()}${running ? '' : heroCard()}${myRow()}${kindTiles()}${plan}
   <p class="note endnote">New to this, or have an injury or a health condition? Ask a trainer or physio to watch you first.</p>`;
 
 // ---------- one kind ----------
@@ -126,8 +135,8 @@ sheetView('workout', () => {
     body: `<p class="note num wfact">${facts(w, true)}</p>
     <div class="sec wsec"><h3>${exCount(w.x.length)}</h3>${side}</div>
     ${w.x.length ? `<ol class="card exl wex">${w.x.map((r) => `<li><button class="exo" data-act="exshow" data-k="${esc(r[0])}">${exThumb(r[0], exOf(r[0]).n)}<span><b>${esc(exOf(r[0]).n)}</b><small class="num">${setsReps(r[1], r[2])}</small></span>${goSvg}<span class="sr">. How to do it</span></button></li>`).join('')}</ol>` : '<p class="note">No exercises yet.</p>'}
-    ${w.from === 'mine' ? `<div class="row del"><button class="ghost danger" data-act="wkdrop" data-k="${id}">${isArmed('wkdrop') ? 'Tap again to remove it' : 'Remove from My workouts'}</button></div>` : ''}`,
-    foot: `<div class="fput">${!w.x.length ? `<button class="btn wide" data-act="progedit" data-k="${id}">Add exercises</button>` : `<button class="btn wide" data-act="wkstart" data-k="${id}">${busy ? `Go back to ${esc(sessionName(busy))}` : d === today() ? 'Start' : `Log it for ${dayWord(d)}`}</button>`}</div>`,
+    ${w.from === 'mine' ? `<div class="row del"><button class="ghost danger" data-act="wkdrop" data-k="${id}">${isArmed('wkdrop') ? 'Tap again to remove it' : 'Remove from My workouts'}</button></div>` : ''}
+    <div class="dfoot">${!w.x.length ? `<button class="btn wide" data-act="progedit" data-k="${id}">Add exercises</button>` : `<button class="btn wide" data-act="wkstart" data-k="${id}">${busy ? `Go back to ${esc(sessionName(busy))}` : d === today() ? 'Start' : `Log it for ${dayWord(d)}`}</button>`}</div>`,
   };
 });
 
@@ -141,8 +150,7 @@ sheetView('make', () => {
       title: 'Add exercises',
       sub: 'Tick the ones you want',
       back: { act: 'wkpicked', to: 'your workout' },
-      body: finderHtml(makePlace),
-      foot: `<div class="fput"><button class="btn wide" data-act="wkpicked">${N.x.length ? `Done, ${exCount(N.x.length)}` : 'Done'}</button></div>`,
+      body: `${finderHtml(makePlace)}<div class="dfoot"><button class="btn wide" data-act="wkpicked">${N.x.length ? `Done, ${exCount(N.x.length)}` : 'Done'}</button></div>`,
     };
   const w = { x: N.x },
     row = ([k, n, r]: Prescription, i: number) => {
@@ -154,8 +162,8 @@ sheetView('make', () => {
     sub: N.x.length ? `${exCount(N.x.length)}, about ${minutesOf(w)} min` : 'Choose your exercises, then save it',
     body: `<form class="form" data-form="wkform" novalidate><label class="full">Name<input id="wkname" name="n" maxlength="40" autocomplete="off" value="${esc(N.n)}" placeholder="${N.x.length ? esc(ownName(N.x)) : 'e.g. Sunday arms'}"></label></form>
     ${N.x.length ? `<ul class="card wmake">${N.x.map(row).join('')}</ul>` : ''}
-    <button class="ghost wide" data-act="wkadd">${plusSvg}Add exercises</button>`,
-    foot: `<div class="fput"><button class="btn wide" data-act="wksave"${N.x.length ? '' : ' disabled'}>Save</button></div>`,
+    <button class="ghost wide" data-act="wkadd">${plusSvg}Add exercises</button>
+    <div class="dfoot"><button class="btn wide" data-act="wksave"${N.x.length ? '' : ' disabled'}>Save</button></div>`,
   };
 });
 /** The box is read before the sheet is drawn again. */
@@ -166,7 +174,7 @@ function togglePick(k: string) {
   else if (N.x.length >= 20) return void refuse('A workout holds up to 20 exercises');
   else N.x.push(newRow(k, exOf(k).n));
   haptic('tap');
-  drawSheet('make', '[data-act="wkpick"],.fput')();
+  drawSheet('make', '[data-act="wkpick"],.dfoot')();
 }
 function make(w: Workout | null) {
   Object.assign(N, { id: w?.id ?? '', n: w?.n ?? '', x: (w?.x ?? []).map((r): Prescription => [...r]), picking: !w });

@@ -76,21 +76,22 @@ describe('Settings', () => {
 describe('the + menu', () => {
   it('logs water and steps too, as its spoken name promises', async () => {
     const q = await load(() => import('../src/views/quick'));
-    const body = q.extras();
-    for (const w of ['Water', 'Steps', 'Weight']) expect(body).toContain(`<b>${w}</b>`);
+    const body = q.quickSheet().body;
+    expect(body).toContain('<b>Log water</b>');
+    expect(body).toContain('<b>Log steps</b>');
     expect(readFileSync('index.html', 'utf8')).toContain('aria-label="Add: food, weight, water, steps or a workout"');
   });
   it('takes someone in the middle of a workout to it, instead of offering to start one', async () => {
     const q = await load(() => import('../src/views/quick'));
     const { S } = await import('../src/app');
-    expect(q.extras()).toContain('<b>Start workout</b>');
+    expect(q.quickSheet().body).toContain('<b>Start workout</b>');
     S.lifts.s1 = { id: 's1', day: 'UA', date: '2026-12-22', ex: {}, t0: 1, done: 0 };
     S.active = 's1';
-    expect(q.extras()).toContain('<b>Open workout</b>');
-    expect(q.extras()).not.toContain('Start workout');
+    expect(q.quickSheet().body).toContain('<b>Open workout</b>');
+    expect(q.quickSheet().body).not.toContain('Start workout');
     // A past workout open to be fixed is not a workout in progress.
     S.lifts.s1.done = 1;
-    expect(q.extras()).toContain('<b>Start workout</b>');
+    expect(q.quickSheet().body).toContain('<b>Start workout</b>');
     S.active = null;
     delete S.lifts.s1;
   });

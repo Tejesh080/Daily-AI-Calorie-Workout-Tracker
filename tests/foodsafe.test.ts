@@ -9,7 +9,7 @@ import { addDays, today } from '../src/util';
 // it had been, a recipe being written was thrown away, and Edit food could not be closed once its food was gone.
 
 // A page to draw into: only the sheet and the message keep what is put in them.
-const el = () => ({ getBoundingClientRect: () => ({ top: 0, bottom: 0, left: 0, width: 0, height: 0 }), innerHTML: '', textContent: '', dataset: {}, style: { setProperty() {}, removeProperty() {} }, firstElementChild: null, scrollTop: 0, tabIndex: 0, inert: false, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, querySelector: () => el(), querySelectorAll: () => [], contains: () => true, focus() {}, addEventListener() {}, setAttribute() {}, getAttribute: () => null, replaceWith() {} });
+const el = () => ({ innerHTML: '', textContent: '', dataset: {}, style: { setProperty() {}, removeProperty() {} }, firstElementChild: null, scrollTop: 0, tabIndex: 0, inert: false, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, querySelector: () => el(), querySelectorAll: () => [], contains: () => true, focus() {}, addEventListener() {}, setAttribute() {}, getAttribute: () => null });
 let draws = 0;
 let html = '';
 const sheetEl = { ...el(), get innerHTML() { return html; }, set innerHTML(v: string) { html = v; draws++; } } as unknown as ReturnType<typeof el>; // prettier-ignore
@@ -67,9 +67,9 @@ describe('a saved meal opened from Meals', () => {
       }
       tap('ownopen', 'u-lunch');
       tap('rsave');
-      const { body, foot } = food.foodSheet();
-      expect(foot, before).toMatch(/Add to (breakfast|lunch|snacks|dinner)<\/button>/);
-      expect(body + foot, before).not.toMatch(/undefined|NaN/);
+      const body = food.foodSheet().body;
+      expect(body, before).toMatch(/Add to (breakfast|lunch|snacks|dinner)<\/button>/);
+      expect(body, before).not.toMatch(/undefined|NaN/);
       tap('fadd');
       expect(Object.keys(app.S.days), before).toEqual([t]);
       expect(names(), before).toEqual(['Usual lunch']);
@@ -80,66 +80,38 @@ describe('a saved meal opened from Meals', () => {
     app.closeSheet();
     tap('ownopen', 'u-lunch');
     tap('rback');
-    expect(food.logSheetDay()).toBe(t);
-    expect(food.foodSheet().body).not.toContain('aria-label="Day"');
+    expect(food.foodSheet().sub).toMatch(/^Today\. /);
   });
 });
 
-describe('Undo after foods were added', () => {
-  const take = (f: Food) => tap('ftake', `f:${f.id}`);
-  it('takes back all the button logged, and nothing that was there before', () => {
-    app.S.days[t] = { e: [entry()] };
+describe('"Undo last" in the log sheet', () => {
+  it('only knows the foods added since the sheet was opened, also when it is opened again', () => {
+    food.openLog('b', t);
+    food.foodSheet();
+    tap('fquick', '1');
+    tap('fquick', '2');
+    expect(names()).toHaveLength(2);
+    app.closeSheet();
     food.openLog('l', t);
-    take(oats);
-    take(dal);
-    expect(names()).toEqual(['Idli']); // not in the log before the button
-    tap('fput');
-    expect(names()).toEqual(['Idli', 'Oats', 'Dal']);
-    tap('undo');
-    expect(names()).toEqual(['Idli']);
-    food.openLog('l', t);
-    expect(food.foodSheet().foot).toContain('class="fput none"');
+    expect(food.foodSheet().body).not.toContain('Undo last');
+    tap('fundo');
+    expect(names()).toHaveLength(2);
   });
   it('takes the use back too, so the food is not offered as often eaten, or at an amount never eaten', () => {
     app.S.used = { 'u-oats': [3, 40, 111] };
     food.openLog('b', t);
-    take(oats);
-    tap('famount', 'f:u-oats');
+    food.foodSheet();
+    const i = food.foodSheet().body.split('data-act="fpick"').findIndex((x) => x.includes('Oats')) - 1;
+    tap('fpick', String(i));
     tap('fpor', '150');
-    tap('fdone');
-    tap('fput');
+    tap('faddmore');
     expect(app.S.used['u-oats'].slice(0, 2)).toEqual([4, 150]);
-    tap('undo');
+    tap('fundo');
     expect(app.S.used).toEqual({ 'u-oats': [3, 40, 111] });
-  });
-});
-
-describe('what lies on the thali', () => {
-  const take = (f: Food) => tap('ftake', `f:${f.id}`);
-  it('is asked about before the sheet closes: it is in no log yet', () => {
-    food.openLog('b', t);
-    take(oats);
-    app.closeSheet(); // the X, the background, Escape and Android's back all come here
-    expect(app.sheet).toBe('food');
-    expect(food.foodSheet().foot).toContain('Leave without adding?');
-    expect(food.foodSheet().foot).toContain('What is on your thali isn’t in your log yet.');
-    tap('ekeep');
-    expect(food.foodSheet().foot).toContain('data-act="fput"');
-    app.closeSheet();
-    tap('ediscard');
-    expect(app.sheet).toBeNull();
-    expect(names()).toEqual([]);
-  });
-  it('stays there while the amount of one of them is set, and has that amount', () => {
-    food.openLog('b', t);
-    take(oats);
-    take(dal);
-    tap('famount', 'f:u-oats');
-    expect(food.foodSheet().title).toBe('Oats');
-    tap('fstep', '1');
-    tap('fdone');
-    tap('fput');
-    expect(app.S.days[t].e.map((e) => [e.name, e.g])).toEqual([['Oats', 300], ['Dal', 150]]);
+    const j = food.foodSheet().body.split('data-act="fpick"').findIndex((x) => x.includes('<b>Dal')) - 1;
+    tap('fquick', String(j));
+    tap('fundo');
+    expect(app.S.used).toEqual({ 'u-oats': [3, 40, 111] });
   });
 });
 

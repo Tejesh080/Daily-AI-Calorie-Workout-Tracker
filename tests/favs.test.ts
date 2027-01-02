@@ -128,8 +128,6 @@ describe('a row pulled to the left', () => {
     expect([...log.matchAll(/data-sw="([^"]+)"/g)].map((m) => m[1])).toEqual(['a', 'c']);
     showDay(Y);
     foldAll();
-    expect(vToday()).not.toContain('data-sw='); // no meal is open until its plate is tapped (31 December 2026)
-    app.ACT.mealopen(app.S.days[Y].e[2].slot, null as never, null as never);
     expect(vToday()).toContain('data-sw="c"');
     showDay(null);
     // The buttons are made when it is pulled: a food log has a hundred rows.
@@ -216,46 +214,40 @@ describe('a row pulled to the left', () => {
 });
 
 describe('the log sheet', () => {
-  const tiles = () => [...food.foodSheet().body.matchAll(/data-act="ftake" data-k="([vf]):[^"]*"[^>]*>[\s\S]*?<b>([^<]*)<\/b>/g)].map((m) => [m[1], m[2]]);
-  it('starts with the favourites, then their own foods, nine places in all, and the food log for the rest; nothing of yesterday', () => {
+  const heads = () => [...page.html().matchAll(/<h3 class="eh">([^<]+)</g)].map((m) => m[1]);
+  it('starts with the favourites, then a few foods, and the food log for the rest; nothing of yesterday', () => {
     const mine = Array.from({ length: 9 }, (_, i) => ({ id: `u-${i}`, name: `Food ${i}`, src: 'u' as const, v: v(100), portions: [['1 plate', 100] as [string, number]] }));
     app.S.recent = mine;
     app.S.days[Y] = { e: two() };
     favs.toggleFav(two(), 'Rajma chawal');
     food.openLog('l', T);
-    expect(tiles()).toHaveLength(8); // and one that opens the rest
-    expect(tiles()[0]).toEqual(['v', 'Rajma chawal']);
-    expect(tiles().slice(1).every(([k]) => k === 'f')).toBe(true);
-    expect(page.html()).toContain('data-act="fall"');
+    expect(heads()).toEqual(['Favourites', 'Your foods']);
+    expect(page.html().match(/data-act="fpick"/g)).toHaveLength(5);
+    expect(read(page.html())).toContain('Show more');
     expect(page.html()).toContain('data-act="foodlog"');
     for (const gone of ['Same again', 'yesterday', 'Find a dish', 'Your usual']) expect(read(page.html())).not.toContain(gone);
-    tap('fall');
-    expect(page.byId('fres')!.innerHTML.match(/data-act="ftake" data-k="f:/g)).toHaveLength(9);
-    expect(page.byId('fres')!.innerHTML).not.toContain('data-act="fall"');
   });
-  it('takes a favourite with one tap, a second tap has it twice, and one Undo takes back what the button logged', () => {
+  it('logs a favourite with one tap, stays open, and a second tap logs one more', () => {
     favs.toggleFav([eaten('a', 'Poha')], 'Poha');
-    const k = `v:${app.S.favs![0].id}`;
+    const id = app.S.favs![0].id;
     food.openLog('s', T);
-    expect(page.html()).toContain('aria-label="Poha, 300 calories. Add"');
-    tap('ftake', k);
+    expect(read(page.html())).toContain('Log: Poha 200 g, 10 g protein 300 kcal');
+    tap('favlog', id);
     expect(app.sheet).toBe('food');
-    expect(day()).toEqual([]);
-    expect(food.foodSheet().body).toContain('aria-label="Poha, taken. Add one more"');
-    tap('ftake', k);
-    expect(food.foodSheet().body).toContain('aria-label="Poha, 2 times. Add one more"');
-    tap('fput');
-    expect(day().map((e) => [e.name, e.slot])).toEqual([['Poha', 's'], ['Poha', 's']]);
+    expect(day().map((e) => [e.name, e.slot])).toEqual([['Poha', 's']]);
+    expect(read(page.html())).toContain('Added, log again: Poha');
+    tap('favlog', id);
+    expect(day()).toHaveLength(2);
     tap('undo');
-    expect(day()).toEqual([]);
+    expect(day()).toHaveLength(1);
   });
-  it('has a star on a favourite and on nothing else', () => {
-    favs.toggleFav([eaten('a', 'Poha')], 'Poha');
-    app.S.recent = [{ id: 'u-1', name: 'Idli', src: 'u', v: v(100), portions: [] }];
+  it('says how a favourite is made while there is none, and an empty app only how to begin', () => {
     food.openLog('l', T);
-    const cells = food.foodSheet().body.split('class="fcell').slice(1);
-    expect(cells.find((c) => c.includes('<b>Poha'))).toMatch(/class="fstar"|class="[^"]*star/);
-    expect(cells.find((c) => c.includes('<b>Idli'))).not.toMatch(/star/);
+    expect(read(page.html())).toContain('Type any food');
+    expect(read(page.html())).not.toContain('swipe');
+    app.S.recent = [{ id: 'u-1', name: 'Poha', src: 'u', v: v(100), portions: [] }];
+    food.openLog('l', T);
+    expect(read(page.html())).toContain('swipe a food to the left and tap Favourite');
   });
 });
 

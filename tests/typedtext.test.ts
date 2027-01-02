@@ -15,7 +15,7 @@ const title = { textContent: '' };
 /** What the messages at the top of the screen said. */
 const said: string[] = [];
 const toasts = { set innerHTML(v: string) { const t = v.replace(/<[^>]+>/g, '').trim(); if (t) said.push(t); }, querySelector: () => null }; // prettier-ignore
-const box = () => ({ closest: () => null, setAttribute() {}, innerHTML: '', firstElementChild: null, querySelector: (q: string) => (q === '.sheet-p' ? box() : null), contains: () => true, classList: { add() {}, remove() {}, toggle() {} }, style: {}, focus() {}, tabIndex: 0 });
+const box = () => ({ innerHTML: '', firstElementChild: null, querySelector: (q: string) => (q === '.sheet-p' ? box() : null), contains: () => true, classList: { add() {}, remove() {}, toggle() {} }, style: {}, focus() {}, tabIndex: 0 });
 let app: typeof import('../src/app'), ACT: typeof ActMap;
 const doc = {
   addEventListener: (t: string, f: Fn) => (on[t] ??= []).push(f),
@@ -29,7 +29,6 @@ const doc = {
 beforeAll(async () => {
   vi.stubGlobal('window', { setTimeout, clearTimeout, addEventListener() {}, matchMedia: () => ({ matches: true, addEventListener() {} }) });
   vi.stubGlobal('document', doc);
-  vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: () => '' })); // the wall of a workout changes colour with the rest
   vi.resetModules();
   app = await import('../src/app');
   ACT = app.ACT;

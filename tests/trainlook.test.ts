@@ -23,6 +23,7 @@ const { exThumb, showsAs } = await import('../src/illustrations');
 const { GROUPS } = await import('../src/muscles');
 const { mainMuscle, musclePic } = await import('../src/musclepics');
 const { activeDays, monday, trainWeeks } = await import('../src/trainstats');
+const { dial } = await import('../src/views/things');
 const quick = await import('../src/views/quick');
 
 const css = readFileSync('src/styles.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -113,7 +114,7 @@ describe('a picture for every muscle', () => {
   it('is on the tile that lists its exercises, and the tile says its name and how many there are', () => {
     tap('trfind');
     const h = train.vTrain();
-    for (const g of GROUPS) expect(h, g).toMatch(new RegExp(`data-act="exmus" data-k="lib\\|${g}"><img src="[^"]*${g.toLowerCase()}[^"]*" alt=""[^>]*><b>${g}</b> <small class="num">\\d+<span class="sr"> exercises</span></small></button>`));
+    for (const g of GROUPS) expect(h, g).toMatch(new RegExp(`data-act="exmus" data-k="lib\\|${g}"><span><b>${g}</b><small class="num">\\d+<span class="sr"> exercises</span></small></span><img src="[^"]*${g.toLowerCase()}[^"]*" alt=""`));
   });
   // 22 exercises in a row had the same standing man.
   it('stands for an exercise the man does not show, and the man where the muscle is not known either', () => {
@@ -143,7 +144,7 @@ describe('a drawing for every sport', () => {
     expect(sportIcon('Walk')).toMatch(/^<span class="spi" aria-hidden="true"/);
     // A workout logged in minutes has the dumbbell and the green of a workout, as it is counted; the walk of the + menu is the one of Train.
     for (const n of ['Home workout', 'Strength workout', 'Morning gym']) expect(sportIcon(n), n).toMatch(/^<span class="spi wk" aria-hidden="true" data-i="(home|sets)"/);
-    expect(quick.extras()).toContain(`data-act="qactivity">${sportIcon('Walk')}<b>`);
+    expect(quick.QUICK.find((x) => x.act === 'qactivity')).toMatchObject({ icon: sportIcon('Walk'), c: 'water' });
     expect(facts({ sets: '4 sets' })).toMatch(/<svg[^>]*aria-hidden="true"/);
     const licence = readFileSync('public/licences.html', 'utf8');
     expect(licence).toContain('Phosphor Icons');
@@ -285,12 +286,11 @@ describe('this week', () => {
   const MON = monday(T),
     left = 7 - dowOf(T),
     days2 = `${left} ${left === 1 ? 'day' : 'days'} left`;
-  it('for someone who trains: how many of the workouts that were planned, the days that are left, and three meters with a tube each', () => {
+  it('for someone who trains: how many of the workouts that were planned, the days that are left, and three meters', () => {
     keep(gym('g', T, { bench: [set(60, 8), set(60, 8)] }), walk('w', T, 40), gym('b', addDays(MON, -5), { bench: [set(60, 8)] }), walk('v', addDays(MON, -5), 25));
-    expect(week()).toBe(`This week 1 of 4 workouts ${days2} 960 kg lifted in all 2 Sets last week 1 5 min Workouts last week 5 40 min Walk or sport last week 25`);
+    expect(week()).toBe(`This week 1 of 4 workouts 960 kg lifted in all ${days2} 2 Sets last week 1 5 min Workouts last week 5 40 min Walk or sport last week 25`);
   });
   it('says none before there are any, and leaves out what never was', () => {
-    expect(trainProgress()).not.toContain('class="dial');
     keep(gym('b', addDays(MON, -5), { pushup: [set('', 12)] }));
     expect(week()).toBe(`This week 0 of 4 workouts ${days2} 0 Sets last week 1 0 min Workouts last week 5`);
   });
@@ -298,16 +298,16 @@ describe('this week', () => {
     const now = T;
     vi.setSystemTime(new Date(`${addDays(MON, 5)}T18:00`)); // Saturday
     keep(...[0, 1, 2, 3].map((i) => gym(`g${i}`, addDays(MON, i), { bench: [set(60, 8)] })));
-    expect(week()).toMatch(/^This week 4 of 4 workouts done 1,920 kg lifted in all 4 Sets/);
-    expect(trainProgress()).toMatch(/<span>done <svg/);
+    expect(week()).toMatch(/^This week 4 of 4 workouts 1,920 kg lifted in all 4 Sets/);
+    expect(trainProgress()).toMatch(/<span class="c done"><svg/);
     keep(...[0, 1, 2, 3, 4].map((i) => gym(`g${i}`, addDays(MON, i), { bench: [set(60, 8)] })));
     expect(week()).toMatch(/^This week 5 workouts, 4 planned /);
     // Two on one day are one of the four days that were planned.
     keep(...[0, 0, 1].map((n, i) => gym(`g${i}`, addDays(MON, n), { bench: [set(60, 8)] })));
-    expect(week()).toMatch(/^This week 2 of 4 workouts \d days? left 1,440 kg lifted in all /);
+    expect(week()).toMatch(/^This week 2 of 4 workouts 1,440 kg lifted in all /);
     vi.setSystemTime(new Date(`${now}T18:00`));
   });
-  it('has no tube of the week where no workout is planned', () => {
+  it('has no ring where no workout is planned', () => {
     S().prefs.gymDays = [];
     keep(gym('g', T, { bench: [set(60, 8)] }));
     expect(week()).toMatch(/^This week 1 workout 480 kg lifted in all 1 Sets/);
@@ -327,6 +327,11 @@ describe('this week', () => {
     expect(week()).toMatch(/^This week 1 workout 480 kg lifted in all 1 Sets/);
     expect(sinceLine(T)).toBe('1 workout so far');
   });
+  it('is one ring in as many parts as there are workouts to do', () => {
+    expect((dial('x', 0.5, 'var(--pro)', '', 4).match(/<path transform="rotate/g) ?? []).length).toBe(4);
+    expect(dial('x', 0.5, 'var(--pro)', '')).not.toContain('rcut');
+    expect(dial('x', 0.5, 'var(--pro)', '', 1)).not.toContain('rcut'); // one part has no cut
+  });
   it('knows how long the workouts took, where that is known', () => {
     keep(gym('g', T, { bench: [set(60, 8)] }), gym('h', T, { bench: [set(60, 8)] }, { t1: undefined }));
     expect(trainWeeks(T, 1)[0]).toMatchObject({ gym: 1, sets: 2, took: 10 });
@@ -337,23 +342,26 @@ describe('this week', () => {
     keep(gym('g', T, { bench: [set(60, 8)] }), gym('b', addDays(MON, -5), { bench: [set(60, 8), set(60, 8)] }));
     const h = trainProgress();
     expect(h).toContain('Sets a week');
-    // Each week is a tube as high as its sets with the number over it, and a week without any is a stub. No target, so no dots.
-    const high = (x: string) => [...x.matchAll(/<i class="pro" style="height:([\d.]+)%"><\/i>/g)].map((m) => +m[1]);
-    expect(high(h)).toEqual([80, 40]); // last week, then this one
-    expect(h).toContain('<div class="pls free told" style="--n:8;--t:0.0%" aria-hidden="true">');
-    const weeks = h.slice(h.indexOf('class="pls free told"'), h.indexOf('class="w8f"'));
-    expect(weeks).toContain('<b class="num">1</b><i class="pro"'); // the number stands over its tube
-    expect(weeks.match(/<i class="none">/g)).toHaveLength(6);
-    expect(css).toMatch(/\.pls\.free::after\{display:none\}/);
-    // Minutes of walks are in the colour of water.
+    // The column of a week is as high as its sets, and a week without any has none. The best one leaves room for its surface.
+    const high = (x: string) => [...x.matchAll(/<i style="height:(\d+)%"><\/i>/g)].map((m) => +m[1]);
+    expect(high(h)).toEqual([94, 47]);
+    expect(h).toContain('<div class="w8" aria-hidden="true">');
+    // A week without a set is a thin line at the bottom, not an empty black tube as tall as a full one (owner, 30 December 2026).
+    const weeks = [...h.slice(h.indexOf('<div class="w8"')).split('</div>')[0].matchAll(/<span(?: class="([^"]*)")?><b class="num">(\d*)<\/b>/g)].map((m) => [(m[1] ?? '').includes('none'), m[2] === '']);
+    expect(weeks).toHaveLength(8);
+    for (const [none, empty] of weeks) expect(none).toBe(empty);
+    expect(weeks.some(([none]) => none)).toBe(true);
+    expect(css).toMatch(/\.w8 \.none \.w8t\{height:8px;background:var\(--track\)\}/);
+    // Minutes of walks are in the colour of walks.
     S().prefs.move = 'walk';
     keep(walk('a', T, 30), walk('b', addDays(MON, -5), 60));
-    expect(trainProgress().match(/<i class="wat" style="height:/g)).toHaveLength(2);
+    expect(high(trainProgress())).toEqual([94, 47]);
+    expect(trainProgress()).toContain('<div class="w8 sea" aria-hidden="true">');
   });
 });
 
 describe('the marks of the days', () => {
-  it('tell a workout from a walk or sport in the week and in the month, and both from one', () => {
+  it('are the same in the week and in the month: a disc for a workout, a ring for a walk or sport, both for both', () => {
     const [a, b] = [T, addDays(T, -1)];
     keep(gym('g', a, { bench: [set(60, 8)] }), walk('w', a), walk('v', b));
     const strip = days.trainStrip(T),
@@ -366,13 +374,11 @@ describe('the marks of the days', () => {
     if (b.slice(0, 7) === a.slice(0, 7)) expect(m).toMatch(new RegExp(`class="cday act" data-act="trday" data-k="${b}"`));
     expect(m).toMatch(/<i class="kg"><\/i>Workout, 1 day<.*?<i class="ka"><\/i>Walk or sport, [12] days?</);
   });
-  it('in the month are drops under the number, a walk in the colour of water', () => {
+  it('are drawn with a border and a ground, never a shadow, and the ring of a walk is in the colour of water', () => {
     expect(css).toMatch(/\.trwk \.r\.act\{[^}]*border-color:var\(--water\)/);
-    expect(css).toMatch(/\.cday\.act::after\{[^}]*var\(--water\)/);
+    expect(css).toMatch(/\.cday\.act i\{[^}]*var\(--water\)/);
     expect(css).toMatch(/\.trwk \.r\.did\.act\{[^}]*background-clip:content-box/);
-    expect(css).toMatch(/\.cday\.gym\.act::after\{[^}]*background:var\(--okc\)/);
-    expect(css).toMatch(/\.cday\.gym\.act::before\{[^}]*var\(--water\)/);
-    expect(css).not.toMatch(/\.cday i\{[^}]*border:/); // no ring round a day
+    expect(css).toMatch(/\.cday\.gym\.act i\{[^}]*background-clip:content-box/);
   });
 });
 
@@ -425,11 +431,3 @@ describe('a row of a workout', () => {
 });
 
 vi.setConfig({ testTimeout: 10000 });
-
-describe('another part of Train', () => {
-  it('comes in from the side under the switch, which stays where the finger is', () => {
-    days.freshTrain();
-    expect(train.vTrain()).toMatch(/^<section class="wrap trainw"><div class="xtop">/);
-    expect(readFileSync('src/views/traindays.ts', 'utf8')).toContain("!el.matches('.xtop,.trwk')");
-  });
-});

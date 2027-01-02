@@ -67,8 +67,7 @@ export function manStage(k: string, name: string): string {
   const as = showsAs(k, name),
     url = pairOf(as);
   if (!url) return '';
-  // The <i> is a square, as high as the stage and no wider than its place: one half of the picture fills it.
-  const img = `<i><img src="${esc(url)}" alt="" decoding="async"></i>`,
+  const img = `<img src="${esc(url)}" alt="" decoding="async">`,
     hold = factsOf(as).size === 'hold';
   return `<div class="manbox${hold ? ' hold' : ''}${canMove() ? '' : ' still'}" data-man="${as}"><div class="manpics" aria-hidden="true"><span class="mp">${img}<small>Start</small></span>${hold ? '' : `<span class="mp mb">${img}<small>End</small></span>`}</div><button class="ghost manzoom" data-act="manzoom" aria-label="Zoom in">${GLASS}</button><button class="ghost managain" data-act="managain" hidden>${AGAIN}<span>Show it again</span></button></div>`;
 }
@@ -87,7 +86,6 @@ let man: Man | null = null,
   last = 0,
   px = 1, // pixels of the picture for each px of the page
   seen: number[] = [],
-  aside = false, // a rest runs, and he has half of the stage
   sizes: ResizeObserver | null = null,
   length = 0; // of all his reps, ms
 
@@ -97,22 +95,11 @@ const again = (on: boolean) => {
 };
 function fit() {
   const [w, h] = [stage?.clientWidth ?? 0, stage?.clientHeight ?? 0];
-  if (man && w && h) man.size(Math.round(w * px), Math.round(h * px), w > h && !resting() ? Math.round(BUTTONS * px) : 0);
-}
-const resting = () => !!stage?.closest('.rests');
-/** A rest began or is over: he walks to the half of the stage beside its clock, or back to the middle. Looked at once the page is drawn, or he would
-    walk again with every answer. */
-function walk() {
-  if (!man || resting() === aside) return;
-  aside = !aside;
-  // On his way aside the whole of his place moves, or its edge would cut him.
-  const [who, from]: [HTMLElement | null, number] = aside ? [stage, -58] : [man.canvas, 27];
-  if (!reduced()) who?.animate?.([{ transform: `translateX(${from}%)` }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.23,1,.32,1)' });
+  if (man && w && h) man.size(Math.round(w * px), Math.round(h * px), w > h ? Math.round(BUTTONS * px) : 0);
 }
 /** Puts him to so much of the stage. */
 const grow = (u: number) => man?.spread(ease((grown = u)));
-// A stage with no height is not seen (a short phone leaves him out, styles.css): nothing is drawn for it, or a slow phone hangs on unseen frames.
-const draw = () => stage?.clientHeight !== 0 && man?.draw(t);
+const draw = () => man?.draw(t);
 function halt() {
   if (raf) cancelAnimationFrame(raf);
   raf = 0;
@@ -126,7 +113,6 @@ function stay() {
 function glass(on = (man?.near() ?? 1) > 1) {
   const b = stage?.querySelector('.manzoom');
   closer = on;
-  stage?.classList.toggle('near', on); // close up he fades out towards the edges
   b?.classList.toggle('out', on);
   b?.setAttribute('aria-label', on ? 'Zoom out' : 'Zoom in');
 }
@@ -177,7 +163,6 @@ function step(now: number) {
     seen = [];
     if (next !== px) {
       px = next;
-      man.shadow(false); // one pass less for a phone that only just keeps up
       fit();
     }
   }
@@ -231,7 +216,6 @@ export async function showMan(at: HTMLElement): Promise<boolean> {
     stay();
     grow(0);
     px = Math.min(2.5, typeof devicePixelRatio === 'number' ? devicePixelRatio : 1);
-    man.shadow(true);
     halt();
     t = 0;
   }
@@ -241,7 +225,7 @@ export async function showMan(at: HTMLElement): Promise<boolean> {
   turns(at);
   sizes?.disconnect();
   if (typeof ResizeObserver === 'function') {
-    sizes = new ResizeObserver(() => (fit(), draw(), walk()));
+    sizes = new ResizeObserver(() => (fit(), draw()));
     sizes.observe(at);
   }
   fit();
@@ -259,7 +243,7 @@ export function leaveMan() {
   sizes?.disconnect();
   man?.end();
   man = stage = sizes = null;
-  coming = aside = false;
+  coming = false;
   shows = '';
 }
 

@@ -52,7 +52,7 @@ describe('page end clears the fixed bars', () => {
     // Found on 22 December 2026: the bar had moved up 10 px with the floating tab bar and the messages had not, so
     // they were 2 px apart. Measured from where the bar stands now, at its full height.
     const bar = lastPx('.rest', 'bottom');
-    expect(bar).toBe(94); // 74 of tab bar, which floats 10 over the edge, and 10 between the two
+    expect(bar).toBe(86); // 66 of tab bar, which floats 10 over the edge, and 10 between the two
     expect(lastPx('body.resting .toast', 'bottom') - (bar + px('rest-h'))).toBeGreaterThanOrEqual(8);
     expect(lastPx('.tight body.resting:not(.locked) .toast', 'bottom') - (bar + px('rest-h-big'))).toBeGreaterThanOrEqual(8);
   });
@@ -65,7 +65,7 @@ describe('page end clears the fixed bars', () => {
       const last = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].split(',').some((s) => s.trim() === sel) && /(?:^|;)bottom:/.test(m[2])).pop()!;
       expect(last[2], sel).toMatch(/(?:^|;)bottom:calc\([^;]*var\(--dock\)\)/);
     }
-    expect(css).toMatch(/\nbody\{[^}]*padding-bottom:calc\(var\(--tab-h\) \+ 40px \+ var\(--safe-b\)\)/);
+    expect(css).toContain('body{padding-bottom:calc(var(--tab-h) + 54px + var(--safe-b))}');
   });
   it('the rest bar keeps its buttons beside the clock, so it is never higher than that', () => {
     // Found on 22 December 2026: at 200% text the buttons were as large as 30 px. On a page 320 px wide "Skip" went to

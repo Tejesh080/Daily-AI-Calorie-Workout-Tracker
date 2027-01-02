@@ -27,7 +27,7 @@ describe('the stat block', () => {
     expect(at('.sbu')).toMatch(/font-size:calc\(var\(--fs-note\) \* min\(var\(--ts,1\),1\.5\) \/ var\(--ts,1\)\)/);
     expect(at('.sbu')).toMatch(/color:var\(--mute\)/);
     expect(at('.stb')).not.toMatch(/background|border-radius/);
-    expect(css).toContain('.sbg.c2>.stb:nth-child(n+3){border-top:1px solid var(--rule)}');
+    expect(css).toContain('.sbg.c2>.stb:nth-child(n+3){border-top:1px solid var(--line)}');
   });
 });
 
@@ -38,6 +38,7 @@ describe('where numbers are shown', () => {
     settings = read('src/views/settings.ts');
   it('uses the stat block on the weigh-ins card, check-in card and the targets', () => {
     expect(progress).toContain('statGrid(');
+    expect(checkin).toContain('statBlock(');
     expect(settings).toContain('statGrid(');
     for (const old of ['class="stats"', 'class="ckgrid"', 'class="nutri"']) {
       expect(progress + checkin + meals + settings, old).not.toContain(old);
@@ -46,7 +47,7 @@ describe('where numbers are shown', () => {
   it('says "of", never a slash, between a count and its total', () => {
     expect(checkin).not.toMatch(/<span>\/\$?\{?/);
     expect(checkin).not.toContain('/7');
-    expect(checkin).toContain('<span>of ${of}</span>');
+    expect(checkin).toContain("'of 7'");
   });
   it('uses a real minus sign and a grey unit for weigh-in changes', () => {
     expect(progress).toContain('signedKg(cur - p.startKg)');

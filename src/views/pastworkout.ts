@@ -58,7 +58,7 @@ export function pastSets(s: Session) {
     ...(took ? [['min', String(took.min), `${took.min === 1 ? 'minute' : 'minutes'}${took.about ? ', about' : ''}`]] : []),
     ...(out.volume > 0 ? [['kg', fmt(out.volume), 'kg in total']] : []),
   ];
-  return `<div class="dstats bare" style="--n:${stats.length};--w:${Math.max(...stats.map(([, v]) => numEms(v)))}">${stats.map(([, v, l]) => `<div><b class="num">${v}</b><small>${l}</small></div>`).join('')}</div>
+  return `<div class="card dstats" style="--n:${stats.length};--w:${Math.max(...stats.map(([, v]) => numEms(v)))}">${stats.map(([, v, l]) => `<div><b class="num">${v}</b><small>${l}</small></div>`).join('')}</div>
     <div class="card"><ul class="list pwl">${setRows(s) || '<li class="empty">No sets were ticked.</li>'}</ul></div>`;
 }
 const againBtn = (s: Session) => `<button class="ghost" data-act="again" data-k="${esc(s.id)}">Do it again<span class="sr">: ${esc(sessionName(s))}</span></button>`;
@@ -89,10 +89,10 @@ export const sessPart = (s: Session): string =>
 /** A logged activity can be fixed in place: what it was, for how long and on which day. */
 function activityForm(s: Session) {
   const t = today();
-  return `<form id="pastform" data-form="actedit" class="form" novalidate><label class="full">What did you do?<input name="name" maxlength="40" required autocomplete="off" value="${esc(s.name ?? '')}"></label>
+  return `<form data-form="actedit" class="form" novalidate><label class="full">What did you do?<input name="name" maxlength="40" required autocomplete="off" value="${esc(s.name ?? '')}"></label>
   <label>Minutes<input name="min" type="text" inputmode="numeric" maxlength="3" required autocomplete="off" value="${s.min ?? ''}"></label>
   <label>Day<input name="date" type="date" min="${addDays(t, -EDIT_DAYS_BACK)}" max="${t}" value="${esc(s.date)}" required></label>
-  </form>`;
+  <button class="btn wide full">Save changes</button></form>`;
 }
 
 sheetView('pastw', () => {
@@ -102,12 +102,11 @@ sheetView('pastw', () => {
   return {
     title: esc(sessionName(s)),
     sub: `${dayLabel(s.date)}${gym ? '' : `, ${s.min ?? 0}&nbsp;min`}${wentAndBurned(s) && `, ${wentAndBurned(s, ' burned')}`}${guess(s) && `, ${guess(s)} burned`}${s.hc ? ', from Health Connect' : ''}`,
-    ...(gym && { side: bodyMap(litBy(doneSets(s))) }),
     body: `${gym ? pastSets(s) : activityForm(s)}
+    ${gym ? `<button class="btn wide" data-act="pastfix" style="margin-top:14px">Edit workout</button>` : ''}
     ${gym && !inProgress() ? `<div class="row" style="margin-top:10px">${againBtn(s)}</div>` : ''}
     ${gym && inProgress() ? '<p class="note" style="margin-top:10px">Finish the workout in progress before opening this one.</p>' : ''}
     <div class="row del"><button class="ghost danger" data-act="pastdel">${isArmed('pastdel') ? 'Tap again to delete' : gym ? 'Delete this workout' : 'Delete'}</button></div>`,
-    foot: `<div class="fput">${gym ? '<button class="btn wide" data-act="pastfix">Edit workout</button>' : '<button class="btn wide" form="pastform">Save changes</button>'}</div>`,
   };
 });
 

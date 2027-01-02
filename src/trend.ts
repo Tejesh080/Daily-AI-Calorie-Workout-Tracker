@@ -1,4 +1,4 @@
-import { addDays, daysBetween, sum, today } from './util';
+import { addDays, daysBetween, fmt, sum, today } from './util';
 
 export type WEntry = [string, number];
 /** The weigh-ins, oldest first, up to a day where one is given: one dated after today (the phone's date was wrong) is not the latest. */
@@ -32,7 +32,7 @@ export function weeklyRate(es: WEntry[]): number | null {
 export const atGoal = (kg: number, goalKg: number) => +kg.toFixed(1) <= goalKg;
 
 /** The lightest and the heaviest weight the app takes: the same for a weigh-in, the start weight and the goal. */
-export const MIN_KG = 30,
+const MIN_KG = 30,
   MAX_KG = 300;
 /** Why a weight cannot be taken, or ''. */
 export const kgIssue = (kg: number | null, what = 'a weight') => (kg == null || kg < MIN_KG || kg > MAX_KG ? `Enter ${what} between ${MIN_KG} and ${MAX_KG} kg` : '');
@@ -127,11 +127,25 @@ export function weeksOf(pts: TrendPt[], todayIso: string = today()): TrendPt[] {
   });
 }
 
-/** The best day of protein, steps or water, as its index, or -1: the latest if two tie, never one of nothing. Calories have none: the day with the most eaten is no win. */
+/**
+ * The one day worth ringing on the chart, as its index, or -1 (after Framer's PeakChart, with "peak" meaning the day
+ * that is a win). Weight: the lowest 7-day average, once it is below where the range began, so a ring never marks a
+ * start that was never beaten; the first day it was reached. Protein, steps and water: the best day, the latest if two
+ * tie, never one of nothing. Calories: none, since the day with the most eaten is no win.
+ */
 export function peakOf(m: Metric, pts: TrendPt[]): number {
-  if (m === 'k' || m === 'w') return -1;
-  const idx = pts.map((p, i) => (p.v ? i : -1)).filter((i) => i >= 0);
-  return idx.length < 2 ? -1 : idx.reduce((best, i) => (pts[i].v! >= pts[best].v! ? i : best));
+  if (m === 'k') return -1;
+  const key = (p: TrendPt) => (m === 'w' ? p.a : p.v || null);
+  const idx = pts.map((p, i) => (key(p) != null ? i : -1)).filter((i) => i >= 0);
+  if (idx.length < (m === 'w' ? 3 : 2)) return -1;
+  let best = idx[0];
+  for (const i of idx) {
+    const v = key(pts[i])!,
+      b = key(pts[best])!;
+    if (m === 'w' ? v < b : v >= b) best = i;
+  }
+  if (m === 'w' && (best === idx[0] || key(pts[best])! > key(pts[idx[0]])! - 0.05)) return -1;
+  return best;
 }
 
 /**
@@ -186,4 +200,27 @@ export function trendSummary(m: Metric, pts: TrendPt[], todayIso: string = today
   }
   const vals = pts.filter((p) => p.v != null && p.d !== todayIso).map((p) => p.v!);
   return { now: vals.length ? sum(vals, (x) => x) / vals.length : null, change: null, days: vals.length };
+}
+
+/** An axis label that fits the narrow left margin: steps of 0.5 or 2.5 keep a decimal, 10,000 and up become 10k. */
+export function axisNum(v: number, step: number, hi: number) {
+  if (step % 1) return v.toFixed(1);
+  if (hi < 10000) return fmt(v);
+  return v === 0 ? '0' : `${Number((v / 1000).toFixed(1))}k`;
+}
+
+/** A round axis step at least `raw`: 0.1, 0.2, 0.5, 1, 2, 2.5, 5, 10, 20, 25, 50, 100 and so on. Under 1 there is no 0.25, so labels need one decimal at most. */
+export function niceStep(raw: number) {
+  const p = 10 ** Math.floor(Math.log10(Math.max(raw, 1e-6)));
+  const ms = p < 1 ? [1, 2, 5, 10] : [1, 2, 2.5, 5, 10];
+  return ms.map((m) => m * p).find((x) => x >= raw - 1e-9)!;
+}
+
+/** Whether the three dates under the chart fit beside each other in `width` at text scale `ts`: without room the middle one goes. */
+export const datesFit = (dates: string[], width: number, ts: number) => dates.join('').length * 6.4 * ts + 16 <= width;
+
+/** Width of the chart's left margin: room for the longest axis label at its largest size (14.5 px) and text scale `ts`, never under 30. */
+export function axisLeft(labels: string[], ts: number) {
+  const longest = Math.max(0, ...labels.map((l) => l.length));
+  return Math.max(30, Math.ceil(longest * 8.2 * ts) + 8);
 }

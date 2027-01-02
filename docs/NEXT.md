@@ -1,32 +1,14 @@
 # Where the build stands and what comes next
 
-Read this first in a new session, then `AGENTS.md`, and of `docs/rules/` only the file of the part you work on. Start a new session for each larger job: every step reads the whole conversation again. Updated 31 December 2026. Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
+Read this first in a new session, then `AGENTS.md`, and of `docs/rules/` only the file of the part you work on. Start a new session for each larger job: every step reads the whole conversation again. Updated 29 December 2026. Where each part of the plan stands is in the "Status" section at the top of `docs/PLAN.md`.
 
 **The current plan is `docs/PLAN.md`**: the audit fixes still to do (Part A), the text cleanup (Part B), the look of the app (Part C), and the owner's decisions. The owner chose to build it in that order, one item per pull request, at most two at once. On 13 December the owner accepted every pick in section 8, and Parts C and most of D were built (#208 to #224); what is left and what waits on the owner is in the Status section. The sections below are the history up to 9 December.
-
-## Start here, 2 January 2027
-
-**The eight points the audit of 31 December 2026 wanted fixed before the launch are on main and live** (`76571e5`, the server function `ai-food` version 33; the owner's yes of 2 January 2027): a log that was lost when its person signed in again after the account was deleted (`SyncMeta.who`), "1 protein shake" read as 1 g of protein, fried dishes in gravy, chicken biryani, pav bhaji, water that is poured away (`tests/indianfoods.test.ts`), the camera's own pictures on Android (`dropShots()`), and the optimised store build. Next are the audit's points to fix soon; the audit is with the owner, not in this repository. Not tried yet: the optimised store build on a real phone, with Google's sign-in and Health Connect.
-
-**The audit's points to fix soon, accounts and sync first: built on the work branch on 2 January 2027, not on main, waiting for the owner's yes.** Questions answered while the account is still coming no longer go over its targets, settings and programme, and Today opens as soon as the account's profile is here; what had come of a broken download never goes into the next person's account; a recipe that was only looked at is not called unsaved; an AI meal without a network says so, not "Sign in"; and Google on Android is asked for no key to the profile (to be tried on a real phone: sign out, sign in). The point about a deleted account was fixed already (`256db81`). The other points to fix soon (AI, food numbers, search, targets, workouts, store) are not begun.
-
-**A plan of the owner to bring the old look back** (2 January 2027: the welcome and the opening stay, six parts are redrawn in the old look) waits for the answers in it. Checked that day: undoing `884ebf2` on main meets the four files the plan names, and with the work above also `src/sync/account.ts`, `docs/rules/accounts.md` and `src/views/welcome.ts` (the old look had the welcome in `src/views/settings.ts`).
-
-## Start here, 31 December 2026
-
-**The app has a new look, Molten Sun, on `main` and live since 31 December 2026 (#262).** The owner chose it from ten prototypes (“Yes this looks good, save the old look safely and om new branch build this look carefully one by one”). The owner said yes to `main` the same day (“yes, merge the new look into main”). The old look is kept in the branch `old-look`, which stands where `main` stood before.
-
-What it is and why: `docs/superpowers/specs/2026-12-31-molten-sun-design.md`; what was built in which order: `docs/superpowers/plans/2026-12-31-molten-sun.md`; its rules: `docs/rules/design.md` and the file of each part. A few things to know before changing it: one look by day and night; each screen has a room of its own (`src/room.ts`), which never answers a finger; titanium only on the +, the tick, the wheel, the footprints and two rims; lime only for data; the opening plays once at a cold start and a tap skips it.
-
-To look at it on a phone: every preview on Vercel has two pages for that (`scripts/example.mjs`). `/new.html` opens the app as a new person finds it, with the opening, the questions and the target; Google knows no preview, so there “Agree and sign in” goes straight to the questions. `/example.html` opens it with a log of several weeks. Each takes away what was tried before.
-
-Not tried yet: a real phone in the hand (how smooth the opening, the glass and the wheel are on a cheap one, and any iPhone; the Android check and the iPhone scripts passed on 31 December), and the tests of the AI with real pictures. A new logo and pictures made with AI come later, from the owner; until then the app icon stays blue.
 
 ## Start here, 28 December 2026
 
 **Google is the only way in, and the old web address is closed** (owner, 28 December 2026: “there should be only one option to sign in, that’s Google ... remove access via continue without account ... close all the open ends”). The start page has one button; no start without an account and no tester code; a backup is restored after signing in. Whoever has a log without an account keeps it, and Today asks them to sign in. The old address leads straight to the new one. What that asks of the store: a Google account for the reviewers, and Supabase Pro sooner (`docs/RELEASE_CHECKLIST.md`). Rules: `docs/rules/accounts.md`.
 
-**On main and live** is what the last test app says (Settings, About); the owner says yes before each push to main, to the live server or to the live database.
+**On main and live** is what the last test app says (Settings, About); the owner says yes before each push to main, to the live server or to the live database. Work goes on in the branch `claude/ecstatic-hawking-tj8ocg`.
 
 **Train, made again** (owner, 29 December 2026: “It is really hard to use that section … So rework completely on this section”, then “yes, put Train on main and switch on the AI logging but before doing any of it, do a deep analysis and cross-check everything … make it apple level classy”). Three parts (Workouts, Progress, Exercises), every day can be opened and shows everything that was done, a search on the first screen, a workout put together from it, logging for earlier days, “Do it again”, and the progress of training inside Train. The body with the muscles of each workout, a ring and meters for the week, plates on the bar, and movements that say what changed. What the check found and what was decided: `docs/superpowers/specs/2026-12-29-train-rework-design.md`; rules: the last ones in `docs/rules/training.md` and “Train in pictures” in `docs/rules/design.md`. Not tried on a real phone yet.
 

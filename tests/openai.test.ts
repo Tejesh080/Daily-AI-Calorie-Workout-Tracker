@@ -10,7 +10,7 @@ const load = vi.hoisted(() => ({ wait: Promise.resolve() as Promise<unknown>, op
 vi.mock('../src/views/ai', () => ({ openAi: (...a: unknown[]) => void load.opened.push(a) }));
 const app = await import('../src/app');
 const { loadAi } = await import('../src/views/pro');
-const food = await import('../src/views/food');
+await import('../src/views/quick');
 const { openWeight } = await import('../src/views/weight');
 const ai = await import('../src/ai');
 
@@ -38,17 +38,17 @@ beforeEach(() => {
 describe('opening AI logging while its code is still loading', () => {
   beforeEach(() => ai.setAiTransport(async () => ({ items: [], note: '' })));
   it('opens the sheet that was asked for', async () => {
-    food.openLog('l', '2026-12-21');
-    food.setQuery('2 roti and dal');
-    act('fask');
+    app.openSheet('quick');
+    act('qdescribe');
     await settle();
-    expect(load.opened).toEqual([['describe', 'l', '2026-12-21', '2 roti and dal']]);
+    expect(load.opened).toHaveLength(1);
+    expect(load.opened[0][0]).toBe('describe');
   });
-  it('does not open over a sheet opened meanwhile, or once the log sheet was closed', async () => {
+  it('does not open over a sheet opened meanwhile, or once the menu was closed', async () => {
     const file = gate();
     loadAi.from = async () => (await file.p, import('../src/views/ai'));
-    food.openLog('l', '2026-12-21');
-    act('logsnap');
+    app.openSheet('quick');
+    act('qsnap');
     app.closeSheet();
     openWeight('2026-12-21');
     file.open();
@@ -56,14 +56,12 @@ describe('opening AI logging while its code is still loading', () => {
     expect(app.sheet).toBe('weight');
     expect(load.opened).toEqual([]);
   });
-  it('says so when it cannot be loaded, and leaves the log sheet open with the words in it', async () => {
+  it('says so when it cannot be loaded, and leaves the menu open', async () => {
     loadAi.from = () => Promise.reject(new TypeError('Failed to fetch dynamically imported module'));
-    food.openLog('l', '2026-12-21');
-    food.setQuery('2 roti and dal');
-    act('fask');
+    app.openSheet('quick');
+    act('qdescribe');
     await settle();
-    expect(app.sheet).toBe('food');
-    expect(food.foodSheet().body).toContain('value="2 roti and dal"');
+    expect(app.sheet).toBe('quick');
     expect(page.message()).toContain('open AI logging. Check your connection');
   });
 });

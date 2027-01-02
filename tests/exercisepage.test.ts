@@ -94,7 +94,6 @@ describe('the page of an exercise', () => {
     const css = readFileSync('src/styles.css', 'utf8'),
       code = readFileSync('src/views/moveman.ts', 'utf8');
     expect(css).toMatch(/\.manbox \.manzoom\{[^}]*width:48px;min-height:48px/);
-    expect(css).toContain('.mstage.near canvas,.manbox.near canvas{-webkit-mask-image'); // close up no straight edge cuts him
     expect(css).toContain('.manbox:not(.on) .manzoom,.manzoom.out .up{display:none}');
     expect(code).toContain("at.querySelector('.manzoom')!.before(man.canvas)"); // the first of the two buttons, so both are above him
     expect(body('squat').indexOf('manzoom')).toBeLessThan(body('squat').indexOf('managain'));
@@ -103,14 +102,13 @@ describe('the page of an exercise', () => {
     // 290 px of him pushed the first set off a phone of 360 by 760 (owner, 30 December 2026).
     const css = readFileSync('src/styles.css', 'utf8'),
       code = readFileSync('src/views/moveman.ts', 'utf8');
-    // The workout says how high with --mh on .exstage (fitRoom()); the stage itself is as wide as what it stands in, and on no ground of its own.
-    expect(css).toContain('.manbox{position:relative;overflow:hidden;--h:var(--mh,min(92vw,400px));width:100%;height:var(--h);');
-    expect(css).not.toMatch(/\.(?:manbox|exstage|mstage)[^{}]*\{[^}]*#1[78]/);
-    expect(css).toContain('.mp i{display:block;flex:none;position:relative;overflow:hidden;width:min(100%,var(--h))}'); // the still picture stands where he will, as large
-    expect(code).toContain('man.size(Math.round(w * px), Math.round(h * px), w > h && !resting() ? Math.round(BUTTONS * px) : 0)'); // as many pixels as the stage has, or he is blurred or squeezed
+    expect(css).toContain('.exstage{--st:min(150px,44vw);');
+    expect(css).toContain('.exstage .manbox{max-width:none;');
+    expect(css).toContain('.exstage .manbox::before,.exstage .manbox.still:not(.hold)::before{padding-top:var(--st)}');
+    expect(code).toContain('man.size(Math.round(w * px), Math.round(h * px), w > h ? Math.round(BUTTONS * px) : 0)'); // as many pixels as the stage has, or he is blurred or squeezed
     // What says “Show it again” in words on the page of the exercise would lie over him here: a sign, and the words for a screen reader.
     expect(body('squat')).toMatch(/data-act="managain" hidden><svg[^>]*>.*?<\/svg><span>Show it again<\/span><\/button>/);
-    expect(css).toMatch(/\.manbox \.managain,\.manbox \.manzoom\{[^}]*width:48px;min-height:48px/);
+    expect(css).toMatch(/\.exstage \.managain\{[^}]*width:48px/);
   });
   it('uses all of a stage that is wider than high, and comes up to it from the size of the still picture', () => {
     // A push-up is long and low, a squat tall: the same stage of 328 by 150.
@@ -128,10 +126,6 @@ describe('the page of an exercise', () => {
     expect(328 - ends(10, long) - 2 * 10 * long).toBeLessThan(328 - 2 * 10 * long); // and begins inside the picture
     expect(asideOf(328, 4 * scaleOf(328, 150, 4, 10, 1, 60), 60)).toBe(0);
     expect(asideOf(328, 164, 0)).toBe(0);
-  });
-  it('is not drawn where the stylesheet leaves him out, as in a workout on a short phone', () => {
-    // At 320 by 568 the frames queued up for a stage nobody saw held the next tap for a minute (31 December 2026).
-    expect(readFileSync('src/views/moveman.ts', 'utf8')).toContain('const draw = () => stage?.clientHeight !== 0 && man?.draw(t);');
   });
   it('comes closer with a tap on him too, and not when he is turned or the page is scrolled', () => {
     const code = readFileSync('src/views/moveman.ts', 'utf8');

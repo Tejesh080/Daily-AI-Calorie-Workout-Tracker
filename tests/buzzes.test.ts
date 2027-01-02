@@ -63,7 +63,7 @@ describe('a dish that is logged, saved or planned is something done', () => {
 
 describe('food that is copied is food that is logged', () => {
   const ways: [string, () => void][] = [
-    ['a favourite in the log sheet', () => (toggleFav(app.S.days[Y].e.slice(0, 1), 'Usual'), food.openLog('l', T), tap('ftake', `v:${app.S.favs![0].id}`), buzz.mockClear(), tap('fput'))],
+    ['a favourite in the log sheet', () => (toggleFav(app.S.days[Y].e.slice(0, 1), 'Usual'), food.openLog('l', T), tap('favlog', app.S.favs![0].id))],
     ['a favourite on Saved', () => (toggleFav(app.S.days[Y].e.slice(0, 1), 'Usual'), tap('favnow', app.S.favs![0].id))],
     ['a food pulled to the left, "Log again"', () => tap('swagain', 'y1')],
     ['"Log again today" in Edit food', () => (openEntry('y1'), tap('eagain'))],

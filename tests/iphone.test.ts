@@ -9,14 +9,15 @@ import { standIn } from './page';
 standIn();
 let app: typeof import('../src/app');
 let native: typeof import('../src/native');
-let settings: typeof import('../src/views/settings'), welcome: typeof import('../src/views/welcome');
+let settings: typeof import('../src/views/settings');
 let food: typeof import('../src/views/food');
+let quick: typeof import('../src/views/quick');
 beforeAll(async () => {
   app = await import('../src/app');
   native = await import('../src/native');
   settings = await import('../src/views/settings');
-  welcome = await import('../src/views/welcome');
   food = await import('../src/views/food');
+  quick = await import('../src/views/quick');
 });
 
 /** What a browser says about itself. Only browsers on an iPhone or iPad have `standalone`: true from the Home Screen. */
@@ -44,7 +45,7 @@ describe('drawn in Safari', () => {
     // Safari's `pretty` evens out every line of a text, not only the last: "Upper body A" over its day read "Upper / body A".
     // hanging-punctuation is known to Safari alone, so other browsers keep a name from ending on one lone word.
     expect(css).toContain('@supports (hanging-punctuation:first){li,small,b{text-wrap-style:auto}.cues li{text-wrap-style:pretty}}');
-    expect(css.indexOf('@supports (hanging-punctuation:first){li,small,b')).toBeGreaterThan(css.indexOf('p,li,.note,.hint,small,b{text-wrap-style:pretty}'));
+    expect(css.indexOf('@supports (hanging-punctuation:first)')).toBeGreaterThan(css.indexOf('p,li,.note,.hint,small,b{text-wrap-style:pretty}'));
   });
   it('puts the point and the unit of a big number on the line of its digits', () => {
     // A digit hides what is above and below it, and an inline-block that hides something has its line at its bottom edge.
@@ -61,9 +62,9 @@ describe('an iPhone with an older iOS', () => {
     const back = [...files, 'supabase/functions/ai-food/sanitize.ts'].filter((f) => /\(\?<[=!]/.test(readFileSync(f, 'utf8')));
     expect(back).toEqual([]);
   });
-  it('keeps the calories in their place: a button that is a grid was stretched there to a height measured too early', () => {
-    // The number stood over the card below. Lines under each other need no grid.
-    expect(css).toMatch(/\n\.htop\{[^}]*display:block/);
+  it('keeps the calories and the ring in their card', () => {
+    // The rows were stretched to a height measured before the ring had its size: the number stood over the card below.
+    expect(css).toMatch(/\n\.htop\{[^}]*display:grid[^}]*align-content:start/);
   });
   it('draws the boxes to type in as the app does: a date box had a width of its own there, the search box no magnifier and a blue ring', () => {
     // Only in Safari (see "keeps a name on one line"): on Android a date box keeps the arrow the phone draws in it.
@@ -74,6 +75,17 @@ describe('an iPhone with an older iOS', () => {
     const views = readdirSync('src/views').map((f) => readFileSync(`src/views/${f}`, 'utf8')).join('');
     expect(views.match(/<select/g)).toHaveLength(1);
     expect(views).toMatch(/<span class="chip pickp"><span aria-hidden="true">[^`]*?\$\{chevDown\}<select/);
+  });
+  it('turns the calorie card dark or light with the phone', () => {
+    // iOS 17 keeps the first colours of a gradient that has light-dark() in it: black letters stood on a dark grey card until
+    // the app was opened again. The build writes light-dark() out as colours that change with the phone, but not inside
+    // `@supports (color:light-dark(…))`, so nothing may stand in one.
+    expect(css).not.toMatch(/@supports \(color:light-dark\([^)]*\)\)\{/);
+    // What changes with the mode is one flat colour; the shading over it is the same white and black in both.
+    expect(css).toMatch(/\n\.hero\{background:linear-gradient\((?:rgba\([\d.,]+\)(?: \d+%)?,?)+\),light-dark\(#161715,#F3F0E7\);/);
+    // The channel of a meter is its own flat colour too, with the same shade over it in both.
+    expect(css).toMatch(/\.track\{[^}]*background:linear-gradient\(180deg,rgba\([\d.,]+\),rgba\([\d.,]+\) 60%\),var\(--well\)/);
+    expect(css).toMatch(/\n\.hero\{--card:[^}]*--track:var\(--hero-track\)/);
   });
   it('keeps what a food gives inside its card', () => {
     // On iOS 15 a line across a whole row was measured as if it never wrapped when it stood on the baseline of that row:
@@ -181,7 +193,7 @@ describe('a backup and a food log on an iPhone', () => {
 describe('the arrow of a row', () => {
   // The new card for the Home Screen had one without a size: in Safari it took the whole row (26 December 2026).
   it('has a size of its own wherever it stands', () => {
-    expect(readFileSync('src/styles.css', 'utf8')).toMatch(/\nsvg\.go\{flex:none;width:20px;height:20px;/);
+    expect(readFileSync('src/styles.css', 'utf8')).toMatch(/\nsvg\.go\{flex:none;width:18px;height:18px;/);
   });
 });
 
@@ -189,7 +201,7 @@ describe('Safari and the Home Screen app keep their data apart', () => {
   it('the start page has the sign-in and nothing about the Home Screen: signed in, everything comes along there', () => {
     for (const nav of [iphone, homeScreen, android, mac]) {
       on(nav);
-      expect(welcome.vWelcome()).not.toContain('Home Screen');
+      expect(settings.vWelcome()).not.toContain('Home Screen');
     }
   });
   it('on Today is one row that can be put away: how to keep a log that is in no account, and in Safari the Home Screen', async () => {
@@ -238,7 +250,7 @@ describe('Safari and the Home Screen app keep their data apart', () => {
   });
   it('the welcome can put a backup back, so nobody has to make up an answer to get to Settings', () => {
     on(android);
-    const h = welcome.vWelcome();
+    const h = settings.vWelcome();
     expect(h).toMatch(/<button type="button" class="link" data-act="pickfile" data-k="importf">Restore a backup<\/button>/);
     expect(h).toMatch(/<input id="importf" type="file" accept="application\/json,\.json" hidden>/);
   });
@@ -263,13 +275,13 @@ describe('only what this phone can do', () => {
   });
   it('says "Type barcode" where no camera can read one', () => {
     on(iphone); // without mediaDevices; with a camera it scans with a reader of ours (ownscanner.test.ts)
+    expect(quick.quickSheet().body).toContain('Type barcode');
+    expect(quick.quickSheet().body).not.toContain('Scan barcode');
     food.setQuery('');
-    expect(food.foodSheet().body).toContain('>Type barcode</button>');
-    expect(food.foodSheet().body).not.toContain('Scan barcode');
     expect(food.foodSheet().body).toContain('aria-label="Type barcode"');
     vi.stubGlobal('window', Object.assign(window, { BarcodeDetector: class {} }));
     on({ ...android, mediaDevices: { getUserMedia() {} } });
-    expect(food.foodSheet().body).toContain('>Scan barcode</button>');
+    expect(quick.quickSheet().body).toContain('Scan barcode');
     expect(food.foodSheet().body).toContain('aria-label="Scan barcode"');
   });
 });

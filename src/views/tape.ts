@@ -3,7 +3,7 @@ import { refuse } from '../feedback';
 import { pickedDay } from '../foodlog';
 import { haptic } from '../native';
 import { TAPE, fromCm, tapeIssue, tapeOf, tapeRange, tapeUnit, toCm, type Tape, type TapePart, type TapeUnit } from '../tape';
-import { dayLabel, dayWord, esc, niceBack, num, signedKg, today } from '../util';
+import { dayLabel, dayWord, esc, nice, num, signedKg, today } from '../util';
 import { sparkRow } from './sparkrow';
 import { seg } from './statblock';
 import { openAsking, unsavedHtml } from './unsaved';
@@ -29,7 +29,7 @@ export function tapeCard() {
     const vs = all.map((x) => fromCm(x.cm, u)),
       now = vs[vs.length - 1],
       by = now - vs[0];
-    const note = all.length < 2 ? `Measured ${dayWord(all[0].d)}` : Math.abs(by) < 0.05 ? `The same as on ${niceBack(all[0].d)}` : `${signedKg(by)}&nbsp;${unitWord(u)} since ${niceBack(all[0].d)}`;
+    const note = all.length < 2 ? `Measured ${dayWord(all[0].d)}` : Math.abs(by) < 0.05 ? `The same as on ${nice(all[0].d)}` : `${signedKg(by)}&nbsp;${unitWord(u)} since ${nice(all[0].d)}`;
     return sparkRow({ name: p.label, num: now.toFixed(1), unit: unitWord(u), vs, note });
   }).join('');
   const list = days
@@ -83,23 +83,21 @@ newDay.push((was, left) => {
 sheetView('tape', () => {
   const u = tapeUnit(S.prefs),
     has = T.day ? S.tape?.[T.day] : undefined;
-  const how = !T.fresh && document.querySelector<HTMLDetailsElement>('#sheet .tphow')?.open; // and what was opened
   if (!T.fresh) T.typed = typedNow() ?? T.typed; // a redraw keeps what is typed
   T.fresh = false;
-  const row = (p: (typeof TAPE)[number]) => {
+  const box = (p: (typeof TAPE)[number]) => {
     const last = tapeOf(S.tape, p.k).pop(),
       [lo, hi] = tapeRange(p, u),
       v = T.typed?.[p.k] ?? savedText(p.k, u);
-    return `<label class="tpr"><span>${p.label}</span><span class="tpbox"><input id="tp-${p.k}" name="${p.k}" type="number" inputmode="decimal" step="any" min="${lo}" max="${hi}" value="${esc(v)}"${last ? ` placeholder="${fromCm(last.cm, u)}"` : ''}><i>${unitWord(u)}</i></span></label>`;
+    return `<label>${p.label} (${unitWord(u)})<input id="tp-${p.k}" name="${p.k}" type="number" inputmode="decimal" step="any" min="${lo}" max="${hi}" value="${esc(v)}"${last ? ` placeholder="${fromCm(last.cm, u)}"` : ''}></label>`;
   };
   return {
     title: has ? 'Change body size' : 'Log body size',
     sub: has ? `For ${esc(dayWord(T.day))}` : 'Every 2 to 4 weeks is enough',
-    body: `${seg('tapeunit', [['cm', 'Centimetres'], ['in', 'Inches']], u, 'Unit')}
-  <form id="tform" data-form="tape" class="tpform" novalidate><p class="note">Fill in the ones you want.</p><details class="tphow"${how ? ' open' : ''}><summary>How to measure</summary><p class="note">Waist at the belly button, hips and chest at the widest point, arm and thigh halfway along. Hold the tape flat, not tight.</p></details>
-  ${TAPE.map(row).join('')}${has ? '' : `<label class="tpr tpday"><span>Date</span><input id="tp-date" name="date" type="date" value="${esc(T.typed?.date || today())}" max="${today()}" required></label>`}</form>
+    body: `${unsavedHtml('day’s sizes')}${seg('tapeunit', [['cm', 'Centimetres'], ['in', 'Inches']], u, 'Unit')}
+  <form data-form="tape" class="form" novalidate>${has ? '' : `<label class="full">Date<input id="tp-date" name="date" type="date" value="${esc(T.typed?.date || today())}" max="${today()}" required></label>`}${TAPE.map(box).join('')}
+  <p class="note full">Fill in the ones you want. Waist at the belly button, hips and chest at the widest point, arm and thigh halfway along. Hold the tape flat, not tight.</p><button class="btn wide full">Save</button></form>
   ${has ? `<div class="row del"><button class="ghost danger" data-act="tapedel">${isArmed('tapedel') ? 'Tap again to delete' : 'Delete this day’s sizes'}</button></div>` : ''}`,
-    foot: `<div class="fput">${unsavedHtml('day’s sizes') || '<button class="btn wide" form="tform">Save</button>'}</div>`,
   };
 });
 

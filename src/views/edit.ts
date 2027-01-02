@@ -1,20 +1,19 @@
 import { estNote } from '../estimate';
 import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, openSheet, render, renderSheet, save, setCloseGuard, sheet, sheetView, toast } from '../app';
-import { againFrom, applyDraft, draftChanged, draftOf, snapshotDraft, setDate, setGrams, setItem, setSlot, setTotal, setValue, type Draft } from '../entryedit';
+import { EDIT_DAYS_BACK, againFrom, applyDraft, draftChanged, draftOf, snapshotDraft, setDate, setGrams, setItem, setSlot, setTotal, setValue, type Draft } from '../entryedit';
 import { chipText, entryName, getFood, stepAmount } from '../foods';
 import { findEntry, removeEntry } from '../logic';
 import { factLine, gramsIssue, kcalIssue, macroFacts, movedLabel, typedGrams } from '../foodlog';
 import { I, META, macroIssue, val, type NKey } from '../nutrients';
-import { SLOT_NAME, type Slot } from '../state';
+import { SLOTS, SLOT_NAME, type Slot } from '../state';
 import { PLAN_FOODS, wholePieces } from '../data/plan';
-import { $, dayWord, esc, fmt, grams, minusSvg, num, plusSvg, timeLabel, today, xSvg } from '../util';
+import { $, addDays, dayWord, esc, fmt, grams, num, timeLabel, today, xSvg } from '../util';
 import { haptic } from '../native';
 import { refuse } from '../feedback';
 import { photoAt, smallPhoto } from '../photos';
-import { heroHtml, lineUrl } from './dishpic';
+import { lineUrl, withPic } from './dishpic';
 import { favButton, favTap } from './swipe';
-import { openAsking, saveFoot } from './unsaved';
-import { whenHtml } from './when';
+import { openAsking, unsavedHtml } from './unsaved';
 
 // The sheet for changing a food after it was logged: its name, how much, what was in a plan meal,
 // calories and macros, which meal, and the day and time. Nothing is saved until "Save changes".
@@ -50,7 +49,7 @@ export function openEntry(id: string) {
     void photoAt(pic, 'l').then((src) => {
       if (!src || D?.id !== id) return;
       photo = src;
-      const img = $<HTMLImageElement>('.ef .fhp.own');
+      const img = $<HTMLImageElement>('.ef .ftp');
       if (img) img.src = src;
       else if (sheet === 'edit') renderSheet();
     });
@@ -82,8 +81,10 @@ function shown(d: Draft, k: NKey): string {
 }
 
 function sumHtml(d: Draft) {
+  const when = d.date ? `${SLOT_NAME[d.slot]}, ${dayWord(d.date, today())}` : SLOT_NAME[d.slot];
   // With the amount box empty there is no amount yet, so there are no numbers either.
-  return `<p class="hnum num"><span class="big">${noAmount ? '–' : fmt(val(d.v, 'kcal'))}</span><small> kcal</small></p>
+  const hit = findEntry(d.id);
+  return `${hit ? favButton([hit.e], 'efav', !!(photo || lineUrl(hit.e))) : ''}<small>${esc(when)}</small><p class="hnum num"><span class="big">${noAmount ? '–' : fmt(val(d.v, 'kcal'))}</span><small> kcal</small></p>
   <p class="akmacl num">${noAmount ? 'Type the amount to see what is in it' : factLine(macroFacts(d.v))}</p>`;
 }
 
@@ -94,7 +95,7 @@ function field(d: Draft, k: NKey) {
 }
 
 /** Portions of the food this entry came from, when the app still knows it (recent foods, your foods, the database). */
-export function portionsOf(fid: number | string | null) {
+function portionsOf(fid: number | string | null) {
   if (fid == null) return [];
   const f = S.recent.find((x) => x.id === fid) ?? S.myFoods.find((x) => x.id === fid) ?? getFood(fid);
   return f?.portions ?? [];
@@ -117,7 +118,7 @@ const itemGives = (id: number | string, g: number) => {
   return `<b>${fmt(((v[0] ?? 0) * g) / 100)}</b><small>kcal, ${Math.round(((v[1] ?? 0) * g) / 100)}&nbsp;g protein</small>`;
 };
 const stepper = (act: string, box: string, k = '', what = '', least = false) =>
-  `<div class="estep"><button type="button" data-act="${act}" data-k="${k}-1" aria-label="Less${what}"${least ? ' disabled' : ''}>${minusSvg}</button>${box}<button type="button" data-act="${act}" data-k="${k}1" aria-label="More${what}">${plusSvg}</button></div>`;
+  `<div class="estep"><button type="button" data-act="${act}" data-k="${k}-1" aria-label="Less${what}"${least ? ' disabled' : ''}>−</button>${box}<button type="button" data-act="${act}" data-k="${k}1" aria-label="More${what}">+</button></div>`;
 
 function amountHtml(d: Draft, fid: number | string | null) {
   if (d.items) {
@@ -151,38 +152,30 @@ function body() {
   const d = D;
   const hit = d && findEntry(d.id);
   if (!d || !hit) return '<p class="empty">This food no longer exists.</p>';
-  return `<form id="eform" data-form="esave" class="ef" novalidate>
-  ${heroHtml(photo || lineUrl(hit.e), !!photo, 'esum', sumHtml(d))}
+  const t = today();
+  return `${unsavedHtml('food')}<form data-form="esave" class="ef" novalidate>
+  ${withPic(`<div class="card aitot" id="esum">${sumHtml(d)}</div>`, photo || lineUrl(hit.e))}
   <label>Name<input name="name" maxlength="80" autocomplete="off" value="${esc(d.name)}"></label>
   ${amountHtml(d, hit.e.fid)}
-  <h3 class="eh">Meal</h3>
-  ${whenHtml('emeal', d.slot, d.date, d.time, d.from)}
   <h3 class="eh">Nutrition</h3>
   <div class="evals">${MAIN.map((k) => field(d, k)).join('')}</div>
   <details class="emore"><summary>Micronutrients</summary><div class="evals">${MORE.map((k) => field(d, k)).join('')}</div></details>
   ${d.items ? '<p class="note" style="margin-top:6px">These update when you change a food above.</p>' : ''}
   ${d.est ? `<p class="note" style="margin-top:6px">${esc(estNote(d.est))}</p>` : ''}
-  <div class="row eacts"><button type="button" class="ghost" data-act="eagain">Log again today</button></div>
-  <div class="row del"><button type="button" class="ghost danger" data-act="edel">${isArmed('edel') ? 'Tap again to delete' : 'Delete'}</button></div>
+  <h3 class="eh">Meal</h3>
+  <div class="chips wrapc" role="group" aria-label="Meal">${SLOTS.map((s) => `<button type="button" class="chip" data-act="emeal" data-k="${s}" aria-pressed="${s === d.slot}">${SLOT_NAME[s]}</button>`).join('')}</div>
+  <div class="ewhen"><label>Date<input name="date" type="date" value="${d.date}" min="${addDays(t, -EDIT_DAYS_BACK)}" max="${t}" required></label><label>Time<input name="time" type="time" value="${d.time}" required></label></div>
+  <div class="esave"><button class="btn wide">Save changes</button></div>
+  <div class="row eacts"><button type="button" class="ghost" data-act="eagain">Log again today</button><button type="button" class="ghost danger" data-act="edel">${isArmed('edel') ? 'Tap again to delete' : 'Delete'}</button></div>
   </form>`;
 }
 
-/** The line under the sheet's title: the meal, the day and the time. */
-const whenOf = (d: Draft) => [SLOT_NAME[d.slot], d.date && dayWord(d.date, today()), timeLabel(d.time)].filter(Boolean).join(', ');
-sheetView('edit', () => {
-  const hit = D && findEntry(D.id);
-  return {
-    title: 'Edit food',
-    sub: D ? esc(whenOf(D)) : undefined,
-    side: hit ? favButton([hit.e], 'efav', true) : '',
-    body: body(),
-    foot: hit ? saveFoot('eform', 'food') : '',
-  };
-});
+sheetView('edit', () => ({ title: 'Edit food', sub: D ? esc(timeLabel(D.time)) : undefined, body: body() }));
 
+/** The time under the sheet's title. */
 function showTime() {
   const sub = $('.sheet-h p');
-  if (sub && D) sub.textContent = whenOf(D);
+  if (sub && D) sub.textContent = timeLabel(D.time);
 }
 
 /** After typing: bring the other boxes and the summary up to date without redrawing the box being typed in. */

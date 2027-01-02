@@ -44,9 +44,9 @@ export function removeFav(id: string): () => void {
     if (!favs().some((f) => f.id === id)) S.favs = [...favs().slice(0, at), gone, ...favs().slice(at)];
   };
 }
-/** Logs a favourite, several foods as one meal under its name. Given whole, it is logged even when it was taken out of the favourites meanwhile. */
-export function logFav(what: string | Fav, date: string, slot: Slot): Entry[] {
-  const f = favs().find((x) => x.id === (typeof what === 'string' ? what : what.id)) ?? (typeof what === 'string' ? undefined : what);
+/** Logs a favourite, several foods as one meal under its name. */
+export function logFav(id: string, date: string, slot: Slot): Entry[] {
+  const f = favs().find((x) => x.id === id);
   if (!f) return [];
   const t = logTime(date, slot),
     dish = f.es.length > 1 ? { id: uid(), n: f.name } : undefined;

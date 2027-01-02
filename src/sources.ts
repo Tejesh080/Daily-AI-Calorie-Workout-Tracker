@@ -67,7 +67,6 @@ export const EVERYDAY: readonly [name: string, g: number, called: string][] = [
 const LEAST = 0.08;
 /** What grows under the ground, and mushrooms, which Jain food leaves out. */
 const NOT_JAIN = /potato|carrot|mushroom/i;
-const NAMES = EVERYDAY.map((e) => e[0]);
 const EATEN: Record<Diet, string> = { veg: 'v', jain: 'v', egg: 've', nonveg: 'ven' };
 
 export interface Source {
@@ -79,7 +78,7 @@ export interface Source {
 }
 /** The everyday foods that give the most of a nutrient, best first, among those this person eats. None while the database is not read. */
 export function sourcesOf(key: NKey | 'omega3', target: number, diet: Diet, out: readonly string[] = [], most = 5): Source[] {
-  const db = namedFoods(NAMES),
+  const db = namedFoods(EVERYDAY.map((e) => e[0])),
     no = OUT.filter((o) => out.includes(o.k));
   return EVERYDAY.flatMap(([name, g, called]): Source[] => {
     const f = db.get(name),

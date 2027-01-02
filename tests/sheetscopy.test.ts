@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setState } from '../src/app';
 import { defaultState } from '../src/state';
-import { WORDS_ONLY } from '../src/views/pro';
 
 // Opening a sheet draws into the page, which a test has none of.
 vi.mock('../src/app', async (orig) => {
@@ -79,9 +78,7 @@ describe('the small sheets', () => {
     const s = read('ai');
     expect(s).toContain('placeholder="Type or say what you ate"');
     expect(s).not.toContain('For example: 2 rotis, a bowl');
-    // One sentence for it, wherever words can be sent: under the field of the log sheet, on the describe screen, while it reads, on the offer.
-    expect(WORDS_ONLY).toBe('Only your words go to the AI, never your name or weight.');
-    for (const f of ['ai', 'food', 'pro']) expect(read(f), f).toContain('WORDS_ONLY');
+    expect(s).toContain('Only your words go to the AI, never your name or weight.');
     expect(s).not.toContain('Only what you type is sent');
     expect(s).toContain('e.g. It was 2 rotis, not 3');
     expect(s).not.toContain('415 g');

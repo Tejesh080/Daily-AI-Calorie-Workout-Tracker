@@ -14,11 +14,11 @@ import { progressAll } from './progressall';
 // people to take "the next dumbbell" for calf raises and to put "a plate on your back" in a wall sit, said "No new
 // bests" after more push-ups than ever, and its exercises were missing wherever only the gym list was read.
 
-let lookAt: typeof import('../src/views/setstage').lookAt, train: typeof import('../src/views/train'), progress: typeof import('../src/views/progress');
+let wideOpen: typeof import('./wideopen').wideOpen, train: typeof import('../src/views/train'), progress: typeof import('../src/views/progress');
 beforeAll(async () => {
   vi.stubGlobal('document', { addEventListener: () => {} });
   train = await import('../src/views/train');
-  ({ lookAt } = await import('../src/views/setstage'));
+  ({ wideOpen } = await import('./wideopen'));
   progress = await import('../src/views/progress');
   vi.unstubAllGlobals();
 });
@@ -34,14 +34,13 @@ const past = (id: string, ago: number, plan: Session['plan'], ex: Session['ex'],
   const date = addDays(t, -ago);
   return { id, day: 'HA', date, name, plan, ex, t0: Date.parse(date + 'T18:00'), t1: Date.parse(date + 'T18:25'), done: 1 };
 };
-/** One exercise on show in a workout that is open now. */
+/** The card of one exercise in a workout that is open now. */
 const card = (plan: NonNullable<Session['plan']>, k: string, kg: number | '' = '') => {
   const s: Session = { id: 'now', day: 'HA', date: t, name: 'Home A', plan, t0: Date.now(), done: 0, ex: Object.fromEntries(plan.map((x) => [x[0], open(x[1], x[0] === k ? kg : '')])) };
   S.lifts.now = s;
   S.active = 'now';
-  lookAt(s, k);
-  const h = train.vSession(s);
-  return h.slice(h.indexOf(`id="ex-${k}"`)).split('<div class="smore">')[0];
+  const h = wideOpen(s);
+  return h.slice(h.indexOf(`id="ex-${k}"`)).split(/<div class="ex(?: [a-z ]+)?" id=/)[0];
 };
 
 describe('what to do next time', () => {
@@ -53,7 +52,7 @@ describe('what to do next time', () => {
     expect(card(plan, 'calf')).not.toMatch(/<span>kg|\|kg"/); // no box for kilos where nothing is weighed
     expect(card(plan, 'calf')).toContain('data-act="addkg" data-k="calf"');
     S.lifts.p = past('p', 7, plan, { calf: sets(3, 10, 20), wallsit: sets(3, '', 45) }, 'Home B');
-    expect(card(plan, 'calf')).toContain('<span>kg<span class="sr">, if any</span></span></label>'); // some was hung on last time
+    expect(card(plan, 'calf')).toContain('<span>kg, if any</span>'); // some was hung on last time
     expect(card(plan, 'wallsit')).toContain('Today, try 10 s longer<');
     for (const k of ['pullup', 'bss', 'knee', 'calf']) {
       S.lifts = { p: past('p', 7, [[k, 2, '8-12', 90]], { [k]: sets(2, '', 12) }) };
@@ -64,7 +63,7 @@ describe('what to do next time', () => {
     S.lifts.p = past('p', 7, [['pushup', 3, '5-15', 60]], { pushup: sets(3, 10, 15) });
     const c = card([['pushup', 3, '5-15', 60]], 'pushup', 10);
     expect(c).toContain('Today, try 2.5 kg more');
-    expect(c).toContain('Use 12.5&nbsp;kg<span class="sr"> for all sets</span></button>');
+    expect(c).toContain('Use 12.5&nbsp;kg for all sets');
     expect(c).not.toContain('harder version');
   });
   it('asks for no dumbbell on a barbell lift, and no plate on the back in a hold', () => {

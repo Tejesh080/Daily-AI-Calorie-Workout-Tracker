@@ -1,4 +1,3 @@
-import { numEms } from '../src/views/todaybits';
 import { picOf } from '../src/moves/pics';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACT, ARM_MIN_MS, ARM_MS, S, disarm, setState } from '../src/app';
@@ -90,13 +89,13 @@ describe('last time and next time on an exercise card', () => {
   it('offers the heavier weight for every set in one tap once the top of the range was reached', async () => {
     S.lifts.p1 = past({ bench: sets(4, 62.5, 8) });
     const html = await show(session({ bench: todo(4, 62.5) }, bench));
-    expect(html).toMatch(/<button class="chip"[^>]*data-act="usekg" data-k="bench\|65">Use 65&nbsp;kg<span class="sr"> for all sets<\/span><\/button>/);
+    expect(html).toMatch(/<button class="chip"[^>]*data-act="usekg" data-k="bench\|65">Use 65&nbsp;kg for all sets<\/button>/);
   });
 
   it('offers 5 kg more when every set had reps to spare, and only for the sets left once one is done', async () => {
     S.lifts.p1 = past({ bench: sets(4, 62.5, 8, 2) });
     const html = await show(session({ bench: [{ kg: 62.5, r: 8, ok: 1 }, ...todo(3, 62.5)] }, bench));
-    expect(html).toContain('data-k="bench|67.5">Use 67.5&nbsp;kg<span class="sr"> for the sets left</span></button>');
+    expect(html).toContain('data-k="bench|67.5">Use 67.5&nbsp;kg for the sets left</button>');
   });
 
   it('offers no weight once the sets left already have it, or when the advice is not to add weight', async () => {
@@ -131,36 +130,21 @@ describe('after a set is ticked', () => {
     expect(progressCard({ ...all, t1: Date.now(), done: 1 })).toContain('data-act="finish">Save changes</button>');
   });
 
-  // In progress, a done set says it in words under the coach; one opened again to fix it has it under the set number (31 December 2026).
-  const onStage = async (s: Session, k: string, i: number) => {
-    const { lookAt } = await import('../src/views/setstage');
-    lookAt(s, k, i);
-    return show(s);
-  };
-
-  it('shows how many more were possible on a done set, with a button that asks again', async () => {
-    const s = session({ bench: [{ kg: 60, r: 8, ok: 1, rir: 2 }, { kg: 60, r: '', ok: 0 }] }, bench);
-    const html = await onStage(s, 'bench', 0);
-    expect(html).toContain('<span>Set 1 is done. You could do 2 more.</span>');
-    expect(html).toContain('data-act="rirask" data-k="bench|0">Change</button>');
-    expect(html.match(/data-act="rirask"/g)).toHaveLength(1);
-    // A set not done yet has nothing to answer.
-    expect(await onStage(s, 'bench', 1)).not.toContain('data-act="rirask"');
+  it('shows how many more were possible under the set number, as a button that asks again', async () => {
+    const html = await show(session({ bench: [{ kg: 60, r: 8, ok: 1, rir: 2 }, { kg: 60, r: '', ok: 0 }] }, bench));
     // Its spoken name, "Set 1 2 more. Change how many more you could do", holds the words on it in the same order.
-    const old = await show({ ...s, done: 1 });
-    expect(old).toContain('<button class="setn" data-act="rirask" data-k="bench|0"><span class="sr">Set </span>1 <small>2 more</small><span class="sr">. Change how many more you could do</span></button>');
-    expect(old.match(/data-act="rirask"/g)).toHaveLength(1);
+    expect(html).toContain('<button class="setn" data-act="rirask" data-k="bench|0"><span class="sr">Set </span>1 <small>2 more</small><span class="sr">. Change how many more you could do</span></button>');
+    // A set not done yet has nothing to answer.
+    expect(html.match(/data-act="rirask"/g)).toHaveLength(1);
   });
 
   it('lets a done set be answered later, and asks again with the answer given pressed', async () => {
     const two = [{ kg: 60, r: 8, ok: 1 as const }, { kg: 60, r: 8, ok: 1 as const, rir: 2 }];
-    const s = session({ bench: [...two, { kg: 60, r: '', ok: 0 as const }] }, bench);
-    expect(await onStage(s, 'bench', 0)).toContain('data-act="rirask" data-k="bench|0">How many more?</button>');
-    expect(await show({ ...s, done: 1 })).toContain('<button class="setn" data-act="rirask" data-k="bench|0"><span class="sr">Set </span>1<span class="sr">. Say how many more you could do</span></button>');
+    const html = await show(session({ bench: [...two, { kg: 60, r: '', ok: 0 as const }] }, bench));
+    expect(html).toContain('<button class="setn" data-act="rirask" data-k="bench|0"><span class="sr">Set </span>1<span class="sr">. Say how many more you could do</span></button>');
     // A timed hold asks nothing, so its number stays plain.
-    const hold = session({ plank: [{ kg: '', r: 40, ok: 1 }] }, [['plank', 1, '30-45s', 60]]);
-    expect(await onStage(hold, 'plank', 0)).not.toContain('data-act="rirask"');
-    expect(await show({ ...hold, done: 1 })).not.toContain('data-act="rirask"');
+    const plank = await show(session({ plank: [{ kg: '', r: 40, ok: 1 }] }, [['plank', 1, '30-45s', 60]]));
+    expect(plank).not.toContain('data-act="rirask"');
     // Asked again, the answer it has is pressed, and only that one.
     const { rirAsk } = await import('../src/views/train');
     const again = rirAsk('bench', 1, two[1]);
@@ -255,7 +239,7 @@ describe('the Train screen between workouts', () => {
     S.lifts = {};
     const html = vTrain();
     expect(html).not.toContain('about an hour');
-    expect(html).toContain('<b>Chest and back, heavier</b><small class="num">7 exercises, about\u00a050\u00a0min</small>');
+    expect(html).toContain('<b>Chest and back, heavier</b><span class="num">7 exercises, about&nbsp;50&nbsp;min</span>');
     expect(sessionMinutes([])).toBe(0);
     // An empty session of the person's own has no time to give.
     S.prog = defaultProgramme();
@@ -462,7 +446,7 @@ describe('the finish sheet', () => {
     const { title, body } = doneSheet(now);
     expect(title).toContain('done');
     expect(body).toMatch(/<div class="finmap"><span class="bmap big" aria-hidden="true"><i class="fr"><i style="--x:1;--o:1\.00"><\/i>/); // the chest, most of all
-    expect(body).toMatch(/<span class="fintick[^"]*" aria-hidden="true"><svg/);
+    expect(body).toMatch(/<span class="fintick" aria-hidden="true"><svg/);
     expect(body).toContain('class="wk tw finwk"');
     expect(body).toMatch(/\d workouts? in the last 7 days/);
     expect(body).toContain('class="r did"');
@@ -488,7 +472,7 @@ describe('a past workout', () => {
     };
     const html = pastSets(s);
     expect(html).toContain('dstats');
-    expect(html).toContain(`--n:3;--w:${numEms('1,230')}"`); // "1,230" is the longest of "3", "45" and "1,230"
+    expect(html).toContain('--n:3;--w:2.74"'); // "1,230" is the longest of "3", "45" and "1,230"
     expect(html).toContain('>kg in total<');
     expect(html).toContain('<b>Barbell bench press</b><span class="num">100&nbsp;kg&nbsp;×&nbsp;6, 105&nbsp;kg&nbsp;×&nbsp;6</span>');
     expect(html).not.toContain('×&nbsp;5');
@@ -504,7 +488,7 @@ describe('a finished exercise folds', () => {
   ];
   const card = async (ex: Session['ex']) => {
     const { vSession } = await import('../src/views/train');
-    const s: Session = { ...session(ex, plan), done: 1 }; // opened again to fix it: one in progress shows one set at a time (31 December 2026)
+    const s = session(ex, plan);
     S.lifts.s1 = s;
     S.active = 's1';
     return { html: vSession(s), s };
@@ -525,16 +509,6 @@ describe('a finished exercise folds', () => {
     expect(c).not.toContain('>Add set<');
     expect(c).not.toContain('<button class="ghost"');
     expect(c).not.toMatch(/<button[^>]*>(?:(?!<\/button>)[\s\S])*<button/);
-  });
-
-  it('is ticked on its small picture in a workout in progress, and its sets still say what they were', async () => {
-    const { vSession } = await import('../src/views/train');
-    const { lookAt } = await import('../src/views/setstage');
-    const s = opened(session({ bench: done(2), squat: empty(2) }, plan));
-    lookAt(s, 'bench');
-    const html = vSession(s);
-    expect(html).toMatch(/<button class="fin" data-act="exat" data-k="bench"[^]*?1 of 2: Barbell bench press, done<\/span>/);
-    expect(html.match(/<small class="num"><span>60 <\/span><span>× 8<\/span><\/small>/g)).toHaveLength(2);
   });
 
   it('opens back to full size with a Close link, and folds again', async () => {
@@ -565,18 +539,18 @@ describe('the small picture of an exercise', () => {
     expect(css).toMatch(/\.player\{[^}]*border-radius:var\(--rm\)/);
   });
 
-  it('is hidden from a screen reader, one for each exercise to move between them, with the coach at work once', async () => {
+  it('puts a hidden 44 px thumbnail beside the name of an open exercise card', async () => {
     const { vSession } = await import('../src/views/train');
-    const s = opened(
-      session({ bench: empty(1), 'u:Goblet squat': empty(1) }, [
-        ['bench', 1, '5-8', 150],
-        ['u:Goblet squat', 1, '8-12', 90],
-      ]),
-    );
+    const s = session({ bench: empty(1), 'u:Goblet squat': empty(1) }, [
+      ['bench', 1, '5-8', 150],
+      ['u:Goblet squat', 1, '8-12', 90],
+    ]);
+    S.lifts.s1 = s;
+    S.active = 's1';
     const html = vSession(s);
     const thumbs = html.match(/<span (?:data-\w+="[^"]*" )*class="exthumb"[^>]*>/g) ?? [];
-    expect(thumbs).toHaveLength(2);
-    expect(html.match(/class="exstage"/g)).toHaveLength(1);
+    expect(thumbs).toHaveLength(1); // the one to do now has the coach at work over it
+    expect(html).toContain('class="exstage"');
     for (const t of thumbs) expect(t).toContain('aria-hidden="true"');
     expect(html).toContain(`src="${picOf('goblet')}"`); // one of your own whose name says which movement it is
   });
@@ -589,7 +563,6 @@ describe('the small picture of an exercise', () => {
     ]);
     S.lifts.s1 = s;
     S.active = 's1';
-    s.done = 1;
     const html = vSession(s);
     const fold = html.match(/<div class="ex fin fold[\s\S]*?<\/button><\/div>/)?.[0] ?? '';
     expect(fold).toContain('data-act="exopen"');

@@ -48,7 +48,7 @@ const { againFrom, copyMeal, draftOf } = await import('../src/entryedit');
 const { clearPhone } = await import('../src/clear');
 const ai = await import('../src/ai');
 const view = await import('../src/views/ai');
-const { mealFoods } = await import('../src/views/today');
+const { mealRow } = await import('../src/views/today');
 const { mealRows } = await import('../src/views/foodlog');
 await import('../src/views/mealphoto');
 
@@ -272,8 +272,8 @@ describe('on screen', () => {
   it('stands before the meal on Today and in the food log, once for a meal of several foods', async () => {
     const dish = { id: 'd1', n: 'Rajma chawal' };
     await kept(food('a', { dish }), food('b', { name: 'Rice', dish }));
-    if (!mealFoods(T)) press('mealopen', 'l');
-    for (const html of [mealFoods(T), mealRows(day())]) {
+    if (!mealRow(T, 'l').includes('mfoods')) press('mealopen', 'l');
+    for (const html of [mealRow(T, 'l'), mealRows(day())]) {
       expect(html.match(/data-act="photo"/g)).toHaveLength(1);
       expect(html).toMatch(/<img src="data:image\/jpeg;base64,W192"[^>]* alt=""/);
       expect(words(html)).toContain('Photo of Rajma chawal');

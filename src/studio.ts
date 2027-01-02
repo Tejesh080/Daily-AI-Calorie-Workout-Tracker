@@ -78,8 +78,6 @@ void main(){
 #endif
   vec3 o=c*dif*mix(ao*ao,ao,.35)+(sharp*s1+wide*s2)*open;
   o+=lime*lit*(1.-deep)*.05*T.y;
-  // He stands on a coloured wall, not in the dark: the dull metal a little lighter, and light from the window along his edge.
-  o*=mix(1.22,1.,lit); o+=vec3(.20,.19,.175)*pow(1.-max(n.z,0.),2.)*soft(dot(n,vec3(-.8,.55,.23)),.35)*open*mix(1.,.3,lit);
   o*=1.05; float m=max(o.r,max(o.g,o.b)); if(m>.62) o=mix(o*((.62+.38*(1.-exp(-(m-.62)/.38)))/m),vec3(.62+.38*(1.-exp(-(m-.62)/.38))),smoothstep(1.1,3.2,m)*.6);
   gl_FragColor=vec4(pow(o,vec3(.4545)),1.);
 }`;

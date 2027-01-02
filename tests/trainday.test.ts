@@ -162,7 +162,7 @@ describe('a workout put together from the search', () => {
     tap('exto', 'squat');
     tap('exto', 'squat'); // out again
     expect(S().active).toBeNull();
-    expect(train.newSheet().foot).toContain('Start with 2 exercises');
+    expect(train.newSheet().body).toContain('Start with 2 exercises');
     tap('startown');
     const s = cur();
     expect([s.day, s.date, s.name]).toEqual(['own', T, ownName(s.plan!)]);
@@ -179,14 +179,14 @@ describe('a workout put together from the search', () => {
     expect(cur().id).not.toBe(a.id);
     expect(S().lifts[a.id].ex.curl[0]).toEqual(set(10, 12));
     S().active = null;
-    expect(train.vTrain()).toContain(`data-act="wkopen" data-k="UA"><span><b>${programme().s.UA.t}</b>`);
+    expect(train.vTrain()).toContain(`<small>Next in your plan</small><b>${programme().s.UA.t}</b>`);
   });
   it('is for the day that is looked at', () => {
     tap('trday', AGO);
     tap('picknew');
     expect(train.newSheet().sub).toMatch(/^For /);
     tap('exto', 'bench');
-    expect(train.newSheet().foot).toContain('Log 1 exercise for ');
+    expect(train.newSheet().body).toContain('Log 1 exercise for ');
     tap('startown');
     expect(cur().date).toBe(AGO);
   });
@@ -228,14 +228,14 @@ describe('Do it again', () => {
 describe('an open workout', () => {
   it('can be left to look at the rest of Train, and says how to go back to it', () => {
     tap('exlog', 'bench');
-    expect(train.vTrain()).toContain('data-act="tickset" data-k="bench|0">Set 1 done</button>');
+    expect(train.vTrain()).toContain('class="card hero sprog"');
     tap('traway');
     const h = train.vTrain();
     expect(h).toContain('In progress: ');
     expect(h).toContain('data-act="trback">Go back to it</button>');
     expect(inProgress()).not.toBeNull();
     tap('trback');
-    expect(train.vTrain()).toContain('data-act="tickset" data-k="bench|0">Set 1 done</button>');
+    expect(train.vTrain()).toContain('class="card hero sprog"');
   });
 });
 

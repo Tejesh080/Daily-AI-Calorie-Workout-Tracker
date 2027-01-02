@@ -122,10 +122,10 @@ describe('the time of a meal the AI read', () => {
     at('14:00');
     check([row()], { slot: 'd', date: SAT, title: '' });
     change('date', FRI);
-    expect(read(page.html())).toMatch(/Add [\d,]+ calories ?to yesterday’s dinner/);
+    expect(read(page.html())).toContain('Add to yesterday’s dinner');
     expect(page.html()).not.toMatch(/name="time" type="time" value="14:00"/);
     change('date', '2027-01-05'); // a day to come is refused
-    expect(read(page.html())).toMatch(/Add [\d,]+ calories ?to yesterday’s dinner/);
+    expect(read(page.html())).toContain('Add to yesterday’s dinner');
     tap('aisave');
     expect(day(FRI)).toHaveLength(1);
   });

@@ -52,7 +52,7 @@ describe('Settings Daily goals card', () => {
     s.prefs.stepGoal = 7000;
     setState(s);
     const h = vSettings();
-    const a = h.indexOf('data-form="targets" class="card form tgrid"'), b = h.indexOf('data-form="goals" class="card form"'), c = h.indexOf('id="dietl"');
+    const a = h.indexOf('data-form="targets" class="card form"'), b = h.indexOf('data-form="goals" class="card form"'), c = h.indexOf('id="dietl"');
     expect(a).toBeGreaterThan(0);
     expect(b).toBeGreaterThan(a);
     expect(c).toBeGreaterThan(b);

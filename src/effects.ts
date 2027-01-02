@@ -16,23 +16,15 @@ const q = <T extends HTMLElement = HTMLElement>(s: string) => document.querySele
 const mid = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
-// ---------- food goes into the tube ----------
-/** Foods that fly one behind the other: more than these, and the last would come after the numbers. */
-const MOST_FLY = 5,
-  APART = 60;
-/** What was tapped last: the food's picture, or where the finger was. For the button under a thali, every food that lies on it. */
-let from: { foods: { src: string; at: DOMRect }[]; t: number } | null = null;
+// ---------- food lands in the ring ----------
+/** What was tapped last: the food's picture, or where the finger was. */
+let from: { src: string; at: DOMRect; t: number } | null = null;
 export function noteFood(el: Element | null | undefined) {
   if (!el || reduced() || typeof el.getBoundingClientRect !== 'function') return;
-  const page = el.closest?.('.sheet-p'),
-    laid = page && el.closest('.sheet-f') ? [...page.querySelectorAll<HTMLImageElement>('.laid:not(.off) img')] : [];
-  const near = el.querySelector?.('img') ?? el.closest?.('.xlook')?.querySelector<HTMLImageElement>('.xdish.on img') ?? el.closest?.('li,.mfood')?.querySelector('img') ?? page?.querySelector<HTMLImageElement>('.sheet-b img:not(.thp)');
-  const seen = (img: HTMLImageElement) => {
-    const at = img.getBoundingClientRect();
-    return at.width > 0 && at.bottom > 0 && at.top < innerHeight ? [{ src: img.currentSrc || img.src || '', at }] : [];
-  };
-  const foods = (laid.length ? laid : near ? [near] : []).flatMap(seen).slice(-MOST_FLY);
-  from = { foods: foods.length ? foods : [{ src: '', at: el.getBoundingClientRect() }], t: performance.now() };
+  const near = el.querySelector?.('img') ?? el.closest?.('li,.xcard,.fadded,.mfood')?.querySelector('img') ?? el.closest?.('.sheet-p')?.querySelector('.sheet-b img');
+  const seen = near && near.getBoundingClientRect();
+  const pic = seen && seen.width > 0 && seen.bottom > 0 && seen.top < innerHeight ? near : null;
+  from = { src: pic?.currentSrc || pic?.src || '', at: (pic ?? el).getBoundingClientRect(), t: performance.now() };
 }
 /** Something round goes out from where the food landed. */
 function ripple(at: { x: number; y: number }, r: number, color: string) {
@@ -46,74 +38,53 @@ function ripple(at: { x: number; y: number }, r: number, color: string) {
 /** What takes the food gives a little under it. */
 const gulp = (el: HTMLElement, by = 1.09) => void el.animate([{ transform: 'none' }, { transform: `scale(${by})`, offset: 0.3 }, { transform: 'scale(.985)', offset: 0.65 }, { transform: 'none' }], { duration: 380, easing: 'ease-out' });
 
-/** The way from `a` to `b` in an arc towards `c`, as places seen from `a`. */
-function arc(a: { x: number; y: number }, b: { x: number; y: number }, c: { x: number; y: number }) {
-  return Array.from({ length: 13 }, (_, i) => {
-    const t = i / 12, u = 1 - t; // prettier-ignore
-    return { t, x: u * u * a.x + 2 * u * t * c.x + t * t * b.x - a.x, y: u * u * a.y + 2 * u * t * c.y + t * t * b.y - a.y };
-  });
-}
-/** One more of a food that lies on the thali already. */
-export const gulpAt = (el: Element | null | undefined) => void (can(el) && gulp(el, 1.12));
-/** A food that was taken goes from the picture it was tapped on, over in an arc, to its place on the thali, which it has already (`el`). */
-export function layDown(el: HTMLElement | null, was: DOMRect | undefined) {
-  if (!can(el) || !was?.width) return;
-  const now = el.getBoundingClientRect(),
-    a = mid(was),
-    b = mid(now);
-  if (!now.width || now.bottom < 0 || now.top > innerHeight) return;
-  const own = el.style.transform,
-    k = was.width / now.width;
-  el.classList.add('fly');
-  const go = el.animate(
-    arc(a, b, { x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) - 60 }).map(({ t, x, y }) => ({ transform: `translate(${(a.x + x - b.x).toFixed(1)}px,${(a.y + y - b.y).toFixed(1)}px) ${own} scale(${(k + (1 - k) * t).toFixed(3)})` })),
-    { duration: FLY, easing: 'cubic-bezier(.45,.05,.35,1)' },
-  );
-  go.onfinish = go.oncancel = () => el.classList.remove('fly');
-}
-
 /**
- * Food was logged: its picture flies in an arc to where its calories are counted, and only then the liquid rises and the
- * numbers run (`body.late`). To the end of the liquid while the tube is in sight, to the small one in the header when it has
- * been scrolled away, and to the Today tab from any other screen. The foods of a thali go one behind the other.
+ * Food was logged: its picture flies in an arc to where its calories are counted, and only then the ring closes, the number
+ * runs and the bars grow (`body.late`). To the ring while it is in sight, to the small one in the header when the card has
+ * been scrolled away, to the Today tab from any other screen, and to the running total while the log sheet stays open.
  */
 export function land() {
   const f = from;
   from = null;
-  if (!f || reduced() || performance.now() - f.t > 1000 || !f.foods[0].at.width || !can(document.body)) return;
+  if (!f || reduced() || performance.now() - f.t > 1000 || !f.at.width || !can(document.body)) return;
   document.body.classList.add('late');
   setTimeout(() => document.body.classList.remove('late'), FLY);
   requestAnimationFrame(() => {
-    const liquid = document.body.dataset.tab === 'today' ? q('#view .hero .tube.thick>i[data-tw]') : null,
+    const open = q('#sheet .sheet-bg:not(.out) .sheet-p'),
+      total = open && q('#sheet .fadded'),
+      ring = document.body.dataset.tab === 'today' ? q('#view .hero .cring') : null,
       small = q('#tpill .mini');
-    if (q('#sheet .sheet-bg:not(.out) .sheet-p')) return;
+    if (open && !total) return;
     const top = q('.top')?.getBoundingClientRect().bottom ?? 0,
       inSight = (el: HTMLElement | null) => !!el && el.getBoundingClientRect().top > top - 20 && el.getBoundingClientRect().bottom < innerHeight - 60;
-    const to = inSight(liquid) ? liquid : small && small.style.visibility === 'visible' ? small : q('.tabs a[data-k="today"] svg');
+    const to = total ?? (inSight(ring) ? ring : small && small.style.visibility === 'visible' ? small : q('.tabs a[data-k="today"] svg'));
     if (!can(to)) return;
     const end = to.getBoundingClientRect(),
-      b = to === liquid ? { x: Math.max(end.left + end.height / 2, end.right - end.height / 2), y: end.top + end.height / 2 } : mid(end);
-    f.foods.forEach(({ src, at }, i) => {
-      const a = mid(at),
-        size = src ? Math.min(at.width, 220) : 18,
-        el = document.createElement(src ? 'img' : 'i');
-      if (src) Object.assign(el, { src, alt: '' });
-      el.className = 'fxfood';
-      el.style.cssText = `left:${a.x - size / 2}px;top:${a.y - size / 2}px;width:${size}px;height:${size}px`;
-      document.body.append(el);
-      // Up and over: the way bends to the side of the screen that is further from the line between the two.
-      const c = { x: (a.x + b.x) / 2 + (a.x < innerWidth / 2 ? -1 : 1) * 40, y: Math.min(a.y, b.y) - 70 },
-        less = (src ? 26 : 10) / size;
-      const steps = arc(a, b, c).map(({ t, x, y }) => ({ transform: `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${(1 + (less - 1) * t).toFixed(3)})`, borderRadius: `${Math.round(18 + 32 * t)}%`, opacity: t === 1 ? 0.2 : 1 }));
-      const go = el.animate(steps, { duration: FLY, delay: i * APART, easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'backwards' });
-      go.onfinish = go.oncancel = () => {
-        el.remove();
-        // The liquid takes it without a sign of its own: it rises.
-        if (!to.isConnected || to === liquid || i) return;
-        gulp(to, 1.16);
-        ripple(mid(to.getBoundingClientRect()), Math.max(18, end.width / 2), 'var(--eaten)');
-      };
+      a = mid(f.at),
+      b = total ? { x: end.left + 30, y: end.top + end.height / 2 } : mid(end),
+      size = f.src ? Math.min(f.at.width, 220) : 18;
+    const el = document.createElement(f.src ? 'img' : 'i');
+    if (f.src) (el as HTMLImageElement).src = f.src;
+    if (f.src) (el as HTMLImageElement).alt = '';
+    el.className = 'fxfood';
+    el.style.cssText = `left:${a.x - size / 2}px;top:${a.y - size / 2}px;width:${size}px;height:${size}px`;
+    document.body.append(el);
+    // Up and over: the way bends to the side of the screen that is further from the line between the two.
+    const c = { x: (a.x + b.x) / 2 + (a.x < innerWidth / 2 ? -1 : 1) * 40, y: Math.min(a.y, b.y) - 70 },
+      small2 = (f.src ? 26 : 10) / size;
+    const steps = Array.from({ length: 13 }, (_, i) => {
+      const t = i / 12, u = 1 - t; // prettier-ignore
+      const x = u * u * a.x + 2 * u * t * c.x + t * t * b.x - a.x,
+        y = u * u * a.y + 2 * u * t * c.y + t * t * b.y - a.y;
+      return { transform: `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${(1 + (small2 - 1) * t).toFixed(3)})`, borderRadius: `${Math.round(18 + 32 * t)}%`, opacity: i === 12 ? 0.2 : 1 };
     });
+    const go = el.animate(steps, { duration: FLY, easing: 'cubic-bezier(.45,.05,.35,1)' });
+    go.onfinish = go.oncancel = () => {
+      el.remove();
+      if (!to.isConnected) return;
+      gulp(to, to === ring ? 1.06 : 1.16);
+      if (!total) ripple(mid(to.getBoundingClientRect()), Math.max(18, end.width / 2), 'var(--eaten)');
+    };
   });
 }
 
@@ -137,18 +108,18 @@ export function glide(root: ParentNode | null, was: Map<string, number>) {
   });
 }
 /** What is under a row that was just opened: it unrolls as the rows below make room, its lines one after the other. */
-export function unroll(el: Element | null | undefined) {
-  if (!can(el)) return;
-  el.animate([{ clipPath: 'inset(0 0 100% 0 round 28px)' }, { clipPath: 'inset(0 0 0 0 round 28px)' }], { duration: 300, easing: OUT });
-  el.querySelectorAll<HTMLElement>('.mfoods').forEach((rows) => {
-    [...rows.children].slice(0, 8).forEach((x, i) => (x as HTMLElement).animate([{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: i * 28, easing: OUT, fill: 'backwards' }));
+export function unroll(li: Element | null | undefined) {
+  if (!can(li)) return;
+  li.querySelectorAll<HTMLElement>('.mfoods').forEach((el) => {
+    el.animate([{ clipPath: 'inset(0 -20px 100% -20px)' }, { clipPath: 'inset(0 -20px 0 -20px)' }], { duration: GLIDE, easing: OUT });
+    [...el.children].slice(0, 8).forEach((x, i) => (x as HTMLElement).animate([{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: i * 28, easing: OUT, fill: 'backwards' }));
   });
 }
 
-// ---------- what is left stays in sight ----------
+// ---------- the calorie card goes with the page ----------
 /**
- * As the number goes under the header, what is left of the day comes up in the header beside the settings, so it is in sight
- * while the meals are gone through.
+ * The card draws back a little as it goes under the header, and what is left of the day comes up in the header beside the
+ * settings, so it is in sight while the meals are gone through.
  */
 export function follow() {
   const small = q('#tpill .mini'),
@@ -159,26 +130,29 @@ export function follow() {
     p = clamp((edge + 6 - num.top) / Math.max(1, num.height * 0.7), 0, 1);
   small.style.visibility = p > 0.02 ? 'visible' : 'hidden';
   small.style.opacity = p.toFixed(3);
-  if (reduced()) return;
+  if (reduced() || card.dataset.held) return;
   small.style.transform = `translateY(${((1 - p) * 22).toFixed(1)}px) scale(${(0.9 + 0.1 * p).toFixed(3)})`;
+const lies = card.offsetTop + ((card.offsetParent as HTMLElement | null)?.offsetTop ?? 0) - scrollY,
+    under = clamp((edge - lies) / Math.max(1, card.offsetHeight), 0, 1);
+  card.style.transform = under > 0 ? `scale(${(1 - 0.06 * under).toFixed(4)})` : '';
 }
 
-// ---------- another day, by pulling ----------
+// ---------- another day, by pulling the card ----------
 interface Days {
   has(by: -1 | 1): boolean;
-  /** The calories of that day, standing still. */
+  /** The card of that day, standing still. */
   card(by: -1 | 1): { html: string; keep(): void };
   go(by: -1 | 1): void;
 }
 /**
- * The calories are pulled to the side and those of the day before or after come along beside them. Let go past a quarter of the
- * way, or with a flick, that day is the one on screen.
+ * The card is pulled to the side and the day before or after comes along beside it, each turned a little away from the middle,
+ * like cards in a round. Let go past a quarter of the way, or with a flick, that day is the one on screen.
  */
 export function pullDays({ has, card: other, go }: Days) {
   let card: HTMLElement | null = null, next: HTMLElement | null = null, side: -1 | 1 = 1, keep = () => {}, x0 = 0, y0 = 0, x = 0, t0 = 0, on = false; // prettier-ignore
-  const lie = (dx: number) => `translateX(${dx.toFixed(1)}px)`;
+  const lie = (dx: number) => `perspective(1100px) translateX(${dx.toFixed(1)}px) rotateY(${clamp(dx / 16, -20, 20).toFixed(2)}deg)`;
   const by = (): -1 | 1 => (x > 0 ? -1 : 1);
-  const far = (c: HTMLElement) => c.offsetWidth + 32;
+  const far = (c: HTMLElement) => c.offsetWidth + 14;
   /** Puts the other day beside the card, on the side that is being pulled open. */
   const beside = (c: HTMLElement) => {
     if (next && side === by()) return;
@@ -213,6 +187,7 @@ export function pullDays({ has, card: other, go }: Days) {
       if (Math.abs(e.clientY - y0) > 12) return void (card = null); // the page is being scrolled
       if (Math.abs(dx) < 12) return;
       on = true;
+      card.dataset.held = '1';
       document.body.classList.add('pulling');
     }
     x = dx - Math.sign(dx) * 12;
@@ -237,6 +212,7 @@ export function pullDays({ has, card: other, go }: Days) {
     next = null;
     const done = () => {
       document.body.classList.remove('pulling');
+      delete c.dataset.held;
       c.style.transform = '';
       n?.remove();
       if (!turn) return;
@@ -264,22 +240,6 @@ export function burst(el: Element | null | undefined, color = 'var(--pro)') {
   if (!can(el)) return;
   const r = el.getBoundingClientRect();
   if (r.width) ripple(mid(r), r.width / 2 + 3, color);
-}
-
-// ---------- Meals ----------
-/** The dish of the meal that was chosen is put down: it comes from a little above. */
-export const putDown = (el: Element | null | undefined) =>
-  void (can(el) && el.animate([{ opacity: 0, transform: 'translateY(-54px) scale(1.05)' }, { opacity: 1, offset: 0.35 }, { opacity: 1, transform: 'none' }], { duration: 420, easing: OUT }));
-/**
- * Another dish was chosen by its tile, however far down the row: the one that was on show is pushed off to one side and the new one comes in from the
- * other, as if they lay next to each other. `gap` is how far apart they lie, `wide` how wide one is. What is in them moves, not they themselves: the row
- * snaps to where they are.
- */
-export function pushAside(old: Element | undefined, now: Element | undefined, gap: number, wide: number) {
-  const by = Math.sign(gap) * wide,
-    go = (box: Element | undefined, a: number, b: number) => [...(box?.children ?? [])].forEach((el) => can(el) && el.animate([{ transform: `translateX(${a}px)` }, { transform: `translateX(${b}px)` }], { duration: 420, easing: OUT }));
-  go(old, gap, gap - by);
-  go(now, by, 0);
 }
 
 // ---------- Train ----------

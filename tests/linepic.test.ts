@@ -58,8 +58,8 @@ it('leaves room for a picture only where most rows have one', () => {
 it('knows a dish of the app by its main dish, whatever it was logged with', () => {
   expect(linePic([e('Boiled soybeans, toned milk and banana', { plan: 'Boiled soybeans, toned milk and banana' })])).toContain('boiled-soybeans');
 });
-// The pictures are cut out and stand whole on the wall, so a tall glass needs no cut of its own any more (owner, 31 December 2026, on the look with it: "Yes this looks good").
-it('takes the large picture where it is large, and the small one for a list', () => {
+it('cuts what is in a tall glass less, and takes the small picture for a list', () => {
+  expect(picOf({ title: 'Protein shake in water' }, 'pbig')).toContain('class="dpic pbig tall"');
   expect(picOf({ title: 'Matar paneer' }, 'pbig')).toMatch(/class="dpic pbig" src="[^"]*dishes\/matar-paneer/);
   expect(picOf({ title: 'Matar paneer' }, 'psm')).toMatch(/class="dpic psm" src="[^"]*foodpics\/matar-paneer/);
 });
@@ -69,10 +69,9 @@ it('lines the names of a meal up once one of its lines has a picture', () => {
   expect(mealRows([day[1]])).toContain('<div class="flm">');
 });
 it('gives a favourite the picture of its food too', () => {
-  const fav = (name: string) => favRow({ id: 'f1', name, t: 1, es: [e(name)] } as unknown as Fav, 'favnow', 'Add', () => '');
+  const fav = (name: string) => favRow({ id: 'f1', name, t: 1, es: [e(name)] } as unknown as Fav, 'favnow', () => '');
   expect(fav('Masala chai')).toMatch(/<span class="mpic ofrow" aria-hidden="true"><img src="[^"]*chai/);
-  // One nobody drew has the covered bowl, so the names stay in line.
-  expect(fav('Something nobody drew')).toMatch(/<span class="mpic ofrow" aria-hidden="true"><img src="[^"]*katori/);
+  expect(fav('Something nobody drew')).not.toContain('mpic');
 });
 it('keeps the word of the star for a screen reader where only the star is seen', () => {
   setState(defaultState());

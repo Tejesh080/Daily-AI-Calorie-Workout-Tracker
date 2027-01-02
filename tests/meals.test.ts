@@ -29,7 +29,7 @@ describe('Meals text', () => {
     // Whoever had My plan open last, before it went, gets the dishes.
     S.prefs.meals = 'plan' as never;
     resetMeals();
-    expect(vMeals()).toContain('class="xstage"');
+    expect(vMeals()).toContain('class="xfind"');
     expect(vMeals()).not.toMatch(/My plan|Groceries|#shop/);
     at('saved');
     expect(mealsSub()).toBe('Your own meals and dishes');
@@ -39,18 +39,6 @@ describe('Meals text', () => {
     expect(menu()).toHaveLength(112);
     // The Sunday prep chores (hang 2 kg curd, cube 600 g tofu) are gone.
     for (const old of ['Sunday prep', 'data-act="prep"', 'Suggest on Today', 'Suggestions, not rules', 'Indian Nutrient Databank', 'meal template']) expect(vMeals()).not.toContain(old);
-  });
-  // The header has two buttons now (owner, 31 December 2026, on the look with it: "Yes this looks good").
-  it('leaves the protein that is left out of the line under the title on a page under 400 px', async () => {
-    const { mealsSub, resetMeals } = await views();
-    const { fmt } = await import('../src/util');
-    S.prefs.meals = 'explore';
-    resetMeals();
-    for (const [width, protein] of [[399, false], [320, false], [400, true]] as const) {
-      vi.stubGlobal('window', { innerWidth: width });
-      expect(mealsSub(), `${width} px`).toBe(`${fmt(S.targets.kcal)}\u00a0kcal${protein ? ` and ${S.targets.protein}\u00a0g\u00a0protein` : ''} left`);
-      vi.unstubAllGlobals();
-    }
   });
   it('says which nutrients a food list can only estimate, in short lines', async () => {
     const { microList, microNote } = await views();

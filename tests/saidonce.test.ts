@@ -29,27 +29,28 @@ beforeEach(() => {
 });
 
 describe('the calorie card of a past day', () => {
-  it('shows what was eaten once, and how far under or over its target the day ended', () => {
+  it('shows what was eaten once, and how much of the target that is in the ring', () => {
     app.S.days[Y] = { e: [entry(1054)] };
     const h = read(today.heroHtml(Y, false));
     expect(h.match(/1,054/g)).toHaveLength(1);
-    expect(h).toContain('1,054 calories eaten 946 under of 2,000');
+    expect(h).toContain('1,054 kcal eaten 946 under your 2,000 kcal target');
+    expect(h).toContain('53% of target');
     app.S.days[Y] = { e: [entry(2300)] };
-    expect(read(today.heroHtml(Y, false))).toContain('2,300 calories eaten 300 over of 2,000');
+    expect(read(today.heroHtml(Y, false))).toContain('115% of target');
   });
   it('still counts down what is left today', () => {
     app.S.days[T] = { e: [entry(630)] };
     const h = read(today.heroHtml(T, true));
-    expect(h).toContain('1,370 calories left 630 eaten of 2,000');
-    expect(h.match(/1,370/g)).toHaveLength(1);
+    expect(h).toContain('1,370 kcal left 2,000 kcal target');
+    expect(h).toContain('630 eaten');
     expect(h).not.toContain('%');
   });
-  it('has its three meters from the first day: a line of targets in their place looked like another app (23 December 2026)', () => {
+  it('has its three dials from the first day: a line of targets in their place looked like another app (23 December 2026)', () => {
     const h = today.heroHtml(T, true);
     expect(read(h)).toMatch(/Protein ?0 ?of 150 g ?Carbs ?0 ?of 220 g ?Fat ?0 ?of 60 g/);
-    expect(h.match(/class="mtr"/g)).toHaveLength(3);
+    expect(h.match(/class="dial"/g)).toHaveLength(3);
     expect(read(h)).not.toContain('Targets:');
-    expect(today.heroHtml(Y, false).match(/class="mtr"/g)).toHaveLength(3);
+    expect(today.heroHtml(Y, false).match(/class="dial"/g)).toHaveLength(3);
   });
 });
 
@@ -79,10 +80,8 @@ describe('a home exercise', () => {
   };
   it('has its picture once, and How to opens its page', () => {
     expect(draw()).not.toContain('class="player');
-    // One small tile for each exercise, to move between them, and the coach once, at the one on show (31 December 2026).
-    expect(draw().match(/class="exthumb"/g)).toHaveLength(2);
-    expect(draw().match(/data-act="exat"/g)).toHaveLength(2);
+    expect(draw().match(/class="exthumb"/g)).toHaveLength(1); // the one to do now has the coach over it
     expect(draw().match(/class="manbox/g)).toHaveLength(1);
-    expect(draw()).toContain('data-act="exshow" data-k="bwsquat">How to<span class="sr"> do ');
+    expect(draw()).toContain('data-act="exshow" data-k="bwsquat">How to<');
   });
 });

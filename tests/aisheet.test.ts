@@ -5,7 +5,6 @@ import { readFileSync } from 'node:fs';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { standIn } from './page';
 import type { AiItem, AiResult, Found } from '../src/ai';
-import { NKEYS } from '../src/nutrients';
 import { defaultState } from '../src/state';
 import { withPage, type Page } from '../supabase/functions/ai-food/sanitize';
 
@@ -18,9 +17,6 @@ const ai = await import('../src/ai');
 const foods = await import('../src/foods');
 const view = await import('../src/views/ai');
 const { openWeight } = await import('../src/views/weight');
-const { openLog, foodSheet, setQuery } = await import('../src/views/food');
-const { viewDay, showDay } = await import('../src/views/today');
-const { addDays, today } = await import('../src/util');
 
 type Ask = { text?: string; image?: string };
 const FOODS = readFileSync(new URL('../public/foods.json', import.meta.url), 'utf8');
@@ -60,15 +56,13 @@ async function correct(words: string) {
 const all = (re: RegExp, html = page.html()) => [...html.matchAll(re)].map((m) => m[1]);
 /** The names on the check screen: in the list, or in the box of a food by itself. */
 const names = () => [...all(/id="akb\d+">([^<]*)</g), ...(openRows().length ? [] : all(/data-ai="name"[^>]*>([^<]*)<\/textarea>/g))];
-const amounts = () => all(/id="aic\d+">(.*?)<\/span>/g).map((t) => t.replace(/&nbsp;/g, ' '));
-/** What is said about a food beside its amount: that its numbers are being looked up, or that the AI was not sure. */
-const doubts = () => all(/id="aiu\d+">(.*?)<\/(?:span|small)>/g);
+const amounts = () => all(/id="aic\d+">(.*?)<\/small>/g).map((t) => t.replace(/&nbsp;/g, ' '));
 const kcals = () => all(/id="aik\d+">([\d,]+)</g);
 /** The name of the whole meal as it stands in its box. */
 const mealTitle = () => page.html().match(/id="aititle"[^>]*>([^<]*)<\/textarea>/)?.[1];
 /** What the foods of the day were logged as part of. */
 const dishes = () => Object.values(app.S.days).flatMap((d) => d.e.map((e) => e.dish?.n));
-const title = () => page.html().match(/id="sheet-t"[^>]*>([^<]*)</)?.[1];
+const title = () => page.html().match(/id="sheet-t">([^<]*)</)?.[1];
 const openRows = () => all(/data-act="aiopen" data-k="(\d+)" aria-expanded="true"/g);
 const logged = () => Object.values(app.S.days).flatMap((d) => d.e.map((e) => e.name));
 const OFFLINE = "You're offline. Search works without a connection.";
@@ -125,6 +119,7 @@ describe('with the food database read', () => {
       expect(amounts()).toEqual(['3 rotis, 120 g', '250 g']);
       expect(page.byId('aifix')!.value).toBe('It was 2 rotis, not 3');
       expect(page.message()).toContain('offline');
+      expect(document.documentElement.classList.contains('thinking')).toBe(false);
       act('aisave');
       expect(logged()).toEqual(['Roti', 'Dal tadka']);
     });
@@ -315,6 +310,7 @@ describe('with the food database read', () => {
       photo.open();
       await settle();
       expect(sent).toEqual([]);
+      expect(document.documentElement.classList.contains('thinking')).toBe(false);
     });
 
     it('does not close the food opened meanwhile, or what is typed for it', async () => {
@@ -414,19 +410,16 @@ describe('with the food database read', () => {
       expect(names()[1]).toBe('Birthday tiramisu');
     });
 
-    it('is left behind when the person goes to the food search instead', async () => {
-      const reply = gate<AiResult>();
-      await two(() => reply.p);
+    it('stops glowing when the person goes to the food search instead', async () => {
+      await two(() => new Promise(() => {}));
       act('aiopen', '1');
       pick({ dataset: { ailbl: '1' } });
       await settle();
-      expect(page.html()).toContain('Reading the label');
+      const glow = () => document.documentElement.classList.contains('thinking');
+      expect(glow()).toBe(true);
       act('aisearch');
       expect(app.sheet).toBe('food');
-      const before = page.draws();
-      reply.open(answer([label()]));
-      await settle();
-      expect([app.sheet, page.draws()]).toEqual(['food', before]);
+      expect(glow()).toBe(false);
     });
   });
 
@@ -525,18 +518,6 @@ describe('with the food database read', () => {
       act('aisave');
       expect(logged()).toEqual(['Roti', 'Dal tadka']);
     });
-    // Added for yesterday, Today stayed on today, with nothing new on it (31 December 2026).
-    it('shows the day the meal went to', async () => {
-      const y = addDays(today(), -1);
-      ai.setAiTransport(async () => answer([item()]));
-      view.openAi('describe', 'd', y);
-      page.type('ait', '3 rotis');
-      act('aiask');
-      await settle();
-      act('aisave');
-      expect(viewDay()).toBe(y);
-      showDay(null);
-    });
     it('leaves alone the sheet that was opened meanwhile', async () => {
       await meal('3 rotis', () => answer([item()]));
       act('aisave');
@@ -612,124 +593,6 @@ describe('with the food database read', () => {
     });
   });
 
-  // The log sheet comes back over what lies on its thali. "Open again" then asked "Leave without adding?" in place of the
-  // meal, and Undo found a sheet open and left the meal nowhere (31 December 2026).
-  describe('asked from the log sheet with food on the thali', () => {
-    const undo = () => app.ACT.undo('', {} as HTMLElement, {} as Event);
-    const fromThali = async () => {
-      app.S.myFoods = [{ id: 'u-oats', name: 'Oats', src: 'u', v: NKEYS.map(() => 1), portions: [] }];
-      openLog('l');
-      act('ftake', 'f:u-oats');
-      await meal('3 rotis', () => answer([item()]));
-    };
-    const leave = () => {
-      app.closeSheet();
-      act('ediscard');
-    };
-    const onThali = () => foodSheet().foot!.includes('data-act="fput"') && !foodSheet().foot!.includes('fput none');
-    it('brings the meal back over the thali, which is there again after it', async () => {
-      await fromThali();
-      app.closeSheet();
-      await settle();
-      expect(app.sheet).toBe('food');
-      undo();
-      expect(title()).toBe('Check your meal');
-      app.closeSheet();
-      await settle();
-      expect(app.sheet).toBe('food');
-      expect(onThali()).toBe(true);
-      leave();
-    });
-    it('has Undo bring the added meal back to the check screen', async () => {
-      await fromThali();
-      act('aisave');
-      await settle();
-      expect(app.sheet).toBe('food');
-      undo();
-      expect(logged()).toEqual([]);
-      expect(title()).toBe('Check your meal');
-      act('aisave');
-      await settle();
-      leave();
-    });
-    // Undo and "Open again" put the AI's sheet over the log sheet, which came back at its search: the form, the amount or the
-    // words that were typed there were gone.
-    it('has Undo take the meal out and leave a form, an amount or a search of the log sheet as it is', async () => {
-      for (const fill of [() => act('fmode', 'quick'), () => act('famount', 'f:u-oats'), () => setQuery('paneer')]) {
-        await fromThali();
-        act('aisave');
-        await settle();
-        fill();
-        const stood = title();
-        undo();
-        expect([app.sheet, title(), logged()]).toEqual(['food', stood, []]);
-        // The reading was lost there, and one of the day's AI logs with it.
-        expect(page.message()).toContain('Open again');
-        leave();
-        undo();
-        expect(title()).toBe('Check your meal');
-        leave();
-        app.setState(defaultState());
-      }
-    });
-    it('asks first when "Open again" would close a form of it, also with nothing on the thali', async () => {
-      for (const [taken, where] of [[true, 'your thali'], [false, 'this screen']] as const) {
-        app.S.myFoods = [{ id: 'u-oats', name: 'Oats', src: 'u', v: NKEYS.map(() => 1), portions: [] }];
-        await meal('3 rotis', () => answer([item()]));
-        app.closeSheet();
-        openLog('l');
-        if (taken) act('ftake', 'f:u-oats');
-        act('fmode', 'quick');
-        undo();
-        expect([app.sheet, title()]).toEqual(['food', 'Calories only']);
-        expect(page.html()).toContain(`What is on ${where} isn’t in your log yet.`);
-        expect(page.message()).toContain('Open again');
-        leave();
-        expect(app.sheet).toBeNull();
-        undo();
-        expect(title()).toBe('Check your meal');
-        app.closeSheet();
-        await settle();
-      }
-    });
-    it('closes such a form without a word once its food is logged, though the question stood over it', async () => {
-      await meal('3 rotis', () => answer([item()]));
-      app.closeSheet();
-      openLog('l');
-      act('fmode', 'quick');
-      undo();
-      const Real = FormData;
-      vi.stubGlobal('FormData', class extends Real { constructor() { super(); this.set('kcal', '650'); } }); // prettier-ignore
-      app.FORMS.quick({} as HTMLFormElement);
-      vi.stubGlobal('FormData', Real);
-      expect([app.sheet, logged().length]).toEqual([null, 1]);
-    });
-    // The thali came back with the words still in the field and "Estimate with AI" under them: one more tap logged the meal again.
-    it('uses up the words that were read once the meal is added, and Undo still brings it back over the thali', async () => {
-      app.S.myFoods = [{ id: 'u-oats', name: 'Oats', src: 'u', v: NKEYS.map(() => 1), portions: [] }];
-      openLog('l');
-      act('ftake', 'f:u-oats');
-      ai.setAiTransport(async () => answer([item()]));
-      setQuery('3 rotis');
-      act('fask');
-      await settle();
-      act('aisave');
-      await settle();
-      expect(foodSheet().body).toContain('value=""');
-      expect(foodSheet().body).not.toContain('Estimate with AI');
-      undo();
-      expect(title()).toBe('Check your meal');
-      app.closeSheet(); // not added after all: the words are in the field again
-      await settle();
-      expect(foodSheet().body).toContain('value="3 rotis"');
-      act('fask');
-      await settle();
-      act('aisave');
-      await settle();
-      leave();
-    });
-  });
-
   describe('the AI logs left today', () => {
     it('start again at midnight in India, when the server gives new ones', async () => {
       vi.useFakeTimers({ now: new Date('2026-12-21T17:00:00Z'), toFake: ['Date'] });
@@ -790,8 +653,8 @@ describe('a packaged food looked up online while the meal is checked', () => {
     await start();
     expect(title()).toBe('Check your meal');
     expect(kcals()[1]).toBe('540');
-    expect(doubts()[1]).toBe('Looking up its numbers online…');
-    expect(doubts()[0]).toBe('');
+    expect(amounts()[1]).toContain('Looking up its numbers online…');
+    expect(amounts()[0]).not.toContain('online');
   });
   it('then shows the numbers of the page, with a link to it', async () => {
     await start();

@@ -35,17 +35,8 @@ describe('a phone whose browser part was never updated', () => {
   it('keeps the top of a long sheet on the screen before Chrome 108, which brought dvh', () => {
     expect(value(':root', '--vh')).toEqual(['100vh']);
     expect(value(':root', '--vh', '@supports (height:100dvh)')).toEqual(['100dvh']);
-    expect(value('.sheet-p', 'max-height')).toEqual(['calc(var(--vh) - 40px - var(--safe-t))']);
+    expect(value('.sheet-p', 'max-height')).toEqual(['calc(var(--vh) - 48px - var(--safe-t))']);
     expect(value('body.kbd .sheet-p', 'max-height')).toEqual(['calc(var(--vh) - var(--kb,0px) - 16px - var(--safe-t))']);
-  });
-
-  it('keeps the shine of a tube before Chrome 87, which brought inset: the build writes the shorthand out only where it holds no var()', () => {
-    expect(all.filter((r) => r.decls.some(([p, v]) => p === 'inset' && v.includes('var('))).map((r) => r.sel)).toEqual([]);
-  });
-
-  it('hides the other digits of a number before Chrome 90 and Safari 16, which brought overflow:clip: of two values in one rule the build keeps the newer only', () => {
-    expect(value('.dcol', 'overflow')).toEqual(['hidden']);
-    expect(value('.dcol', 'overflow', '@supports (overflow:clip)')).toEqual(['clip']);
   });
 
   it('puts a size those browsers do not know behind a question whether they do', () => {
@@ -53,14 +44,25 @@ describe('a phone whose browser part was never updated', () => {
     expect(bare).toEqual([]);
   });
 
-  it('is asked for no colour it cannot work out: color-mix() came with Chrome 111, light-dark() with 123', () => {
-    // A fill or a line in such a colour was not drawn at all, and each needed a second rule for old phones.
-    expect(css).not.toMatch(/color-mix\(|light-dark\(|oklch\(|lch\(/);
+  it('still draws every ring, bar and button before Chrome 111, which brought color-mix', () => {
+    // Words keep the colour of the words around them, which reads fine; a fill or a line would not be drawn at all.
+    const drawn = /^(background|background-color|background-image|stroke|fill)$/;
+    const none = '@supports not (color:color-mix(in srgb,red,blue))';
+    const back = new Set(all.filter((r) => r.at.at(-1) === none).flatMap((r) => r.sel.split(',').flatMap((s) => r.decls.map(([p, v]) => (expect(v).not.toContain('color-mix('), `${s.trim()} {${p}}`)))));
+    const need = all.filter((r) => !r.at.some((a) => a.startsWith('@supports'))).flatMap((r) => r.decls.filter(([p, v]) => drawn.test(p) && v.includes('color-mix(')).flatMap(([p]) => r.sel.split(',').map((s) => `${s.trim()} {${p}}`)));
+    expect(need.length).toBeGreaterThan(8);
+    expect(need.filter((x) => !back.has(x))).toEqual([]);
   });
 });
 
 // 23 December 2026, after the owner asked why the app looked different on a friend's phone.
 describe('the same look on a phone with an older browser', () => {
+  it('the calorie card is in the other colour, black on a light page and cream on a dark one', () => {
+    // It was kept plain before light-dark() (Chrome 123, iOS 17.5), though the build translates it for older browsers.
+    expect(css).not.toContain('@supports (color:light-dark(');
+    expect(value('.hero', '--card')).toEqual(['light-dark(#141513,#F1EEE5)']);
+    expect(value('.hero', '--ink')).toEqual(['light-dark(#F4F4F1,#141513)']);
+  });
   it('the picture and the video of an exercise have a height before Chrome 88 and iOS 15, which brought aspect-ratio', () => {
     // Everything in the box is laid over it, so without that line it was 0 px high and nothing of it showed.
     expect(value('.player', 'aspect-ratio')).toEqual(['16/9']);
@@ -72,21 +74,17 @@ describe('the same look on a phone with an older browser', () => {
 describe('what Chrome 80 draws differently without a word', () => {
   it('the chart on Progress watches its frame: the size of an empty picture is that of what is in it, so it was never drawn', () => {
     const src = readFileSync('src/views/progress.ts', 'utf8');
-    expect(src).toContain("const fig = $<HTMLElement>('#tfig');");
-    expect(src).toContain('ro.observe(fig);');
+    expect(src).toMatch(/ro\.observe\(\$\('#tfig'\)!?\)/);
     expect(src).not.toMatch(/ro\.observe\(s\)/);
   });
-  it('the pills of a chart that open a day stand in a frame with a height of its own, or their share of it is nothing', () => {
-    expect(value('.shfig', 'height')).toEqual(['var(--h)']);
-    expect(value('.pls>button', 'height')).toEqual(['var(--h)']);
-    expect(value('.pls>button>span', 'height')).toEqual(['var(--h)']);
+  it('the bars of a nutrient stand in a frame with a height of its own, or their share of it is nothing', () => {
+    expect(value('.ntbars', '--h')).toEqual(['110px']);
+    expect(value('.ntbars', 'height')).toEqual(['var(--h)']);
+    expect(value('.ntb>span', 'height')).toEqual(['var(--h)']);
   });
-  it('a dish to swipe to brings its own space, and the tiles under it leave theirs to old.js: with margin:0 they touched', () => {
-    // The large dishes are a row without a gap, each with its own room at the sides.
-    expect(value('.xstage', 'gap')).toEqual([]);
-    expect(value('.xdish', 'padding')).toEqual(['6px var(--er) 0 var(--el)']);
-    expect(value('.xpick', 'gap')).toEqual(['8px']);
-    for (const sel of ['.xpick button', '.xpick button,.xall']) expect(value(sel, 'margin'), sel).toEqual([]);
+  it('a dish to swipe to leaves the space beside it to old.js: with margin:0 every card touched the next', () => {
+    expect(css).toMatch(/\.card\.xcard\{[^}]*margin-top:0;margin-bottom:0;/);
+    expect(css).not.toMatch(/\.card\.xcard\{[^}]*margin:0[;}]/);
   });
   it('a heading in a row leaves the space beside it to the row ("Lunch1:15 pm")', () => {
     expect(value('.dmh>h3', 'margin')).toEqual([]);
@@ -99,23 +97,20 @@ describe('what Chrome 80 draws differently without a word', () => {
       expect(value(s, 'padding-top'), s).toEqual([room]);
     }
   });
-  it('the calories left fit beside their words before Chrome 105, which brought cqi: the last digit was cut at 320 px with large text', () => {
+  it('the calories left fit beside the ring before Chrome 105, which brought cqi: the last digit was cut at 320 px with large text', () => {
+    const size = value('.hero .big,.wrh .big', 'font-size').at(-1)!; // the welcome's daily target stands beside the same ring
     /** The size in px for a page this wide, at this text size, for this number. */
-    const at = (sel: string, vw: number, ts: number, n: string, side = '0px') => {
-      const vars: Record<string, string> = { '--fs-hero': '60px', '--fs-day': `${Math.min(124, Math.max(76, 0.254 * vw))}px`, '--ts': `${ts}`, '--w': `${numEms(n)}`, '--side': side };
-      const size = value(sel, 'font-size').at(-1)!.replace(/^calc/, '').replace(/var\((--[\w-]+)(?:,[\d.]+)?\)/g, (_, k) => vars[k]);
-      return runInNewContext(size.replace(/([\d.]+)vw/g, (_, x) => `${(+x * vw) / 100}`).replace(/(\d)px/g, '$1'), { min: Math.min }) as number;
-    };
-    const pages: [number, number, string][] = [[320, 1, '1,470'], [320, 1.5, '1,470'], [320, 2, '12,470'], [360, 2, '1,470'], [360, 1, '12,470']]; // prettier-ignore
-    for (const [vw, ts, n] of pages) {
-      // Today: "calories left" stands beside the number, 4.55 times its own size, and goes under it at large text.
-      const words = ts >= 1.3 ? 0 : 20 * 4.55;
-      expect(at('.htop .big', vw, ts, n, `${words}px`) * ts * numEms(n), `${vw} px, text ${ts}, ${n}`).toBeLessThanOrEqual(vw - 32 - words + 0.5);
-      // The daily target of the welcome has the page to itself.
-      expect(at('.askcal .big', vw, ts, n) * ts * numEms(n), `${vw} px, text ${ts}, ${n}`).toBeLessThanOrEqual(vw - 40 + 0.5);
+    const at = (vw: number, ts: number, n: string) =>
+      runInNewContext(size.replace(/^calc/, '').replace(/var\(--fs-hero\)/g, '60').replace(/var\(--ts,1\)/g, `${ts}`).replace(/var\(--w,2\.74\)/g, `${numEms(n)}`).replace(/([\d.]+)vw/g, (_, x) => `${(+x * vw) / 100}`).replace(/(\d)px/g, '$1'), { min: Math.min }) as number;
+    for (const [vw, ts, n] of [[320, 1, '1,470'], [320, 1.5, '1,470'], [320, 2, '12,470'], [360, 2, '1,470'], [360, 1, '12,470']] as [number, number, string][]) {
+      const room = vw - 32 - 38 - 14 - 108 * Math.min(ts, 1.15); // the page, the card, the space and the ring
+      expect(at(vw, ts, n) * ts * numEms(n), `${vw} px, text ${ts}, ${n}`).toBeLessThanOrEqual(room + 0.5);
     }
-    expect(at('.askcal .big', 412, 1, '1,470')).toBe(90);
-    expect(at('.htop .big', 412, 1, '1,470', '91px')).toBeCloseTo(104.6, 0); // as large as on the drawing the owner said yes to
+    expect(at(448, 1, '1,470')).toBe(60);
+  });
+  it('nothing counts on a space that may not be there: the letters of the week slipped under the bars', () => {
+    expect(value('.ntaxis', 'margin-top')).toEqual([]);
+    expect(value('.ntaxis', 'top')).toEqual(['-6px']);
   });
   it('every button that is a grid of several parts has a plain row too: before Chrome 83 a button is no grid', () => {
     // the block asks for selector(), which came with the same version
@@ -125,7 +120,7 @@ describe('what Chrome 80 draws differently without a word', () => {
     const one = all.flatMap((r) => r.sel.split(',').map((sel) => ({ ...r, sel: sel.trim() })));
     const said = (r: Rule, prop: string) => r.decls.filter(([p]) => p === prop).map(([, v]) => v).at(-1);
     const grids = one.filter((r) => !r.at.length && said(r, 'display') === 'grid' && said(r, 'place-items') !== 'center' && /^\.[\w-]+$/.test(r.sel) && onButtons.has(r.sel.slice(1))).map((r) => r.sel);
-    expect(grids).toEqual(expect.arrayContaining(['.lift', '.ri', '.exb']));
+    expect(grids).toEqual(expect.arrayContaining(['.htop', '.nmac', '.lift', '.ri', '.exb']));
     const instead = one.filter((r) => r.at.join() === '@supports not selector(a)');
     for (const g of new Set(grids)) expect(instead.filter((r) => r.sel === g).map((r) => said(r, 'display')).join(''), g).toMatch(/^(?:flex|block)$/);
   });

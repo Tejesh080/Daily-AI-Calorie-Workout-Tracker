@@ -56,9 +56,9 @@ describe('someone who walks', () => {
     expect(remind.remindCard(true)).not.toContain('data-remind="gym"');
   });
   it('is not told their workouts take turns, or to start one from the + menu', () => {
-    expect(quick.extras()).not.toContain('data-act="qtrain"');
+    expect(quick.quickSheet().body).not.toContain('data-act="qtrain"');
     app.S.prefs.move = 'gym';
-    expect(quick.extras()).toContain('data-act="qtrain"');
+    expect(quick.quickSheet().body).toContain('data-act="qtrain"');
   });
   it('is held to no number of workouts in the weekly check-in', () => {
     app.S.lifts.a = walk('a', addDays(t, -2));

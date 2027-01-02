@@ -12,8 +12,6 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, 'android', 'app', 'src', 'main', 'res')
 BLUE = '#2147b8'
-# What the app opens on: the orange behind the liquid metal (src/opening.ts, theme-color in index.html), so the splash screen runs into it.
-OPENING = '#B23213'
 
 # The barbell, in the 64-unit coordinates of favicon.svg (content spans x 6..58, y 14..50).
 def barbell(fill_bar='#cdd3db', fill_outer='#d32f27', fill_inner='#ffc82e'):
@@ -48,15 +46,14 @@ def main():
         render(FOREGROUND, round(108 * m)).save(os.path.join(folder, 'ic_launcher_foreground.png'))
         render(MONOCHROME, round(108 * m)).save(os.path.join(folder, 'ic_launcher_monochrome.png'))
 
-    # Splash images for Android versions before 12 (12 and later use the theme's icon and colour): the mark in white, the plates' red
-    # would drown in the orange.
+    # Splash images for Android versions before 12 (12 and later use the theme's icon and colour).
     for folder in os.listdir(RES):
         path = os.path.join(RES, folder, 'splash.png')
         if not os.path.exists(path):
             continue
         w, h = Image.open(path).size
-        img = Image.new('RGB', (w, h), OPENING)
-        mark = render(MONOCHROME, round(min(w, h) * 0.45))
+        img = Image.new('RGB', (w, h), BLUE)
+        mark = render(FOREGROUND, round(min(w, h) * 0.45))
         img.paste(mark, ((w - mark.width) // 2, (h - mark.height) // 2), mark)
         img.save(path, optimize=True)
     print('Android icons and splash images written to', RES)

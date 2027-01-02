@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The night room of Today and its orange, by day too: the app has one look (src/rooms.css). -->
 <resources>
-    <color name="widget_card">#282A7D</color>
-    <color name="widget_ink">#FBFAF6</color>
-    <color name="widget_mute">#DCDCEC</color>
-    <color name="widget_track">#1A1934</color>
-    <color name="widget_eaten">#FF7A3D</color>
+    <color name="widget_card">#FFFFFF</color>
+    <color name="widget_ink">#29281E</color>
+    <color name="widget_mute">#6B6A62</color>
+    <color name="widget_track">#EAE9E4</color>
+    <color name="widget_eaten">#E0A575</color>
 </resources>

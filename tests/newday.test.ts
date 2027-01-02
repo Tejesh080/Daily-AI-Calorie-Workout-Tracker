@@ -21,7 +21,6 @@ beforeAll(async () => {
   steps = await import('../src/views/steps');
   food = await import('../src/views/food');
   await import('../src/views/meals');
-  await import('../src/views/today');
 });
 beforeEach(async () => {
   const { defaultState } = await import('../src/state');
@@ -69,8 +68,7 @@ describe('a sheet left open overnight', () => {
     food.openLog('b');
     at(22, 7);
     app.dayChanged(MON);
-    expect(food.logSheetDay()).toBe(TUE);
-    expect(page.html()).not.toContain('aria-label="Day"'); // the days are in sight only where the food goes to another one
+    expect(page.html()).toMatch(/<p>Today\. <button class="link" data-act="fwhen"/);
     expect(food.foodSheet().title).toBe('Log breakfast');
   });
   it('keeps a day picked on purpose', () => {
@@ -82,21 +80,6 @@ describe('a sheet left open overnight', () => {
   });
 });
 
-// Found on 31 December 2026: opened at 8 in the morning and come back to at 8 at night, Today still stood in the morning's
-// room and asked for breakfast, because only a new date drew it again.
-describe('the app come back to later in the day', () => {
-  it('asks for the meal of the hour it now is', () => {
-    const view = () => (document.querySelector('#view') as HTMLElement).innerHTML;
-    const asks = () => view().match(/data-k="(\w)">(?:(?!<\/button>).)*Tap to log/s)?.[1];
-    at(22, 8);
-    app.render();
-    expect(asks()).toBe('b');
-    at(22, 20);
-    page.fire('visibilitychange');
-    expect(asks()).toBe('d');
-  });
-});
-
 describe('a sheet in use as midnight passes', () => {
   it('stays with the day it was opened for, and says so', () => {
     at(21, 23, 58);
@@ -104,22 +87,11 @@ describe('a sheet in use as midnight passes', () => {
     food.openLog('d');
     at(22, 0, 1);
     app.dayChanged(MON);
-    expect(food.logSheetDay()).toBe(MON);
-    expect(page.html()).toContain(`data-k="${MON}" aria-pressed="true">Yesterday</button>`);
+    expect(page.html()).toMatch(/<p>Yesterday\. <button class="link" data-act="fwhen"/);
     app.closeSheet();
     weight.openWeight(MON);
     form('wsheet', { kg: '84.2' });
     expect(app.S.weights).toEqual({ [MON]: 84.2 });
-  });
-  it('says which day the steps went to', () => {
-    at(21, 23, 58);
-    page.fire('pointerdown', { target: { closest: () => null } });
-    steps.openSteps();
-    at(22, 0, 1);
-    app.dayChanged(MON);
-    form('stepsave', { n: '900' });
-    expect(app.S.days[MON].st).toBe(900);
-    expect(page.message()).toContain('Steps saved for yesterday');
   });
   it('is not drawn again over something half typed', () => {
     at(21, 23, 58);

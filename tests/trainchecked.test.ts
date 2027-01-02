@@ -45,7 +45,7 @@ describe('finding the way', () => {
     keep(gym('g', T, { bench: [set(60, 8)] }));
     for (const p of ['day', 'progress']) {
       tap('trpart', p);
-      expect(train.vTrain(), p).toMatch(/^<section class="wrap trainw"><div class="xtop"><div class="seg" role="group" aria-label="Part of Train"/);
+      expect(train.vTrain(), p).toMatch(/^<section class="wrap trainw"><div class="[^"]*"[^>]*aria-label="Part of Train"/);
     }
   });
   it('goes back to the calendar from a day that was opened there, with the button and with the phone', () => {
@@ -99,8 +99,8 @@ describe('finding the way', () => {
 
 describe('a walk or a sport', () => {
   it('has one name, whatever opens it', async () => {
-    const { extras } = await import('../src/views/quick');
-    expect(extras()).toContain('<b>Log a walk or sport</b>');
+    const { QUICK } = await import('../src/views/quick');
+    expect(QUICK.map((x) => x.name)).toContain('Log a walk or sport');
     tap('actopen', T);
     expect(page.html()).toContain('Log a walk or sport');
     keep(walk('w', T));

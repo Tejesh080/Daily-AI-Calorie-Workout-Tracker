@@ -1,27 +1,22 @@
-import { S, act, closeSheet, newDay, openSheet, render, renderSheet, roomOf, save, sheet, sheetDay, sheetView, toast } from '../app';
+import { S, act, closeSheet, newDay, openSheet, render, renderSheet, save, sheet, sheetDay, sheetView, toast } from '../app';
 import { PLAN_FOODS, wholePieces } from '../data/plan';
 import { EDIT_DAYS_BACK } from '../entryedit';
 import { logged, refuse, undoable } from '../feedback';
-import { factLine, gramsIssue, macroFacts, typedGrams, whereLabel } from '../foodlog';
+import { gramsIssue, typedGrams, whereLabel } from '../foodlog';
 import { stepAmount } from '../foods';
-import { findEntry, forgetFood, peekDay, removeEntry, totals } from '../logic';
+import { dayKcal, findEntry, forgetFood, peekDay, removeEntry, totals } from '../logic';
 import { dishGrams, dishOf, logDish, loggedDish, loggedDishes, menuDish, saveDish, savedDish, serve, servedAs, type MenuDish } from '../menu';
-import { flashLater, settle } from '../motion';
+import { flashLater } from '../motion';
 import { haptic } from '../native';
 import { META, val } from '../nutrients';
-import type { Room } from '../room';
 import { SLOTS, SLOT_NAME, type Slot } from '../state';
-import { addDays, esc, fmt, minusSvg, plusSvg, tickSvg, today } from '../util';
-import { faceOf } from './dishpic';
-import { mealTabs, nutriKv, showFood, startLog } from './food';
-import { tube } from './things';
-import { slotNow } from './today';
-import { dayAfter } from './todaybits';
+import { addDays, dayWord, esc, fmt, plusSvg, tickSvg, today } from '../util';
+import { picOf } from './dishpic';
+import { nutriKv, showFood, startLog } from './food';
+import { checkSvg, slotNow } from './today';
+import { macroCol, numEms } from './todaybits';
 
-// A dish of the app, opened: large on the wall, then what it gives, how much of it, for which meal, and what goes in. Only the button at the foot adds it.
-
-/** The room of each meal: its dishes stand in it on Meals, in a list and opened. */
-export const MEAL_ROOM: Record<Slot, Room> = { b: 'breakfast', l: 'lunch', s: 'snack', d: 'dinner' };
+// A dish of the app, opened: what it gives, what goes in, and what can be done with it. Only "Log" logs.
 
 const low = (s: Slot) => SLOT_NAME[s].toLowerCase();
 /** Whether food can be logged to a day: today and the days before it, not one that has not come yet. */
@@ -30,14 +25,14 @@ const loggable = (date: string) => date <= today() && date >= addDays(today(), -
 /** A dish's numbers in one line, the same in every list. */
 export const dishFacts = (d: MenuDish) => `<b>${fmt(d.kcal)}&nbsp;kcal</b>, ${d.protein}&nbsp;g&nbsp;protein${d.n ? `, ${fmt(dishGrams(d))}&nbsp;g` : ''}`;
 /**
- * The + of a dish: one tap adds it to that meal of today, as much of it as its row says. Once it is there it is a tick, and
- * a tap on that opens the dish, where it can be changed, taken back or added again.
+ * The + of a dish: one tap logs it to that meal of today, as much of it as its row says. Once it is there it is a tick, and
+ * a tap on that opens the dish, where it can be changed, taken back or logged again.
  */
 export function dishPlus(d: MenuDish, slot: Slot) {
   const name = esc(d.name);
   return loggedDishes(today(), d.name).some((e) => e.slot === slot)
-    ? `<button class="radd ok" data-act="mdish" data-k="${name}" data-s="${slot}" aria-label="Added to ${low(slot)}: ${name}">${tickSvg}</button>`
-    : `<button class="radd" data-act="dadd" data-k="${name}" data-s="${slot}"${d.n ? ` data-n="${d.n}"` : ''} aria-label="Add to ${low(slot)}: ${name}">${plusSvg}</button>`;
+    ? `<button class="radd ok" data-act="mdish" data-k="${name}" data-s="${slot}" aria-label="Logged to ${low(slot)}: ${name}">${tickSvg}</button>`
+    : `<button class="radd" data-act="dadd" data-k="${name}" data-s="${slot}"${d.n ? ` data-n="${d.n}"` : ''} aria-label="Log to ${low(slot)}: ${name}">${plusSvg}</button>`;
 }
 export const goSvg = '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
 /** The meals a dish is made for, in words: "dinner", "lunch or dinner". */
@@ -48,7 +43,7 @@ export function ofToday(): Map<string, string> {
   const out = new Map<string, string>();
   for (const e of peekDay(today())?.e ?? []) {
     const name = dishOf(e) ?? (e.fid != null ? S.myFoods.find((f) => f.id === e.fid)?.recipe?.dish : undefined);
-    if (name) out.set(name, `Added to ${low(e.slot)} today`);
+    if (name) out.set(name, `Logged to ${low(e.slot)} today`);
   }
   return out;
 }
@@ -61,7 +56,7 @@ export function alreadyThere(date: string, slot: Slot): string {
 
 /** Logs a dish to a meal of a day, once, with an Undo. */
 export function logDishTo(date: string, slot: Slot, d: MenuDish) {
-  logged(date, () => logDish(date, slot, d), `${d.name} added to ${whereLabel(slot, date, today())}`, { undo: true });
+  logged(date, () => logDish(date, slot, d), `${d.name} logged to ${whereLabel(slot, date, today())}`, { undo: true });
   save();
   render(true);
   flashLater(() => [document.querySelector(`#view [data-slot="${slot}"]`)]);
@@ -74,14 +69,12 @@ const partOf = (el?: HTMLElement) => ([0.5, 0.75].includes(Number(el?.dataset?.n
  * The dish in the sheet. `n`: how much of it, against the amount it is made for; null while the box is empty. `again`: it is logged already, and
  * another helping is being chosen.
  */
-const D = { name: '', date: '', slot: 'd' as Slot, n: 1 as number | null, again: false, room: 'dinner' as Room };
-roomOf.menudish = () => D.room;
+const D = { name: '', date: '', slot: 'd' as Slot, n: 1 as number | null, again: false };
 /** Opens a dish for today and the meal of this time of day, or the one whose list it was in. */
 export function openDish(name: string, slot = slotNow(), n = 1) {
   const d = menuDish(name);
   if (!d) return;
-  // The wall is that of the meal it was opened for, and it stays while another one is chosen.
-  Object.assign(D, { name: d.name, date: today(), slot, n, again: false, room: MEAL_ROOM[slot] });
+  Object.assign(D, { name: d.name, date: today(), slot, n, again: false });
   const e = eaten();
   if (e) D.n = servedAs(d, e);
   openSheet('menudish');
@@ -90,7 +83,7 @@ newDay.push((was, left) => (D.date = sheetDay(D.date, was, left)));
 /** The food in the log that is the dish in the sheet. */
 const eaten = () => (loggable(D.date) ? loggedDish(D.date, D.name) : undefined);
 
-export const heart = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.3-7-9.6A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.4C19 15.7 12 20 12 20Z"/></svg>';
+const heart = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.3-7-9.6A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.4C19 15.7 12 20 12 20Z"/></svg>';
 /** What goes into a dish, each food with its grams, and how many that is where it is whole ones. */
 const foodsOf = (d: MenuDish) =>
   d.meal.items
@@ -104,7 +97,7 @@ const foodsOf = (d: MenuDish) =>
 /** How much of it, in grams. */
 function howMuch(d: MenuDish) {
   const by = (k: string, label: string, sign: string) => `<button type="button" data-act="dserv" data-k="${k}" aria-label="${label}">${sign}</button>`;
-  return `<div class="damt"><label for="dg">Amount (g)</label><div class="estep">${by('-1', 'Less', minusSvg)}<input id="dg" type="number" inputmode="decimal" min="1" step="any" value="${D.n == null ? '' : dishGrams(d)}">${by('1', 'More', plusSvg)}</div></div>`;
+  return `<div class="damt"><label for="dg">Amount (g)</label><div class="estep">${by('-1', 'Less', '−')}<input id="dg" type="number" inputmode="decimal" min="1" step="any" value="${D.n == null ? '' : dishGrams(d)}">${by('1', 'More', '+')}</div></div>`;
 }
 /** The dish as much of it as is on screen; with the box empty, the amount it is made for. */
 const onScreen = (one: MenuDish) => serve(one, D.n ?? 1);
@@ -126,23 +119,28 @@ if (typeof document !== 'undefined')
       put = (q: string, html: string) => {
         const el = document.querySelector(`#sheet ${q}`);
         if (el) el.innerHTML = html;
-        if (el) settle(el);
       };
     put('.dgives', givesIn(d, loggable(D.date)));
     put('.goes', foodsOf(d));
     put('.dnut', nutriKv(d.meal.v));
   });
 /**
- * What a dish gives, written as a food is everywhere: its calories large, protein, carbs and fat in one line, and the tube of the day with the dish in it
- * (owner, 27 December 2026: "Let the image be first on top clearly and then the data at the bottom ... should look simpler"). `open`: it can still be added.
+ * What a dish gives, in one row on the sheet itself: its calories, and protein, carbs and fat as dials of the day's targets. Under it one line: what it
+ * would leave of today (owner, 27 December 2026: "Let the image be first on top clearly and then the data at the bottom ... should look simpler").
  */
 function givesIn(d: MenuDish, open: boolean) {
-  const none = D.n == null,
-    day = dayAfter(none ? 0 : d.kcal, D.date);
-  return `<p class="hnum num"><span class="big">${none ? '–' : fmt(d.kcal)}</span><small> kcal</small></p>
-  <p class="akmacl num">${none ? 'Type the amount to see what is in it' : factLine(macroFacts(d.meal.v))}</p>
-  ${open ? `${tube('dday', day.part, 'eat', day)}<small class="num akafter${day.over ? ' over' : ''}">${day.text}</small>` : ''}`;
+  const T = S.targets,
+    v = d.meal.v,
+    none = D.n == null,
+    n = none ? '–' : fmt(d.kcal),
+    left = T.kcal - dayKcal(D.date) - d.kcal,
+    now = D.date === today(),
+    after = !open || none ? `Your target is ${fmt(T.kcal)}&nbsp;kcal a day` : left < 0 ? `${fmt(-left)}&nbsp;kcal over ${now ? 'today’s' : 'the'} target` : `Leaves ${fmt(left)}&nbsp;kcal ${now ? 'today' : dayWord(D.date)}`;
+  const col = (label: string, key: 'protein' | 'carbs' | 'fat', c: string) => macroCol(label, key, none ? NaN : val(v, key), T[key], c, '', true);
+  return `<p class="dkc"><b class="num" style="--w:${numEms(n)}">${n}</b><small>kcal</small></p>${col('Protein', 'protein', 'var(--pro)')}${col('Carbs', 'carbs', 'var(--carb)')}${col('Fat', 'fat', 'var(--fat)')}<p class="dleft num">${after}</p>`;
 }
+const mealChips = (a: string, on: Slot) =>
+  `<div class="chips wrapc dslots" role="group" aria-label="Meal">${SLOTS.map((s) => `<button class="chip" data-act="${a}" data-k="${s}" aria-pressed="${s === on}">${SLOT_NAME[s]}</button>`).join('')}</div>`;
 
 sheetView('menudish', () => {
   const one = menuDish(D.name);
@@ -152,18 +150,18 @@ sheetView('menudish', () => {
     can = loggable(D.date),
     was = eaten(),
     e = D.again ? undefined : was,
+    there = can && !e ? alreadyThere(D.date, D.slot) : '',
     own = savedDish(d.name),
     where = whereLabel(D.slot, D.date, today());
   const quiet = (a: string, label: string, k = '') => `<button class="ghost" data-act="${a}"${k ? ` data-k="${k}"` : ''}>${label}</button>`;
   // A copy they have changed is a recipe of their own: this button opens it and never takes it away.
   const mine = !!own && !own.recipe?.dish,
     keep = `<button class="x keep" data-act="dsave" ${mine ? 'aria-label="Open it in your meals"' : `aria-pressed="${!!own}" aria-label="Save to your meals"`}>${heart}</button>`;
-  const there = can && !e ? alreadyThere(D.date, D.slot) : '';
-  const how = e
-    ? `<p class="islog"><span>${tickSvg}Added to ${whereLabel(e.slot, D.date, today())}${e.g ? `, ${fmt(e.g)}&nbsp;g` : ''}</span></p><div class="row two">${quiet('entry', 'Edit', esc(e.id))}${quiet('dunlog', `Remove from ${low(e.slot)}`, esc(e.id))}</div>`
-    : `${howMuch(d)}${mealTabs('dslot', D.slot, ' in')}${there ? `<p class="note there">${there}</p>` : ''}`;
+  const main = e
+    ? `<p class="islog"><span>${checkSvg}Logged to ${whereLabel(e.slot, D.date, today())}${e.g ? `, ${fmt(e.g)}&nbsp;g` : ''}</span></p><div class="row two">${quiet('entry', 'Edit', esc(e.id))}${quiet('dunlog', `Remove from ${low(e.slot)}`, esc(e.id))}</div>`
+    : `<button class="btn wide" data-act="${was ? 'dagain' : 'dlog'}">Log ${was ? 'again ' : ''}to ${where}</button>`;
   const less = [
-    e ? `<button class="link" data-act="dmore">Add again</button>` : '',
+    e ? `<button class="link" data-act="dmore">Log again</button>` : '',
     own?.recipe?.dish && !was ? '<button class="link" data-act="dmine">Amount and recipe</button>' : '',
   ].join('');
   const gaps = d.meal.x?.length ? `<p class="note">Some of its foods have no data for ${d.meal.x.map((k) => META[k].label.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())).join(', ')}, so there may be more than shown.</p>` : '';
@@ -171,9 +169,9 @@ sheetView('menudish', () => {
     title: esc(d.title),
     sub: esc(d.rest),
     side: keep,
-    cover: faceOf(d, 'pcover'),
-    foot: e ? '' : `<div class="fput"><button class="btn wide" data-act="${was ? 'dagain' : 'dlog'}">Add ${was ? 'again ' : ''}to ${where}</button></div>`,
-    body: `<div class="dgives">${givesIn(d, can && !e)}</div>${how}${less ? `<div class="row dless">${less}</div>` : ''}
+    cover: picOf(d, 'pcover'),
+    body: `<div class="dgives">${givesIn(d, can && !e)}</div>${e ? '' : howMuch(d) + mealChips('dslot', D.slot)}${there ? `<p class="note there">${there}</p>` : ''}
+  <div class="dfoot">${main}</div>${less ? `<div class="row dless">${less}</div>` : ''}
   <h3 class="eh">What goes in</h3><ul class="goes">${foodsOf(d)}</ul>
   <h3 class="eh">Micronutrients</h3><div class="dnut">${nutriKv(d.meal.v)}</div>${gaps}`,
   };
@@ -181,16 +179,12 @@ sheetView('menudish', () => {
 
 act({
   mdish: (k, el) => openDish(k, SLOTS.find((s) => s === el?.dataset?.s), partOf(el)),
-  /** The + on a dish: added once, with an Undo. A finger that bounced finds the tick, and nothing is added twice. */
+  /** The + on a dish: logged once, with an Undo. A finger that bounced finds the tick, and nothing is logged twice. */
   dadd(k, el) {
     const d = menuDish(k),
       slot = SLOTS.find((s) => s === el?.dataset?.s) ?? slotNow();
     if (!d || loggedDishes(today(), d.name).some((e) => e.slot === slot)) return;
-    const held = typeof document !== 'undefined' && !!el && document.activeElement === el,
-      round = held && el!.classList.contains('radd');
     logDishTo(today(), slot, serve(d, partOf(el)));
-    // The button is another one now (it opens the dish), so a keyboard or a screen reader fell to the top of the page.
-    if (held) document.querySelector<HTMLElement>(`#view ${round ? '.radd.ok' : '.xdone'}[data-s="${slot}"][data-k="${CSS.escape(d.name)}"]`)?.focus({ preventScroll: true });
   },
   dserv(k) {
     const one = menuDish(D.name);
@@ -212,7 +206,7 @@ act({
     closeSheet();
     logDishTo(D.date, D.slot, onScreen(d));
   },
-  /** Another helping of a dish that is added already: how much and for which meal, and only then the button that adds it. */
+  /** Another helping of a dish that is logged: how much and for which meal, and only then the button that logs it. */
   dmore() {
     const d = menuDish(D.name);
     if (!d || !eaten()) return;

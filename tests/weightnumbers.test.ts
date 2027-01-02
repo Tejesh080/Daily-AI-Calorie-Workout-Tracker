@@ -21,11 +21,9 @@ const food = (kcal: number, protein = 20): Entry => ({ id: `e${kcal}${protein}`,
 /** What a person reads: tags, pictures and the rolling digits' copies taken out. */
 const read = (h: string) => h.replace(/<span aria-hidden="true">[\s\S]*?<\/span><span class="sr">/g, '<span class="sr">').replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 const tap = (a: string, k = '') => app.ACT[a](k, {} as HTMLElement, {} as Event);
-/** The wall of the part on show: its number, its words, the chart and the sentence under it. */
-const trends = () => read(progress.vProgress().match(/<section class="pgs[^]*?<\/section>/)![0]);
-/** What the part Body says: the weight on the wall, and the card with the weigh-ins. */
-const card = () => `${trends()} ${read(progress.weightCard())}`;
-const tile = (d = T) => read(habits(d).split('data-act="wopen">')[1]);
+const trends = () => read(progress.vProgress()).split(/(?:Weight|Trends|Steps) (?=Average|Daily|No |Nothing|Today so|Calories)/)[1].split(' Weigh-ins ')[0];
+const card = () => read(progress.weightCard());
+const tile = (d = T) => read(habits(d).split('<div class="hab">')[2]);
 /** Weigh-ins on `n` days, `every` days apart, the newest `last` days ago: `kg` on it, `perWeek` more for each week back. */
 const weigh = (kg: number, perWeek: number, n: number, last = 0, every = 1) => {
   for (let i = 0; i < n; i++) app.S.weights[addDays(T, -last - i * every)] = +(kg + (perWeek / 7) * i * every).toFixed(1);
@@ -48,7 +46,7 @@ describe('the lightest and the heaviest weight', () => {
     const limits = (h: string, name: string) => h.match(new RegExp(`<input name="${name}"[^>]*? min="(\\d+)" max="(\\d+)"`))?.slice(1);
     expect(limits(weightBody(T), 'kg')).toEqual(['30', '300']);
     expect(limits(weightBody(T, true), 'kg')).toEqual(['30', '300']);
-    const welcome = (await import('../src/views/welcome')).vWelcome();
+    const welcome = settings.vWelcome();
     expect(limits(welcome, 'start')).toEqual(['30', '300']);
     expect(limits(welcome, 'goal')).toEqual(['30', '300']);
     // A short adult can weigh that: 32 kg is a healthy weight at 130 cm.
@@ -79,39 +77,27 @@ describe('the boxes of the person’s own targets', () => {
 describe('one average, wherever it is shown', () => {
   it('is the 7 days up to the last weigh-in, and says which; the tile counts from the weigh-in it shows', () => {
     [81, 80.8, 80.6, 80.4, 80.2, 80, 79.8].forEach((kg, i) => (app.S.weights[addDays('2026-12-10', i)] = kg));
-    expect(trends()).toContain('80.4&nbsp;kg Average, Wed 16 Dec');
-    expect(card()).toContain('Start 82&nbsp;kg Goal 75&nbsp;kg');
-    expect(card()).toContain('5.4 kg to your goal');
-    expect(tile()).toContain('79.8 kg 4.8 kg to go');
+    expect(trends()).toContain('Average of the 7 days to Wed 16 Dec 80.4 kg');
+    expect(card()).toContain('5.4 kg to goal (75&nbsp;kg)');
+    expect(tile()).toContain('79.8 kg 4.8 kg to goal');
     app.S.weights = { [addDays(T, -1)]: 80 };
-    expect(trends()).toContain('80.0 kg, the average of the 7 days to yesterday');
+    expect(trends()).toContain('Average of the 7 days to yesterday 80.0 kg');
     app.S.weights = { [T]: 80 };
-    expect(trends()).toContain('80.0 kg, the average of the last 7 days');
+    expect(trends()).toContain('Average of the last 7 days 80.0 kg');
   });
   it('does not call an old average the last 7 days', () => {
     weigh(80, 0.7, 10, 26);
     app.S.days[addDays(T, -20)] = { e: [food(500)] };
     const p = read(progressAll(progress));
     expect(p).toContain('No weigh-ins this week.');
-    expect(p).not.toContain('average of the last 7 days');
+    expect(p).not.toContain('Average of the last 7 days');
   });
   it('says since when a change is, once the last weigh-in is not today', () => {
     weigh(80, 0.7, 40);
-    expect(trends()).toContain('2.9 kg lighter in 30 days');
+    expect(trends()).toContain('\u22122.9 kg in 30 days');
     app.S.weights = {};
     weigh(80, 0.7, 40, 5);
-    expect(trends()).toMatch(/[\d.]+ kg lighter since 22 Nov/);
-  });
-  it('says the year of a day a year back, in the words and in the chart: on 1 January it read “lighter since 3 Jan”', () => {
-    weigh(80, 0.1, 80, 5, 5);
-    tap('trange', '364');
-    expect(trends()).toMatch(/kg lighter since \d+ Dec 2025/);
-    expect(trends()).toMatch(/[\d.]+&nbsp;kg \d+ Dec 2025/);
-    // The same under the pills of what was eaten.
-    for (let i = 0; i < 53; i++) app.S.days[addDays(T, -i * 7)] = { e: [food(1800)] };
-    tap('pgpart', 'food');
-    expect(read(progress.vProgress())).toMatch(/\d+ Dec 2025 Today/);
-    tap('pgpart', 'body');
+    expect(trends()).toMatch(/\u2212[\d.]+ kg since 22 Nov/);
   });
   it('stands once on Progress: the week before today has an average 0.1 kg off the one in the chart, and says only what changed', () => {
     weigh(80, 0.7, 20);
@@ -159,7 +145,7 @@ describe('the goal and its date', () => {
     app.S.weights = {};
     weigh(80.5, 0.35, 10, 1, 14); // every two weeks is too few to go by
     expect(card()).toContain('A few more weigh-ins, and this shows your pace.');
-    app.S.weights = { [T]: 80, [addDays(T, -2)]: 80.2 };
+    app.S.weights = { [T]: 80 };
     expect(card()).toContain('Weigh in each morning. Weight goes up and down from day to day, so your pace shows after about 2 weeks.');
   });
 });
@@ -169,44 +155,38 @@ describe('the Trends card with little to show', () => {
     weigh(80, 0.5, 12, 1, 7);
     tap('trange', '7');
     expect(progress.vProgress()).not.toContain('Your trend starts with your second weigh-in.');
-    expect(trends()).toContain('0.5 kg lighter since 15 Dec');
+    expect(trends()).toContain('\u22120.5 kg since 15 Dec');
     app.S.weights = { [T]: 80 };
     expect(progress.vProgress()).toContain('Your trend starts with your second weigh-in.');
   });
   it('shows today on the first day instead of "nothing logged" above its bar', () => {
     app.S.days[T] = { e: [food(520)], st: 4000 };
     tap('tmetric', 'k');
-    expect(trends()).toContain('520 calories today , target 2,000');
-    expect(trends()).toContain('Your average starts tomorrow.');
+    expect(trends()).toContain('Today so far 520 kcal Target 2,000&nbsp;kcal. Your average starts tomorrow.');
     tap('tmetric', 's');
-    expect(trends()).toContain('4,000 steps today , goal');
+    expect(trends()).toContain('Today so far 4,000 steps Goal');
     tap('tmetric', 'h');
     // Never any water: one sentence and its button, in place of a dash and a choice of ranges over a blank card.
-    expect(trends()).toBe('Water Calories \u2013 Protein \u2013 Water \u2013 Your trend starts with the first glass you log. Log water');
+    expect(trends()).toBe('Calories Protein Water Your trend starts with the first glass you log. Log water');
     app.S.days[addDays(T, -60)] = { e: [], w: 500 };
     tap('trange', '7');
     expect(trends()).toContain('Nothing logged in this range yet'); // but there is some further back
   });
   it('gives the food log no average of 0', () => {
     app.S.days[T] = { e: [food(420)] };
-    expect(read(foodLogSheet().body)).toContain('Your average starts tomorrow, once today is over.');
+    expect(read(foodLogSheet().body)).toContain('Last 7 days, daily average \u2013 It starts tomorrow, once today is over.');
     app.S.days = { [addDays(T, -20)]: { e: [food(420)] } };
-    expect(read(foodLogSheet().body)).toContain('Nothing logged this week.');
+    expect(read(foodLogSheet().body)).toContain('Last 7 days, daily average \u2013 Nothing logged this week.');
     app.S.days = { [addDays(T, -2)]: { e: [food(420)] } };
-    expect(read(foodLogSheet().body)).toContain('420 calories a day');
+    expect(read(foodLogSheet().body)).toContain('Last 7 days, daily average 420 kcal');
   });
-  it('names no best day of nothing, and none for calories or the weight', () => {
+  it('rings no zero, and calls the ring on the weight line what it is', () => {
     for (let i = 0; i < 5; i++) app.S.days[addDays(T, -i)] = { e: [food(1800, 0)] };
     tap('tmetric', 'p');
-    expect(trends()).not.toContain('Best day');
-    tap('tmetric', 'k');
-    expect(trends()).not.toContain('Best day');
-    app.S.days[addDays(T, -1)] = { e: [food(1800, 120)], st: 9000 };
-    app.S.days[addDays(T, -2)] = { e: [food(2600, 90)], st: 4000 };
-    tap('tmetric', 'p');
-    expect(trends()).toContain('Best day: 120&nbsp;g yesterday. Logged 4 of the 30 days before today.');
-    tap('tmetric', 's');
-    expect(trends()).toContain('Best day: 9,000&nbsp;steps yesterday.');
+    expect(read(progress.vProgress())).not.toContain('Best day');
+    tap('tmetric', 'w');
+    weigh(80, 0.7, 20);
+    expect(read(progress.vProgress())).toContain('Weigh-in 7-day average Lowest average: 80.3&nbsp;kg today');
   });
 });
 
@@ -234,12 +214,11 @@ describe('the pace, in a sentence', () => {
     expect(card()).toContain('Gaining about 0.3&nbsp;kg a week over the last 4 weeks.');
     expect(card()).not.toContain('At this pace');
   });
-  it('stands under the line, and the card has two numbers, never a third one left alone on a second row', () => {
+  it('stands under two numbers, never beside a third one left alone on a second row', () => {
     weigh(80, 0.5, 28);
     const h = progress.weightCard();
     expect(h.match(/class="stb"/g)).toHaveLength(2);
-    expect(h).not.toContain('a week');
-    expect(card()).toContain('since the start');
+    expect(card()).toContain('since start (82&nbsp;kg)');
     // a loss of less than 0.1 kg a week is not "0.0 kg"
     app.S.weights = {};
     weigh(120, 0.07, 28);
@@ -248,22 +227,30 @@ describe('the pace, in a sentence', () => {
 });
 
 describe('what the marks in the chart mean', () => {
-  it('stands in the words over the chart, so there is no legend: the dots of the target are in front of its number', () => {
-    app.S.days[addDays(T, -1)] = { e: [food(2600, 120)], st: 9000 };
-    for (const [m, word] of [['k', 'target 2,000'], ['p', 'target 150'], ['s', 'goal 10,000']]) {
-      tap('tmetric', m);
-      expect(progress.vProgress(), m).toMatch(new RegExp(`<i class="dotl" aria-hidden="true"></i>${word}`));
-    }
-    tap('tmetric', 'w');
+  const key = (m: 'w' | 'k' | 'p' | 's' | 'h') => {
+    tap('tmetric', m);
+    return progress.vProgress().match(/<ul class="tkey[^]*?<\/ul>/)?.[0] ?? '';
+  };
+  it('is a legend with the marks themselves, not a paragraph about dots and rings', () => {
     weigh(80, 0.7, 20);
-    expect(progress.vProgress()).not.toMatch(/dotl|tkey/); // no target runs through the line of the weight
+    const w = key('w');
+    for (const mark of ['class="tdot"', 'class="tline"', 'class="tpk"']) expect(w, mark).toContain(mark);
+    expect(progress.vProgress()).not.toContain('Dots:');
+    app.S.days[addDays(T, -1)] = { e: [food(1800, 120)], st: 9000 };
+    expect(read(key('k'))).toBe('Target'); // no day over it: nothing red to explain, and no best day of calories
+    app.S.days[addDays(T, -2)] = { e: [food(2600, 90)], st: 4000 };
+    expect(read(key('k'))).toBe('Target Over target');
+    expect(read(key('p'))).toBe('Target Best day: 120&nbsp;g yesterday');
+    expect(read(key('s'))).toBe('Goal Best day: 9,000&nbsp;steps yesterday');
+    expect(key('h')).toBe(''); // nothing drawn, nothing to explain
+    app.S.days[T] = { e: [], w: 1500 };
+    expect(read(key('h'))).toBe('Goal');
   });
   it('counts the days in the same words as the food log', () => {
     app.S.days[addDays(T, -1)] = { e: [food(1800, 120)] };
     app.S.days[T] = { e: [food(300)] };
     tap('tmetric', 'k');
-    expect(trends()).toContain('1,800 calories a day , target 2,000');
-    expect(trends()).toContain('Logged 1 of the 30 days before today.');
+    expect(trends()).toContain('Daily average 1,800 kcal Target 2,000&nbsp;kcal, logged 1 of 30 days Today is not counted yet.');
   });
 });
 
@@ -284,7 +271,7 @@ describe('the chart without eyes or a mouse', () => {
   it('is a slider for a screen reader: each step up or down is a day, said in words', () => {
     weigh(80, 0.7, 20);
     const h = progress.vProgress();
-    expect(h).toMatch(/<div class="tfig" id="tfig" role="slider" tabindex="0" aria-label="Weight, last 30 days" aria-valuemin="0" aria-valuemax="29" aria-valuenow="29" aria-valuetext="[^"]+">/);
+    expect(h).toMatch(/<div class="fig tfig" id="tfig" role="slider" tabindex="0" aria-label="Weight, last 30 days" aria-valuemin="0" aria-valuemax="29" aria-valuenow="29" aria-valuetext="[^"]+">/);
     expect(h).toContain('<svg id="tchart" aria-hidden="true">');
   });
   it('says a day in one line, with commas', () => {
@@ -305,31 +292,5 @@ describe('the dates in the lists', () => {
     expect(list).toContain('Yesterday 80.2 kg');
     expect(list).toContain('Tue 8 Dec 81.0 kg');
     expect(list).toContain('Tue 30 Dec 2025 84.0 kg');
-  });
-});
-
-describe('the wheel of the weigh-in sheet', () => {
-  it('turns the number by 0.1 kg from the grey one, stops at the limits, and the scale shows it', async () => {
-    const { openWeight } = await import('../src/views/weight');
-    const { lcdOf } = await import('../src/views/things');
-    const box = { value: '', placeholder: '82.0', closest: () => null },
-      lcd = { innerHTML: '' },
-      real = page.doc.querySelector;
-    openWeight(T, true);
-    page.doc.querySelector = (q: string) => (q === '#sheet [name="kg"]' ? box : q === '#sheet .wscale .lcd' ? lcd : real.call(page.doc, q)) as never;
-    const turn = (f: 'more' | 'less') => app.ACT.turn('weigh:kg', { dataset: { f } } as never, {} as Event);
-    turn('more');
-    expect([box.value, lcd.innerHTML]).toEqual(['82.1', lcdOf(82.1)]);
-    turn('less');
-    turn('less');
-    expect(box.value).toBe('81.9');
-    box.value = '300';
-    turn('more');
-    expect(box.value).toBe('300');
-    box.value = '30';
-    turn('less');
-    expect(box.value).toBe('30');
-    page.doc.querySelector = real;
-    app.closeSheet();
   });
 });

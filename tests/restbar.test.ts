@@ -53,10 +53,8 @@ describe('how many more could you do', () => {
     tap('finish');
     expect(train.vSession(open('two', plan))).not.toContain('class="rirq"');
   });
-  // A workout in progress shows one set at a time and folds nothing (31 December 2026): one opened again to fix it has the cards.
   it('lets Close fold the exercise while it is open', () => {
     const s = open('one', [['curl', 1, '10-15', 60], ['row', 1, '6-10', 120]]);
-    s.done = 1;
     tap('tickset', 'curl|0');
     expect(train.vSession(s)).toContain('data-act="exopen" data-k="curl">Close<span class="sr"> Dumbbell biceps curl</span></button>');
     tap('exopen', 'curl');

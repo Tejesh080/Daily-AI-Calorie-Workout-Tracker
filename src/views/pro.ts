@@ -4,11 +4,7 @@ import { accountsHere } from '../sync/hook';
 import { noteFault } from '../crash';
 import { logDay, slotNow } from './today';
 import { refuse } from '../feedback';
-import { isBigText } from '../textscale';
-import type { Laid } from '../thali';
-import { esc } from '../util';
 import type { Slot } from '../state';
-import { thaliHtml } from './thali';
 
 /** The AI sheet's code loads the first time it is opened, not with the app (it is fetched in idle time after start). */
 export const loadAi = { from: () => import('./ai') };
@@ -31,28 +27,21 @@ export const FREE_DAILY_AI = 10;
 /** Whether the way into AI logging shows: it is on, or an account can turn it on here. */
 export const aiOffered = () => aiReady() || accountsHere();
 
-/** Said wherever typed words are about to be sent. */
-export const WORDS_ONLY = 'Only your words go to the AI, never your name or weight.';
+const DEMO = ['2 rotis and a bowl of paneer curry', [['Roti', '2 pieces, 72 g', '145 kcal'], ['Paneer curry', '1 bowl, 202 g', '358 kcal']], '503 kcal, 20 g protein'] as const;
+sheetView('pro', () => ({
+  title: 'AI logging',
+  sub: 'Log a meal in one sentence',
+  body: `<div class="card prodemo" aria-hidden="true">
+    <p class="proq">“${DEMO[0]}”</p>
+    ${DEMO[1].map(([name, what, n]) => `<div class="prorow"><span><b>${name}</b><small>${what}</small></span><span class="num">${n}</span></div>`).join('')}
+    <div class="prosum">Check it, then save<b class="num">${DEMO[2]}</b></div>
+  </div>
+  <p class="prosay">Write what you ate, or take a photo of your plate. You check everything before it’s saved. It’s free, up to ${FREE_DAILY_AI} meals a day.</p>
+  ${aiReady() ? `<button class="btn wide aigo" data-act="protry">Try AI logging</button>` : accountsHere() ? '<button class="btn wide" data-act="signin">Continue with Google</button><p class="note" style="margin-top:10px">AI logging needs an account, so that everyone gets their share. Your account also keeps a copy of your log.</p>' : ''}`,
+}));
 
-/** A meal as the AI reads it, to show what comes of one sentence. */
-const DEMO = {
-  said: '2 rotis and a bowl of paneer curry',
-  on: ['Roti', 'Paneer curry'].map((name): Laid => ({ k: name, fav: { id: name, name, t: 0, es: [{ name, fid: null, g: null, v: [] }] }, n: 1 })),
-  kcal: 503,
-  gives: '<b>20 g</b> protein, <b>47 g</b> carbs, <b>26 g</b> fat',
-};
-sheetView('pro', () => {
-  const said = want?.text?.trim();
-  return {
-    title: 'AI logging',
-    body: `<div class="prodemo">${said || isBigText() ? '' : thaliHtml(DEMO.on, '')}<p class="aiquote">“${esc(said || DEMO.said)}”</p>${said ? '' : `<p class="hnum num"><span class="big">${DEMO.kcal}</span><small> kcal</small></p><p class="akmacl num">${DEMO.gives}</p>`}</div>
-  <p class="prosay">${said ? `The AI works out what is in it, and you check it before it’s saved. ${WORDS_ONLY}` : `Write what you ate, or take a photo of your plate. You check everything before it’s saved. It’s free, up to ${FREE_DAILY_AI} meals a day.`}</p>
-  ${aiReady() ? '<button class="btn wide" data-act="protry">Try AI logging</button>' : accountsHere() ? `<button class="btn wide" data-act="signin">Continue with Google</button><p class="note">AI logging needs an account, so that everyone gets their share${said ? `: ${FREE_DAILY_AI} meals a day, free` : ''}. Your account also keeps a copy of your log.</p>` : ''}`,
-  };
-});
-
-/** The meal somebody without an account was about to log, with the words they had typed: once they are signed in, that is where they are again. */
-export type Want = { slot: Slot; date: string; text?: string };
+/** The meal somebody without an account was about to log: once they are signed in, that is where they are again. */
+export type Want = { slot: Slot; date: string };
 let want: Want | null = null;
 export const wanted = () => (sheet === 'pro' ? want : null);
 export const openPro = (w: Want | null = null) => {

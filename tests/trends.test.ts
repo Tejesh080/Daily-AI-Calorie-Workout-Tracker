@@ -1,6 +1,6 @@
 import { addDays } from '../src/util';
 import { describe, expect, it } from 'vitest';
-import { trendSeries, trendSummary } from '../src/trend';
+import { axisLeft, axisNum, niceStep, trendSeries, trendSummary } from '../src/trend';
 
 const W = { '2026-11-20': 100, '2026-11-22': 99.6, '2026-11-26': 99.0 };
 const eaten = (d: string) => (d === '2026-11-25' ? { kcal: 2100, protein: 150 } : d === '2026-11-26' ? { kcal: 1900, protein: 130 } : { kcal: 0, protein: 0 });
@@ -37,7 +37,19 @@ describe('Trends series', () => {
   });
 });
 
-describe('the words over the chart', () => {
+describe('chart axis', () => {
+  it('uses round steps', async () => {
+    expect([0.3, 0.6, 1.2, 4, 700, 1063, 3000].map(niceStep)).toEqual([0.5, 1, 2, 5, 1000, 2000, 5000]);
+  });
+  it('never uses a step under 1 that needs two decimals', () => {
+    expect(niceStep(0.2333)).toBe(0.5);
+    expect(niceStep(0.15)).toBe(0.2);
+  });
+  it('makes the left margin wide enough for the labels at any text size', () => {
+    expect(axisLeft(['0', '1,000', '2,000', '3,000'], 1.5)).toBeGreaterThanOrEqual(46);
+    expect(axisLeft(['84', '86'], 1)).toBeLessThanOrEqual(36);
+    expect(axisLeft([], 1)).toBe(30);
+  });
   it('says where the weight change starts', () => {
     const W2: Record<string, number> = {};
     for (let i = 55; i < 90; i++) W2[addDays('2026-09-01', i)] = 100 - i * 0.05;
@@ -57,5 +69,17 @@ describe('steps and water on the Trends chart', () => {
   it('averages steps and water over the days that have them', () => {
     expect(trendSummary('s', trendSeries('s', 3, '2026-11-26', {}, day))).toEqual({ now: 8000, change: null, days: 1 });
     expect(trendSummary('h', trendSeries('h', 3, '2026-11-26', {}, day))).toEqual({ now: 1500, change: null, days: 1 });
+  });
+});
+
+describe('chart axis labels', () => {
+  it('keeps a decimal for small steps, commas below 10,000 and k above', () => {
+    expect(axisNum(99.5, 0.5, 101)).toBe('99.5');
+    expect(axisNum(2000, 1000, 3000)).toBe('2,000');
+    expect(axisNum(15000, 5000, 15000)).toBe('15k');
+    expect(axisNum(0, 5000, 15000)).toBe('0');
+    expect(axisNum(7500, 2500, 12500)).toBe('7.5k');
+    // 80, 83, 85, 88 and 90 stood beside lines at 80, 82.5, 85, 87.5 and 90
+    expect([80, 82.5, 85, 87.5, 90].map((v) => axisNum(v, 2.5, 90))).toEqual(['80.0', '82.5', '85.0', '87.5', '90.0']);
   });
 });

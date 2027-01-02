@@ -54,8 +54,8 @@ The longest wait is the closed test: 12 testers opted in for 14 days in a row, t
 
 - [ ] App name (up to 30 characters), short description (up to 80), full description (up to 4,000). No medical claims.
 - [ ] App icon 512 x 512 (`public/icons/icon-512.png` is the old blue one, which no longer looks like the app). A new icon and the rest of the branding are for later (owner, 28 December 2026), with the logo in Google’s sign-in: that needs an own web address first.
-- [x] Feature graphic 1024 x 500: `docs/store/feature-graphic.jpg` (31 December 2026, made by `scripts/store-art.mjs`).
-- [x] Seven phone pictures with captions, 1080 x 1920: `docs/store/` (31 December 2026; run `scripts/screenshots.mjs --india` and `scripts/store-art.mjs` again after any visible design change).
+- [x] Feature graphic 1024 x 500: `docs/store/feature-graphic.jpg` (27 December 2026, made by `scripts/store-art.mjs`).
+- [x] Seven phone pictures with captions, 1080 x 1920: `docs/store/` (27 December 2026; run `scripts/screenshots.mjs --india` and `scripts/store-art.mjs` again after any visible design change).
 - [ ] Category: Health and Fitness. Countries: India only. Price: free.
 - [ ] Privacy policy URL (today: `https://calsandreps.vercel.app/privacy.html`).
 
@@ -117,7 +117,7 @@ The website on an iPhone (not part of the Play release)
 - [ ] The +, Scan barcode: a packet is read from a hand's length away, in Safari and from the Home Screen, on a Pro iPhone too (its main camera sees nothing sharp from near). The light of the camera goes out when the sheet is closed.
 - [ ] Settings, Your data, Save backup opens the share sheet; Save to Files; delete the app from the Home Screen, add it again and restore the backup on the welcome.
 - [ ] A button goes down a little under the finger, the keyboard does not cover the search box, and the date and time in Edit food stay inside their boxes.
-- [ ] With the app open, switch the phone to dark mode and back: nothing changes, the app has one look.
+- [ ] With the app open, switch the phone to dark mode and back: every card changes with it.
 - [ ] Airplane mode: the app still opens from its icon.
 
 ## 7. Closed test (Owner, with Claude's help)

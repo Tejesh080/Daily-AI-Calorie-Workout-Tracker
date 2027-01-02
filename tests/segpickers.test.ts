@@ -15,8 +15,7 @@ beforeAll(async () => {
   vi.stubGlobal('document', { addEventListener: () => {} });
   vi.stubGlobal('window', { addEventListener: () => {} });
   ({ ACT } = await import('../src/app'));
-  ({ planFields } = await import('../src/views/settings'));
-  ({ vWelcome } = await import('../src/views/welcome'));
+  ({ planFields, vWelcome } = await import('../src/views/settings'));
 });
 
 describe('Activity and pace pickers', () => {

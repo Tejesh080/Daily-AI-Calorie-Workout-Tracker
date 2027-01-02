@@ -28,9 +28,8 @@ vi.mock('../src/app', async (orig) => {
 let app: typeof import('../src/app'), ACT: typeof ActMap;
 let train: typeof import('../src/views/train');
 beforeAll(async () => {
-  const el = { innerHTML: '', setAttribute() {}, addEventListener() {}, scrollIntoView() {}, closest: () => null, querySelector: () => null, querySelectorAll: () => [], classList: { add() {}, remove() {}, toggle() {} }, dataset: {}, style: {} };
+  const el = { innerHTML: '', addEventListener() {}, scrollIntoView() {}, closest: () => null, querySelector: () => null, querySelectorAll: () => [], classList: { add() {}, remove() {}, toggle() {} }, dataset: {}, style: {} };
   vi.stubGlobal('CSS', { escape: (x: string) => x });
-  vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: () => '' })); // the wall of a workout changes colour with the rest
   vi.stubGlobal('window', { addEventListener: () => {}, scrollTo() {}, setInterval: () => 0, setTimeout, clearTimeout, matchMedia: () => ({ matches: true, addEventListener() {} }) });
   vi.stubGlobal('document', { addEventListener: () => {}, querySelector: () => el, querySelectorAll: () => [], getElementById: () => null, body: { classList: el.classList, dataset: {} }, documentElement: { dataset: {} } });
   app = await import('../src/app');
@@ -126,7 +125,7 @@ describe('the programme', () => {
     progAddExercise(k, 'curl');
     expect(train.vTrain()).toContain('1 exercise, ');
     for (const d of ['UA', 'LA', 'UB', 'LB']) progRemoveSession(d);
-    expect(train.vTrain()).toContain('1 exercise, about\u00a05\u00a0min');
+    expect(train.vTrain()).toContain('1 exercise, about&nbsp;5&nbsp;min');
     expect(train.vTrain()).not.toContain('1 exercises');
   });
   it('never gives a new workout the name of another one', () => {

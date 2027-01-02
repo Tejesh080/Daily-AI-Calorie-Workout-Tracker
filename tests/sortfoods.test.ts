@@ -65,7 +65,7 @@ describe('sort chips in the log sheet', () => {
   });
   it('reorder the same results when tapped and reset when the sheet opens again', () => {
     search('oat');
-    const first = (b: string) => b.split('<div class="rq')[1];
+    const first = (b: string) => b.split('<div class="rq">')[1];
     tap('kcal');
     let body = mod.foodSheet().body;
     expect(body).toContain('data-k="kcal" aria-pressed="true"');

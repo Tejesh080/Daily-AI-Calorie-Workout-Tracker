@@ -49,13 +49,9 @@ beforeEach(() => {
 
 describe('Explore', () => {
   const chosen = (a: string) => land().match(new RegExp(`data-act="${a}" data-k="(\\w+)" aria-pressed="true"`))![1];
-  /** The dishes to look through, one large at a time (owner, 31 December 2026, on the look with it: "Yes this looks good"), and the rows under them. */
-  const shelf = () => [...land().matchAll(/class="xdish[^"]*" data-act="mdish" data-k="([^"]+)"/g)].map((m) => m[1]),
-    rows = () => [...land().matchAll(/class="xrow" data-act="mdish" data-k="([^"]+)"/g)].map((m) => m[1]);
-  /** The dish that is in the middle. */
-  const onShow = () => land().match(/class="xdish on" data-act="mdish" data-k="([^"]+)"/)![1];
-  /** The last tile: the list it opens, and what it says. */
-  const all = () => land().match(/<button class="xall" data-act="dishes" data-k="([^"]+)"><span>All ([\d,]+)<span class="sr"> ([^<]+)<\/span>/)!.slice(1);
+  /** The plates to swipe through, and the rows under them. */
+  const shelf = () => names(land().slice(0, land().indexOf('data-act="exby"'))),
+    rows = () => names(land().slice(land().indexOf('data-act="exby"')));
   it('opens at the meal of this time of day, and shows another one on a tap', () => {
     for (const [t, slot] of [['08:00', 'b'], ['13:00', 'l'], ['17:00', 's'], ['20:00', 'd']] as const) {
       clock(t);
@@ -79,11 +75,12 @@ describe('Explore', () => {
     expect(shelf()).toEqual(today);
     const n = menu().filter((d) => d.slots.includes('d')).length;
     // Those that fit today, which on a day with nothing logged are nearly all; when none does, simply some of all.
-    expect(all()).toEqual(['fit d', String(fitting('d').list.length), 'dinners that fit today']);
+    expect(read(land())).toMatch(/Fits today, up to 2,240 kcal All \d+/);
+    expect(land().match(/data-act="dishes" data-k="fit d"/g)).toHaveLength(1);
     const at = JSON.stringify(app.S.targets);
     app.S.targets.kcal = 0;
     explore.resetExplore();
-    expect(all()).toEqual(['all d', String(n), 'dinners']);
+    expect(read(land())).toContain(`Today’s picks All ${n}`);
     app.S.targets = JSON.parse(at);
     explore.resetExplore();
     vi.setSystemTime(new Date('2026-12-24T19:40:00'));
@@ -114,7 +111,7 @@ describe('Explore', () => {
   });
 
   it('has no dish twice on the screen: the first of the list stood in the row above it too', () => {
-    const above = shelf;
+    const above = () => [...land().matchAll(/<button class="xco" data-act="mdish" data-k="([^"]*)"/g)].map((m) => m[1]);
     for (const diet of ['veg', 'nonveg', 'jain'] as const)
       for (const slot of ['b', 'l', 's', 'd']) {
         app.S.profile = { ...app.S.profile!, diet };
@@ -155,12 +152,7 @@ describe('Explore', () => {
     expect(read(land())).toContain('High protein');
   });
   it('shows only what the person eats, says so beside the search, and lets them change it without touching a target', () => {
-    const says = () => read(land().match(/<button class="chip xdiet"[\s\S]*?<\/button>/)![0]),
-      line = () => read(land().match(/<button type="button" class="xeats"[\s\S]*?<\/button>/)![0]);
-    // Said at the end of the page, and beside the search once that is open.
-    expect(line()).toBe('How you eat Veg');
-    expect(land()).not.toContain('xdiet');
-    tap('exfind');
+    const says = () => read(land().match(/<button class="chip xdiet"[\s\S]*?<\/button>/)![0]);
     expect(says()).toBe('Veg');
     expect(land()).toContain('<span class="sr">How you eat and what you leave out: </span><span>Veg</span>');
     const targets = JSON.stringify(app.S.targets);
@@ -168,103 +160,37 @@ describe('Explore', () => {
     expect(page.html()).toContain('data-act="mpdiet" data-k="egg"');
     tap('mpdiet', 'nonveg');
     expect(says()).toBe('Non-veg');
-    expect(line()).toBe('How you eat Non-veg');
     expect(menu()).toHaveLength(409);
     expect(JSON.stringify(app.S.targets)).toBe(targets);
   });
 
-  /** A stand-in for the row of dishes on the page: it can be pushed along, and the one button under it is drawn again. */
-  function stage() {
-    const row = { scrollLeft: 0, clientWidth: 360, classList: { contains: (c: string) => c === 'xstage' }, querySelectorAll: () => [] },
-      foot = { innerHTML: '' },
-      look = { querySelector: (q: string) => (q === '.xstage' ? row : null), querySelectorAll: () => [] },
-      find = page.doc.querySelector;
-    page.doc.querySelector = ((q: string) => (q === '.xlook' ? look : q === '.xstage' ? row : q === '#xadd' ? foot : find.call(page.doc, q))) as never;
-    return {
-      foot,
-      swipe: (i: number) => ((row.scrollLeft = i * 360), page.fire('scroll', { target: row })),
-      /** Where the row that has just been drawn, at its beginning, ends up. */
-      drawnAt: () => (land(), (row.scrollLeft = 0), app.drawn.forEach((f) => f()), row.scrollLeft / 360),
-      done: () => void (page.doc.querySelector = find),
+  it('leaves the plates where they were swiped to when the screen is drawn again, and starts another meal at its first', () => {
+    // A tap on "Lighter", or a dish logged from the fifth plate, threw the row back to its beginning.
+    const swipe = (x: number) => page.fire('scroll', { target: { scrollLeft: x, classList: { contains: (c: string) => c === 'xshelf' } } });
+    /** Where a row that has just been drawn, at its beginning, ends up. */
+    const drawnAt = () => {
+      const row = { scrollLeft: 0 },
+        find = page.doc.querySelector;
+      land();
+      page.doc.querySelector = ((q: string) => (q === '.xshelf' ? row : null)) as never;
+      app.drawn.forEach((f) => f());
+      page.doc.querySelector = find;
+      return row.scrollLeft;
     };
-  }
-
-  it('starts with the first dish, keeps the one on show by its name when the screen is drawn again, and starts anew for another meal', () => {
-    const page_ = stage();
-    const dishes = shelf();
-    expect(onShow()).toBe(dishes[0]);
-    expect(page_.drawnAt()).toBe(0);
-    page_.swipe(4);
+    expect(drawnAt()).toBe(0);
+    swipe(640);
     page.fire('scroll', { target: page.doc }); // the page itself scrolls too, and has no classes
-    // The one button is for the dish on show, without the screen being drawn.
-    expect(page_.foot.innerHTML).toContain(`data-act="dadd" data-k="${dishes[4]}" data-s="d"`);
-    tap('exby', 'kcal'); // a tap on "Lighter" threw the row back to its beginning
-    expect(onShow()).toBe(dishes[4]);
-    expect(page_.drawnAt()).toBe(4);
-    tap('dadd', dishes[4], { dataset: { s: 'd' } });
-    expect(onShow()).toBe(dishes[4]);
+    tap('exby', 'kcal');
+    expect(drawnAt()).toBe(640);
     tap('exmeal', 'b');
-    expect(onShow()).toBe(shelf()[0]);
-    expect(page_.drawnAt()).toBe(0);
-    page_.swipe(3);
+    expect(drawnAt()).toBe(0);
+    swipe(300);
     meals.resetMeals();
-    expect(onShow()).toBe(shelf()[0]);
+    expect(drawnAt()).toBe(0);
     // Another way of eating is another row of dishes.
-    page_.swipe(3);
+    swipe(300);
     tap('mpdiet', 'jain');
-    expect(onShow()).toBe(shelf()[0]);
-    page_.done();
-  });
-
-  it('shows the dish of a tile that is tapped, and neither that nor pushing the row along is felt', () => {
-    const page_ = stage();
-    const dishes = shelf();
-    tap('exdish', '5');
-    expect(onShow()).toBe(dishes[5]);
-    expect(page_.drawnAt()).toBe(5);
-    page_.done();
-    expect(land()).toMatch(new RegExp(`data-act="exdish" data-k="5" aria-pressed="true" aria-label="${dishes[5]}"`));
-    expect(readFileSync('src/views/dishstage.ts', 'utf8')).not.toContain('haptic');
-  });
-
-  it('adds the dish on show with its one button, which then says so, and nothing is added twice', () => {
-    const k = shelf()[0],
-      under = () => land().split('<div id="xadd">')[1].split('</section>')[0];
-    expect(under()).toContain(`data-act="dadd" data-k="${k}" data-s="d" aria-label="Add to dinner: ${k}">Add to dinner</button>`);
-    tap('dadd', k, { dataset: { s: 'd' } });
-    expect(onShow()).toBe(k);
-    expect(read(under())).toBe('Added to dinner');
-    expect(under()).toContain(`data-act="mdish" data-k="${k}" data-s="d" aria-label="Added to dinner: ${k}"`);
-    expect(under()).not.toContain('data-act="dadd"');
-    tap('dadd', k, { dataset: { s: 'd' } });
-    expect(app.S.days[T].e).toHaveLength(1);
-  });
-
-  it('opens the search with the round button and closes it empty, and Back closes it too', () => {
-    expect(land()).not.toContain('id="exq"');
-    expect(land()).toContain('data-act="exfind" aria-label="Search dishes and ingredients"');
-    tap('exfind');
-    expect(land()).toContain('id="exq"');
-    expect(land()).toContain('data-act="exfind" aria-label="Close the search"');
-    expect(meals.mealsInside()).toBe(true);
-    explore.setSearch('paneer');
-    tap('exfind');
-    expect(land()).not.toContain('id="exq"');
-    expect(explore.searching()).toBe(false);
-    tap('exfind');
-    expect(land()).toContain('value=""');
-    expect(meals.mealsBack()).toBe(true);
-    expect(land()).not.toContain('id="exq"');
-    expect(meals.mealsInside()).toBe(false);
-  });
-
-  it('goes from Saved back to the dishes with Back, before it leaves Meals', () => {
-    tap('msec', 'saved');
-    expect(meals.mealsInside()).toBe(true);
-    expect(meals.vMeals()).not.toContain('class="xstage"');
-    expect(meals.mealsBack()).toBe(true);
-    expect(meals.vMeals()).toContain('class="xstage"');
-    expect(meals.mealsBack()).toBe(false);
+    expect(drawnAt()).toBe(0);
   });
 
   it('offers nothing that does not work yet', () => {
@@ -344,33 +270,20 @@ describe('a list of dishes', () => {
     const row = () => read(list().split('<li').find((x) => x.includes(`data-k="${d.name}"`))!.replace(/^[^>]*>/, ''));
     expect(row()).not.toContain('today');
     logDish(T, 'l', d);
-    expect(row()).toContain('Added to lunch today');
+    expect(row()).toContain('Logged to lunch today');
   });
-  it('drops a dish from “Fits today” as soon as it is left out or not eaten, with the list open', () => {
-    tap('dishes', 'fit d');
-    const soya = () => names(list()).filter((n) => /tofu|soya/i.test(n));
-    expect(soya().length).toBeGreaterThan(0);
-    tap('exout', 'tofu'); // from “How you eat” at the end of that list
-    expect(soya()).toEqual([]);
-    expect(names(list()).length).toBeGreaterThan(0);
-    tap('exout', 'tofu');
-    tap('mpdiet', 'jain');
-    const jain = new Set(menu().map((d) => d.name));
-    expect(names(list()).filter((n) => !jain.has(n))).toEqual([]);
-  });
-
   it('gives the dish the meal of its list: a lunch opened from Lunch in the evening is logged to lunch', () => {
     open('all l');
     const k = names(list())[0],
       s = list().match(/data-act="mdish" data-k="[^"]+" data-s="(\w)"/)![1];
     expect(s).toBe('l');
     tap('mdish', k, { dataset: { s } });
-    expect(read(page.html())).toContain('Add to lunch');
+    expect(read(page.html())).toContain('Log to lunch');
     app.closeSheet();
     // In a list of any meal the clock decides.
     open('protein');
     tap('mdish', names(list())[0], { dataset: {} });
-    expect(read(page.html())).toContain('Add to dinner');
+    expect(read(page.html())).toContain('Log to dinner');
   });
 });
 
@@ -407,8 +320,6 @@ describe('searching for a dish', () => {
     app.render(true);
     expect(land()).toContain('value="paneer roti"');
     meals.resetMeals();
-    expect(land()).not.toContain('id="exq"'); // closed again
-    tap('exfind');
     expect(land()).toContain('value=""');
   });
   it('when no dish has it, says so and searches all foods with the same words', () => {
@@ -416,7 +327,7 @@ describe('searching for a dish', () => {
     expect(read(land())).toContain('No dish with “paratha”');
     tap('exfoods');
     expect(page.html()).toMatch(/id="fq"[^>]*value="paratha"/);
-    expect(page.html()).toContain('What did you eat?'); // the log sheet, where paratha is found
+    expect(page.html()).toContain('Search'); // the log sheet, where paratha is found
     app.closeSheet();
     type('<img src=x onerror=alert(1)>');
     expect(land()).not.toContain('<img src=x');

@@ -101,7 +101,7 @@ function results(p: Place): string {
   const first = (p.first ?? lately)(),
     lead = first.ks.filter((k) => !skip.has(k)).slice(0, 5);
   return `${lead.length ? `<h3 class="exh3">${first.title}</h3>${rows(lead)}` : ''}
-  <h3 class="exh3">By muscle</h3><div class="exmus">${perMuscle().map((x) => `<button class="exm" data-act="exmus" data-k="${f.id}|${x.g}"><img src="${musclePic(x.g)}" alt="" loading="lazy" decoding="async"><b>${x.g}</b> <small class="num">${x.n}<span class="sr"> exercises</span></small></button>`).join('')}</div>
+  <h3 class="exh3">By muscle</h3><div class="exmus">${perMuscle().map((x) => `<button class="exm" data-act="exmus" data-k="${f.id}|${x.g}"><span><b>${x.g}</b><small class="num">${x.n}<span class="sr"> exercises</span></small></span><img src="${musclePic(x.g)}" alt="" loading="lazy" decoding="async"></button>`).join('')}</div>
   <button class="ghost wide" data-act="exall" data-k="${f.id}">See all ${howManyMoves()} exercises</button>`;
 }
 

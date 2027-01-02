@@ -1,5 +1,7 @@
 import { S } from './app';
-import { ateOn, totals } from './logic';
+import { entryName } from './foods';
+import { listNames } from './names';
+import { ateOn, findEntry, totals } from './logic';
 import { EDIT_DAYS_BACK } from './entryedit';
 import { I, val, type NKey, type NVec, omega3mg } from './nutrients';
 import { SLOT_NAME, type DayLog, type Entry, type Slot } from './state';
@@ -36,6 +38,13 @@ export function weekSummary(todayIso: string, days: Record<string, DayLog> = S.d
   const n = week.length;
   const avg = (f: (d: LogDay) => number) => (n ? Math.round(week.reduce((a, d) => a + f(d), 0) / n) : 0);
   return { days: n, kcal: avg((d) => d.kcal), protein: avg((d) => d.protein) };
+}
+
+/** What has been added since the food sheet opened, for the "added so far" card. Foods deleted since are left out. */
+export function addedSummary(ids: readonly string[]) {
+  const es = ids.map((id) => findEntry(id)?.e).filter((e): e is Entry => !!e);
+  const t = totals(es);
+  return { n: es.length, kcal: Math.round(val(t, 'kcal')), protein: Math.round(val(t, 'protein')), names: listNames(es.map(entryName)) };
 }
 
 // ---------- choosing the day inside the log sheet ----------

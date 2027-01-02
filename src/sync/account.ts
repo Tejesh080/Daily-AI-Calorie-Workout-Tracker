@@ -107,7 +107,7 @@ async function onceMore(e: unknown): Promise<boolean> {
 export async function signIn(begun = () => {}): Promise<string> {
   if (!GOOGLE_WEB_CLIENT_ID) return 'Google sign-in is not set up yet';
   // Without a connection the website would leave for a page that does not come.
-  if (navigator.onLine === false) return NO_NET;
+  if (navigator.onLine === false) return 'You’re offline. Connect to the internet to sign in.';
   if (!Capacitor.isNativePlatform()) {
     await flushSave();
     freshTries();

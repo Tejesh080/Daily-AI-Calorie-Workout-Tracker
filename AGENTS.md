@@ -69,7 +69,7 @@ Vanilla TypeScript (strict) with Vite 8. No UI framework. Capacitor 8 wraps the 
 - Never remove or overwrite something the account may not hold, and never edit a migration that was applied (`docs/rules/accounts.md`).
 - Error reports carry nothing of the person: no food, weight, name, id, address or place.
 - Every text a person reads is plain English without gym or database words, em dashes, exclamation marks or praise. An error says what happened and what to do. No medical claims, and leaving a food out is never called safe for an allergy.
-- Colours, sizes and corners come from the tokens in `src/styles.css`, and the room behind a screen from `src/room.ts`. Everything has to work at 320 px, at 200% text, in every room, in Chrome 80 and in Safari 15.
+- Colours, sizes and corners come from the tokens in `src/styles.css`, with `light-dark()`. Everything has to work at 320 px, at 200% text, in dark and light, in Chrome 80 and in Safari 15.
 - A tap reaches 48 px, a button's spoken name contains the words on it, small text has 4.5 to 1. Nothing that moves stops a tap or lasts over 300 ms, save the few in `docs/rules/design.md`.
 - A delete takes two taps or offers Undo. Typed text is never lost to a redraw.
 - Vibration and the word for an action are the same everywhere (`docs/rules/design.md`, `docs/rules/copy.md`).

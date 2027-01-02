@@ -50,14 +50,12 @@ beforeEach(() => {
 
 describe('a + on every dish', () => {
   const plus = (h: string) => [...h.matchAll(/<button class="radd" data-act="dadd" data-k="([^"]+)" data-s="(\w)"(?: data-n="([\d.]+)")? aria-label="([^"]+)"/g)];
-  // The dishes to look through have one button for the one on show (owner, 31 December 2026, on the look with it: "Yes this looks good").
-  it('stands on every row of Explore, of a search and of a list, and on the one button of the large dish, and names the dish and its meal', () => {
-    const opens = (h: string) => h.match(/class="xrow" data-act="mdish"/g)!.length;
-    expect(explore.exploreHtml()).toMatch(/<div id="xadd"><button class="btn wide" data-act="dadd" data-k="([^"]+)" data-s="d" aria-label="Add to dinner: \1">Add to dinner</);
+  it('stands on every card and every row of Explore, of a search and of a list, and names the dish and its meal', () => {
+    const opens = (h: string) => h.match(/data-act="mdish"/g)!.length;
     for (const h of [explore.exploreHtml(), (explore.setSearch('paneer'), explore.exploreHtml()), (tap('dishes', 'all l'), explore.vDishes())]) {
-      expect(plus(h).length).toBeGreaterThanOrEqual(5);
+      expect(plus(h).length).toBeGreaterThan(5);
       expect(plus(h)).toHaveLength(opens(h));
-      for (const [, k, s, , label] of plus(h)) expect(label).toBe(`Add to ${{ b: 'breakfast', l: 'lunch', s: 'snacks', d: 'dinner' }[s]}: ${k}`);
+      for (const [, k, s, , label] of plus(h)) expect(label).toBe(`Log to ${{ b: 'breakfast', l: 'lunch', s: 'snacks', d: 'dinner' }[s]}: ${k}`);
     }
   });
   it('logs that dish once, to the meal on the screen, and then stands as a tick that opens it', () => {
@@ -72,7 +70,7 @@ describe('a + on every dish', () => {
     tap('dishes', 'all l');
     for (let i = 0; i < 9; i++) tap('dxmore');
     const row = explore.vDishes().split('<li').find((x) => x.includes(`data-k="${k}"`))!;
-    expect(row).toContain(`<button class="radd ok" data-act="mdish" data-k="${k}" data-s="l" aria-label="Added to lunch: ${k}"`);
+    expect(row).toContain(`<button class="radd ok" data-act="mdish" data-k="${k}" data-s="l" aria-label="Logged to lunch: ${k}"`);
     expect(row).not.toContain('data-act="dadd"');
   });
 });
@@ -118,7 +116,7 @@ describe('what fits today', () => {
     expect(f.list.length).toBeGreaterThan(4);
     expect(f.list.some((d) => d.n === 0.5)).toBe(true);
     const part = f.list.find((d) => d.n)!;
-    expect(read(explore.exploreHtml())).toMatch(/\d+ g, [\d,]+ calories, \d+ g protein/);
+    expect(read(explore.exploreHtml())).toMatch(/\d+ g protein \d+ g/);
     expect(read(explore.exploreHtml())).not.toMatch(/serving|[¼½¾]/);
     expect(part.meal.items.reduce((t, x) => t + x[1], 0)).toBe(Math.round(dishGrams(menuDish(part.name)!) * part.n!));
     // The + logs what the card says.
@@ -138,7 +136,7 @@ describe('what fits today', () => {
   it('stands first on Explore with its number, and "All" opens the whole list', () => {
     eat('l', 1430);
     const f = fitting('d');
-    expect(explore.exploreHtml()).toContain(`data-act="dishes" data-k="fit d"><span>All ${f.list.length}<span class="sr"> dinners that fit today</span>`);
+    expect(read(explore.exploreHtml())).toContain(`Fits today, up to 810 kcal All ${f.list.length}`);
     tap('dishes', 'fit d');
     expect(explore.dishesHead()).toMatchObject({ title: 'Fits today' });
     expect(explore.dishesHead().sub.replace(/\u00a0/g, ' ')).toBe(`${f.list.length} dinners up to 810 kcal`);
@@ -146,16 +144,15 @@ describe('what fits today', () => {
     explore.pickList('dxmeal', '');
     expect(explore.dishesHead().title).toBe('All dishes');
   });
-  it('leaves the dishes where they are when one of them is added, and the last tile no longer says that they fit', () => {
+  it('leaves the cards where they are when one of them is logged, and takes the line away that is not true any more', () => {
     eat('l', 1430);
-    const cards = () => [...explore.exploreHtml().matchAll(/class="xdish[^"]*" data-act="mdish" data-k="([^"]+)"/g)].map((m) => m[1]),
+    const cards = () => [...explore.exploreHtml().matchAll(/class="xco" data-act="mdish" data-k="([^"]+)"/g)].map((m) => m[1]),
       was = cards();
     tap('dadd', was[0], { s: 'd' });
     expect(cards()).toEqual(was);
-    expect(explore.exploreHtml()).toContain('data-k="all d"><span>All ');
-    expect(explore.exploreHtml()).not.toContain('data-k="fit d"');
+    expect(read(explore.exploreHtml())).toContain('Today’s picks');
     app.S.days[T].e.pop(); // Undo
-    expect(explore.exploreHtml()).toContain('data-k="fit d"');
+    expect(read(explore.exploreHtml())).toContain('Fits today, up to 810 kcal');
     // On the way back to Meals it is worked out anew: with dinner eaten, no half of a second one.
     tap('dadd', was[0], { s: 'd' });
     explore.refit();
@@ -163,13 +160,9 @@ describe('what fits today', () => {
   });
   it('is worked out anew when a food is taken out of the day: "up to 440 kcal" stood under "2,240 kcal left"', () => {
     eat('l', 1800);
-    const said = () => +explore.exploreHtml().match(/data-k="fit d"><span>All (\d+)/)![1],
-      few = fitting('d');
-    expect(few.upTo).toBe(440);
-    expect(said()).toBe(few.list.length);
+    expect(read(explore.exploreHtml())).toContain('Fits today, up to 440 kcal');
     app.S.days[T].e = [];
-    expect(said()).toBe(fitting('d').list.length);
-    expect(said()).not.toBe(few.list.length);
+    expect(read(explore.exploreHtml())).not.toContain('up to 440 kcal');
   });
   it('keeps its list as it is when a dish of it is logged, until it is opened again', () => {
     eat('l', 1430);
@@ -187,11 +180,8 @@ describe('what fits today', () => {
   it('says nothing fits by saying nothing: the day is over its target, and there are still dishes to look at', () => {
     eat('l', 2400);
     expect(fitting('d').list).toEqual([]);
-    const page_ = explore.exploreHtml(),
-      h = read(page_);
-    expect(page_.match(/class="xdish[ "]/g)).toHaveLength(8);
-    expect(page_).toContain('data-k="all d"><span>All ');
-    expect(page_).not.toContain('data-k="fit d"');
+    const h = read(explore.exploreHtml());
+    expect(h).toContain('Today’s picks');
     expect(h).not.toContain('Fits today');
     expect(h).not.toMatch(/undefined|NaN|-\d/);
   });
@@ -251,7 +241,7 @@ describe('how much of a dish', () => {
     logDish(T, 'd', serve(d, 0.5));
     tap('mdish', d.name, { s: 'd' });
     const half = Math.round(dishGrams(d) / 2);
-    expect(read(page.html())).toContain(`Added to dinner, ${half} g`);
+    expect(read(page.html())).toContain(`Logged to dinner, ${half} g`);
     // No box for the amount: 500 typed over "Edit" was lost (27 December 2026). Edit is where it is changed.
     expect(box()).toBeUndefined();
     expect(page.html()).not.toContain('data-act="dslot"');
@@ -264,7 +254,7 @@ describe('how much of a dish', () => {
     expect(app.S.days[T].e).toHaveLength(1);
     type('200');
     tap('dslot', 's');
-    expect(read(page.html())).toContain('Add again to snacks');
+    expect(read(page.html())).toContain('Log again to snacks');
     tap('dagain');
     expect(app.S.days[T].e.map((e) => [e.slot, e.g])).toEqual([['d', Math.round(dishGrams(d) / 2)], ['s', 200]]);
   });
@@ -272,9 +262,8 @@ describe('how much of a dish', () => {
     tap('mdish', dinner().name, { s: 'd' });
     type('');
     tap('dslot', 'd');
-    expect(page.html()).toContain('<span class="big">–</span>');
-    expect(read(page.html())).toContain('Type the amount to see what is in it');
-    expect(page.html().split('class="akmacl num">')[1].split('</p>')[0]).not.toMatch(/\d/);
+    expect(page.html()).toMatch(/class="dkc"><b class="num"[^>]*>–</);
+    expect(page.html()).not.toContain('class="lq');
   });
   it('counts whole rotis and says a part of one in grams alone', () => {
     const d = menu().find((x) => x.meal.items.some(([id, g]) => PLAN_FOODS[String(id)].u?.[1] === 'roti' && g === PLAN_FOODS[String(id)].u![0]))!;
@@ -289,10 +278,10 @@ describe('how much of a dish', () => {
     eat('l', 1430);
     const d = menu().find((x) => x.slots.includes('d') && x.kcal < 800)!;
     tap('mdish', d.name, { s: 'd' });
-    expect(read(page.html())).toContain(`Leaves ${810 - d.kcal} calories for today`);
+    expect(read(page.html())).toContain(`Leaves ${810 - d.kcal} kcal today`);
     type(String(dishGrams(d) * 2));
     tap('dslot', 'd');
-    expect(read(page.html())).toMatch(/Puts today [\d,]+ calories over target/);
+    expect(read(page.html())).toMatch(/\d+ kcal over today’s target/);
   });
 });
 
@@ -381,21 +370,4 @@ describe('foods to leave out', () => {
     expect(s.prefs.out).toEqual(['mushroom']);
     for (const bad of ['mushroom', {}, null, []]) expect(migrate({ ...defaultState(), prefs: { ...defaultState().prefs, out: bad } }).prefs.out).toBeUndefined();
   });
-});
-
-it('keeps the keyboard on the button when the + or the one button becomes the way to the dish', () => {
-  const d = menu().find((x) => x.slots.includes('d'))!;
-  for (const [cls, to] of [['radd', '#view .radd.ok['], ['btn', '#view .xdone[']]) {
-    app.setState(defaultState());
-    eats('veg');
-    const focus = vi.fn(),
-      was = page.doc.querySelector.bind(page.doc),
-      spy = vi.spyOn(page.doc, 'querySelector').mockImplementation((q: string) => (q.startsWith(to) ? ({ focus } as never) : was(q)));
-    const el = { dataset: { s: 'd' }, classList: { contains: (c: string) => c === cls } };
-    page.doc.activeElement = el;
-    app.ACT.dadd(d.name, el as never, {} as never);
-    expect(focus, cls).toHaveBeenCalledOnce();
-    spy.mockRestore();
-    page.doc.activeElement = null;
-  }
 });

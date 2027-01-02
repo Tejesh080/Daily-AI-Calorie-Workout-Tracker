@@ -4,7 +4,6 @@ import { S, setState } from '../src/app';
 import { defaultState } from '../src/state';
 import { setDB } from '../src/foods';
 import { aiRow, setRowGrams, type AiItem, type AiRow } from '../src/ai';
-import { atRest } from '../src/motion';
 import { NKEYS } from '../src/nutrients';
 import { today } from '../src/util';
 
@@ -26,14 +25,8 @@ async function view() {
   }
 }
 
-/** The tube of the day as it stands at rest, in per cent: how full it is with this meal, how much of that was eaten before, and over the target where that was. */
-const bar = (sheet: () => { body: string }) => {
-  const { html } = atRest(() => sheet().body),
-    [, kind, full] = html.match(/<span class="tube" aria-hidden="true"><i class="(\w+)" style="width:([\d.]+)%">/)!,
-    was = html.match(/<b style="width:calc\(\(100% - 2 \* var\(--in\)\) \* ([\d.]+)\)">/)?.[1],
-    mark = html.match(/<u style="left:([\d.]+)%">/)?.[1];
-  return { kind, full: +full, ...(was && { was: Math.round(+was * 1000) / 10 }), ...(mark && { target: +mark }) };
-};
+/** The parts of the day's bar in per cent: eaten before, this meal, over the target. */
+const bar = (body: string) => Object.fromEntries([...body.matchAll(/<i class="([bmo])" style="width:([\d.]+)%">/g)].map((x) => [x[1], +x[2]]));
 
 beforeEach(() => {
   const s = defaultState();
@@ -48,19 +41,20 @@ describe('the check screen', () => {
     v.showReview([aiRow(item({ satfat: 1, sugar: 1, fibre: 4, sodium: 300 }), []), aiRow(item({ name: 'Dal tadka', search: 'dal tadka', portion: '1 bowl', grams: 180, kcal: 230, protein: 11, carbs: 28, fat: 8 }), [])]);
     const { title, body } = v.aiSheet();
     expect(title).toBe('Check your meal');
-    // the foods lie on the thali, each one a way to its line; under it what they come to, then the lines themselves
-    expect(body.trim().startsWith('<div class="thali" id="fthali" role="group" aria-label="Foods the AI found">')).toBe(true);
-    expect(body.match(/<button class="laid" data-act="aishow" data-k="\d" aria-label="(?:Roti, 2 rotis|Dal tadka, 1 bowl)"/g)).toHaveLength(2);
-    expect(body.indexOf('id="fthali"')).toBeLessThan(body.indexOf('id="aisum"'));
-    expect(body.indexOf('id="aisum"')).toBeLessThan(body.indexOf('<ul class="aklist"'));
+    // a plain card: the black calorie card belongs to Today, and here it made the sheet heavy
+    expect(body.trim().startsWith('<section class="card akbill" id="aisum"')).toBe(true);
+    expect(body).toContain('<h3>This meal</h3>');
+    expect(body).toContain('2 foods');
     expect(body).toMatch(/Leaves [\d,]+ calories for today/);
-    // protein, carbs and fat as one plain line, no bars, and the rest of a label in a line under the foods
-    expect(body).toMatch(/<p class="akmacl num"><b>\d+&nbsp;g<\/b>&nbsp;protein, <b>\d+&nbsp;g<\/b>&nbsp;carbs, <b>\d+&nbsp;g<\/b>&nbsp;fat<\/p>/);
-    expect(body).toMatch(/id="aimore">Together <b>[\d.]+&nbsp;g<\/b>&nbsp;fibre, <b>[\d.]+&nbsp;g<\/b>&nbsp;sugar, <b>[\d.]+&nbsp;g<\/b>&nbsp;saturated fat, <b>[\d,]+&nbsp;mg<\/b>&nbsp;sodium<\/p>/);
-    expect(body.match(/class="tube"/g)).toHaveLength(1);
-    // two foods: one line each, written as on Today, and nothing to change on screen until one is opened
+    // the day with this meal in it: what was eaten before, then this meal
+    expect(body).toMatch(/<div class="akday" aria-hidden="true">(<i class="b" style="width:[\d.]+%"><\/i>)?<i class="m" style="width:[\d.]+%"><\/i><\/div>/);
+    // protein, carbs and fat as one plain line, no bars, and the rest of a label in the line under it
+    expect(body).toMatch(/<p class="akmacl num"><b>\d+&nbsp;g<\/b>&nbsp;protein, <b>\d+&nbsp;g<\/b>&nbsp;carbs, <b>\d+&nbsp;g<\/b>&nbsp;fat<br>/);
+    expect(body).toMatch(/<br><b>[\d.]+&nbsp;g<\/b>&nbsp;fibre, <b>[\d.]+&nbsp;g<\/b>&nbsp;sugar, <b>[\d.]+&nbsp;g<\/b>&nbsp;saturated fat, <b>[\d,]+&nbsp;mg<\/b>&nbsp;sodium<\/p>/);
+    expect(body).not.toContain('class="track"');
+    // two foods: one line each with what it gives, and nothing to change on screen until one is opened
     expect(body.match(/aria-expanded="false"/g)).toHaveLength(2);
-    expect(body.match(/<small class="num dots"><span id="aic\d">[^<]+<\/span><span><span class="sr">, <\/span><span id="aik\d">\d+<\/span>&nbsp;calories<\/span><\/small>/g)).toHaveLength(2);
+    expect(body.match(/<small class="num akmeta" id="aim\d"><b>\d+&nbsp;g<\/b>&nbsp;protein, /g)).toHaveLength(2);
     expect(body).not.toContain('data-act="aiminus"');
   });
 
@@ -84,36 +78,36 @@ describe('the check screen', () => {
   it('says when the meal takes the day over its target', async () => {
     const v = await view();
     v.showReview([aiRow(item({ name: 'Thali', search: 'thali', portion: '1 thali', grams: 900, kcal: 2400, protein: 60, carbs: 300, fat: 100 }), [])]);
-    expect(v.aiSheet().body).toMatch(/<small class="num akafter over">Puts today [\d,]+ calories over target<\/small>/);
-    // the tube holds the whole day then, in red, with a line where the target was
-    expect(bar(v.aiSheet)).toEqual({ kind: 'over', full: 100, target: 83.3 });
+    const body = v.aiSheet().body;
+    expect(body).toMatch(/<small class="num akafter over">Puts today [\d,]+ calories over target<\/small>/);
+    // the bar holds the whole day: 2,000 up to the target and the 400 over it in red
+    expect(bar(body)).toEqual({ m: 83.3, o: 16.7 });
   });
 
-  it('shows in the tube what was eaten before, darker, then this meal, and past the target where that was', async () => {
+  it('shows in the bar what was eaten before, how much of this meal still fits, and in red what is over', async () => {
     const v = await view();
     const { logFood } = await import('../src/logic');
     const eat = (kcal: number) => logFood(today(), 'b', { id: 'u-1', name: 'Poha', src: 'u', v: NKEYS.map((k) => (k === 'kcal' ? kcal : 0)), portions: [] }, 100);
-    const show = (kcal: number) => (v.showReview([aiRow(item({ name: 'Zzz', search: 'zzz', grams: 400, kcal }), [])]), bar(v.aiSheet));
-    expect(show(300)).toEqual({ kind: 'eat', full: 15 });
+    const show = (kcal: number) => (v.showReview([aiRow(item({ name: 'Zzz', search: 'zzz', grams: 400, kcal }), [])]), bar(v.aiSheet().body));
     eat(1500);
-    expect(show(300)).toEqual({ kind: 'eat', full: 90, was: 75 });
-    expect(show(500)).toEqual({ kind: 'eat', full: 100, was: 75 });
-    expect(show(1000)).toEqual({ kind: 'over', full: 100, was: 60, target: 80 });
-    // the day was over before this meal
+    expect(show(300)).toEqual({ b: 75, m: 15 });
+    expect(show(500)).toEqual({ b: 75, m: 25 });
+    expect(show(1000)).toEqual({ b: 60, m: 20, o: 20 });
+    // the day was over before this meal: all of it is over
     eat(1000);
-    expect(show(1000)).toEqual({ kind: 'over', full: 100, was: 71.4, target: 57.1 });
+    expect(show(1000)).toEqual({ b: 71.4, o: 28.6 });
   });
 
   it('says "1 pizza" beside the box of a food by itself, and its grams only while they are a guess: the box has them', async () => {
     const v = await view();
-    const line = (o: Partial<AiItem>) => (v.showReview([aiRow(item({ portion: '1 pizza', grams: 350, kcal: 800, ...o }), [])]), v.aiSheet().body.match(/id="aic0">(.*?)<\/span> <span class="akflag" id="aiu0">(.*?)<\/span>/)!.slice(1).filter(Boolean).join('. '));
+    const line = (o: Partial<AiItem>) => (v.showReview([aiRow(item({ portion: '1 pizza', grams: 350, kcal: 800, ...o }), [])]), v.aiSheet().body.match(/id="aic0">(.*?)<\/small>/)![1]);
     expect(line({ confidence: 'medium' })).toBe('1 pizza, about 350&nbsp;g');
     expect(line({ confidence: 'high' })).toBe('1 pizza');
-    expect(line({ confidence: 'low' })).toBe('1 pizza, about 350&nbsp;g. Not sure this is right');
+    expect(line({ confidence: 'low' })).toContain('1 pizza, about 350&nbsp;g. <span class="akflag">Not sure this is right</span>');
     expect(line({ confidence: 'high', portion: '350 g' })).toBe('');
     // in a list there is no box beside it
     v.showReview([aiRow(item({ portion: '1 pizza', grams: 350, kcal: 800, confidence: 'high' }), []), aiRow(item({}), [])]);
-    expect(v.aiSheet().body).toContain('id="aic0">1 pizza, 350&nbsp;g</span>');
+    expect(v.aiSheet().body).toContain('id="aic0">1 pizza, 350&nbsp;g</small>');
   });
 
   it('says once that a photo of the label gives the exact numbers: where the button for it is', async () => {
@@ -135,7 +129,7 @@ describe('the check screen', () => {
     v.showReview([r]);
     const body = v.aiSheet().body;
     // nothing folded, no list of one, nothing said twice above it
-    for (const gone of ['<details', '<summary', 'Change name or numbers', 'aria-expanded', 'data-act="aiopen"', '<h3>This meal</h3>', '1 food', '>Remove<', 'id="aimore"']) expect(body, gone).not.toContain(gone);
+    for (const gone of ['<details', '<summary', 'Change name or numbers', 'aria-expanded', 'data-act="aiopen"', '<h3>This meal</h3>', '1 food', '>Remove<', 'akmacl']) expect(body, gone).not.toContain(gone);
     expect(body).toContain('<p class="hnum num"><span class="big">800</span><small> kcal</small></p>');
     // the order of Edit food: the name, the amount, the nutrition
     const at = (x: string) => {
@@ -146,10 +140,10 @@ describe('the check screen', () => {
     expect(order).toEqual([...order].sort((x, y) => x - y));
     expect([...body.matchAll(/data-nk="(\w+)" type="number"[^>]*? value="([\d.]*)"/g)].map((m) => [m[1], m[2]])).toEqual([['kcal', '800'], ['protein', '36'], ['carbs', '96'], ['fat', '28'], ['fibre', '5'], ['sugar', '8'], ['satfat', '12'], ['sodium', '1800']]);
     // what the AI took the amount for stands beside the word Amount
-    expect(body).toMatch(/<label for="aig0">Amount \(g\)<\/label><small class="num"><span id="aic0">1 pizza, about 350&nbsp;g<\/span>/);
+    expect(body).toMatch(/<label for="aig0">Amount \(g\)<\/label><small class="num" id="aic0">1 pizza, about 350&nbsp;g<\/small>/);
     // once the person sets the amount it is theirs: it is in the box, and nothing more is said about it
     setRowGrams(r, 410);
-    expect(v.aiSheet().body).toContain('id="aic0"></span>');
+    expect(v.aiSheet().body).toContain('id="aic0"></small>');
     expect(v.aiSheet().body).toMatch(/id="aig0"[^>]* value="410"/);
   });
 
@@ -159,25 +153,26 @@ describe('the check screen', () => {
     v.showReview([r, aiRow(item({ name: 'Dal tadka', search: 'dal tadka' }), [])], { row: 0 });
     // an amount the AI guessed reads "about"
     const body = v.aiSheet().body;
-    expect(body).toMatch(/<button class="akhd" data-act="aiopen" data-k="0" aria-expanded="true"><span class="akn"><b id="akb0">Roti<\/b><small class="num dots"><span id="aic0">2 rotis, about 80&nbsp;g<\/span><span><span class="sr">, <\/span><span id="aik0">\d+<\/span>&nbsp;calories<\/span><\/small>/);
+    expect(body).toMatch(/<button class="akhd" data-act="aiopen" data-k="0" aria-expanded="true"><span class="akn"><b id="akb0">Roti<\/b><small class="num" id="aic0">2 rotis, about 80&nbsp;g<\/small><\/span><span class="akk num"><b id="aik0">\d+<\/b><small>kcal<\/small><i class="akch">/);
     for (const part of ['<label class="akname">Name<textarea', 'data-act="aiminus"', '>Remove<span class="sr"> Roti</span></button>']) expect(body, part).toContain(part);
     expect([...body.matchAll(/data-nk="(\w+)"/g)].map((m) => m[1])).toEqual(BOXES);
+    // the open one has its numbers in the boxes, so the line that sums them up is only on the others
+    expect(body).not.toContain('id="aim0"');
+    expect(body).toContain('id="aim1"');
     for (const gone of ['<details', 'Change name or numbers', 'class="pcf']) expect(body, gone).not.toContain(gone);
     // once the person sets the amount it is theirs: no "about", and the AI's words for the portion go
     setRowGrams(r, 120);
     const after = v.aiSheet().body;
     expect(after.match(/id="aic0">([^<]*)</)![1]).not.toContain('roti');
-    expect(after).toContain('id="aic0">120&nbsp;g</span>');
+    expect(after).toContain('id="aic0">120&nbsp;g</small>');
   });
 
   it('says plainly when the AI was not sure of the food, and says nothing when it was sure', async () => {
     const v = await view();
     v.showReview([aiRow(item({ confidence: 'low' }), []), aiRow(item({ name: 'Dal', search: 'dal', confidence: 'high' }), [])]);
     const body = v.aiSheet().body;
-    expect(body).toContain('id="aic0">2 rotis, about 80&nbsp;g</span>');
-    expect(body).toContain('<small class="akflag" id="aiu0">Not sure this is right</small>');
-    expect(body).toContain('id="aic1">2 rotis, 80&nbsp;g</span>');
-    expect(body).toContain('<small class="akflag" id="aiu1"></small>');
+    expect(body).toContain('2 rotis, about 80&nbsp;g. <span class="akflag">Not sure this is right</span>');
+    expect(body).toContain('id="aic1">2 rotis, 80&nbsp;g</small>');
     for (const old of ['Check the amount', 'Check this food']) expect(body).not.toContain(old);
   });
 
@@ -201,26 +196,26 @@ describe('the check screen', () => {
     expect(v.aiSheet().body).toContain(`<p class="aksrc" id="ais0">From the pack’s label</p>`);
   });
 
-  it('keeps Add at the foot of the sheet, with how much it adds and the meal it goes to', async () => {
+  it('keeps Add at the end, in the sticky footer, named by the meal it goes to', async () => {
     const v = await view();
     v.showReview([aiRow(item({}), [])], { slot: 'd' });
-    const { body, foot, head } = v.aiSheet() as { body: string; foot: string; head?: string };
-    expect(foot).toMatch(/^<div class="fput"><button class="btn wide" id="aiadd" data-act="aisave" ><span>Add <span class="num">[\d,]+<\/span> calories<small>to dinner<\/small><\/span><\/button><\/div>$/);
-    // the four meals stand where they stand in the log sheet it came from
-    expect(head).toContain('data-act="aislot" data-k="d" aria-pressed="true">Dinner</button>');
+    const body = v.aiSheet().body.trim();
+    // the button says where it goes and how much it adds
+    expect(body).toMatch(/<div class="akfoot"><button class="btn wide akadd" id="aiadd" data-act="aisave" ><span>Add to dinner<\/span><span class="num">[\d,]+&nbsp;kcal<\/span><\/button><\/div>$/);
     // "Not right?" is one field like a message, its send button inside, named for what it does
     expect(body).toContain('<label for="aifix">Not right? Tell the AI what to change</label><div class="akask"><input id="aifix"');
     expect(body).toMatch(/<button class="akgo" data-act="aiagain" aria-label="Ask again"><svg/);
     // one other way out, not three: the close button already starts again
     expect(body).toContain('>Search foods instead</button>');
     expect(body).not.toContain('Start again');
+    const css = readFileSync('src/styles.css', 'utf8');
+    expect(css).toMatch(/\.akfoot\{position:sticky;bottom:calc\(-20px - var\(--safe-b\)\)/);
   });
 
-  it('has the photo where the thali would be when the meal came from one', async () => {
+  it('puts the photo beside the total when the meal came from one', async () => {
     const v = await view();
     v.showReview([aiRow(item({}), [])], { image: 'data:image/jpeg;base64,AAAA' });
-    expect(v.aiSheet().body).toMatch(/^<img class="aipic" src="data:image\/jpeg;base64,AAAA" alt="Your meal photo">/);
-    expect(v.aiSheet().body).not.toContain('id="fthali"');
+    expect(v.aiSheet().body).toContain('<img class="akimg" src="data:image/jpeg;base64,AAAA" alt="Your meal photo">');
   });
 
   it('reads the day it goes to: another day says "that day"', async () => {
@@ -231,5 +226,27 @@ describe('the check screen', () => {
     v.showReview([aiRow(item({}), [])], { date: d });
     expect(v.aiSheet().body).toMatch(/Leaves [\d,]+ calories for that day/);
     expect(S.targets.kcal).toBe(2000);
+  });
+});
+
+describe('the day bar on the check screen', () => {
+  it('shows what was eaten before this meal, then the meal, with a hairline between', async () => {
+    const { logFood } = await import('../src/logic');
+    const { rowFood } = await import('../src/ai');
+    const v = await view();
+    const eaten = aiRow(item({ name: 'Poha', search: 'poha', portion: '1 plate', grams: 200, kcal: 300 }), []);
+    logFood(today(), 'b', rowFood(eaten, 'test-poha'), 200, 'Poha');
+    v.showReview([aiRow(item({}), [])]);
+    const body = v.aiSheet().body;
+    const [b, m] = [...body.matchAll(/<i class="([bm])" style="width:([\d.]+)%">/g)].map((x) => [x[1], +x[2]] as const);
+    expect(b[0]).toBe('b');
+    expect(m[0]).toBe('m');
+    // the dim part is what was eaten before, as a share of the 2,000 kcal target
+    const { dayTotals } = await import('../src/logic');
+    const { val } = await import('../src/nutrients');
+    const before = val(dayTotals(today()), 'kcal');
+    expect(before).toBeGreaterThan(0);
+    expect(b[1]).toBeCloseTo((before / 2000) * 100, 0);
+    expect(readFileSync('src/styles.css', 'utf8')).toContain('.akday i+i{border-left:2px solid var(--card)}');
   });
 });

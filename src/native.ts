@@ -47,8 +47,6 @@ export function haptic(kind: HapticKind) {
       p.catch(() => {});
       return;
     }
-    // A browser refuses to buzz before the first tap, and writes that down as an error (coming back from Google, say).
-    if (nav()?.userActivation?.hasBeenActive === false) return;
     nav()?.vibrate?.(kind === 'alert' ? [200, 100, 200] : kind === 'success' ? [12, 60, 18] : kind === 'warning' ? [30, 40, 30] : kind === 'press' ? 16 : 8);
   } catch {
     /* never let feedback break an action */

@@ -10,8 +10,6 @@ export const META_KEY = 'sync';
 /** Where Supabase keeps this phone's session (localStorage). */
 export const AUTH_KEY = 'calsandreps-auth';
 
-/** What signing in says without a connection. */
-export const NO_NET = 'You’re offline. Connect to the internet to sign in.';
 /** Whether there are accounts at all: without Google's client id nobody can sign in. */
 export const accountsHere = () => !!GOOGLE_WEB_CLIENT_ID;
 
