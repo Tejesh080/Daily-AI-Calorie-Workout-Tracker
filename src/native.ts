@@ -1,5 +1,5 @@
 // Everything that differs between the website and the Android app lives here.
-import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
+import { Capacitor, SystemBars, SystemBarsStyle, registerPlugin } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { SplashScreen } from '@capacitor/splash-screen';
@@ -93,15 +93,16 @@ export const hideSplash = async () => {
   if (isNative()) await SplashScreen.hide({ fadeOutDuration: 200 }).catch(() => {});
 };
 
+const Frame = registerPlugin<{ paint(o: { colour: string }): Promise<void> }>('Frame');
 /**
- * The clock and the signs beside it, over a room of the welcome: white on a dark one, dark on a light one, and '' as the phone has them. Only where the
- * page runs under them: on a phone with an older browser part they stand on the app's own light strip.
+ * The phone's own bars round the screen: the clock and the signs beside it are white over a dark room of the welcome and dark over a light one, and where
+ * the page does not run under them the strips behind them take the room's `colour`. Without one both are as on every other screen, light or dark with
+ * the phone. They start white on the orange of the splash screen (capacitor.config.ts, styles.xml).
  */
-export function barSigns(room: 'dark' | 'light' | '') {
+export function barSigns(colour = '', light = false) {
   if (!isNative()) return;
-  const under = parseFloat(document.documentElement.style.getPropertyValue('--safe-area-inset-top')) > 0;
-  const style = !room || !under ? SystemBarsStyle.Default : room === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light;
-  void SystemBars.setStyle({ style }).catch(() => {});
+  void SystemBars.setStyle({ style: !colour ? SystemBarsStyle.Default : light ? SystemBarsStyle.Light : SystemBarsStyle.Dark }).catch(() => {});
+  void Frame.paint({ colour }).catch(() => {});
 }
 
 /** Wires up the Android app: back button, and saving when the app goes to the background. */

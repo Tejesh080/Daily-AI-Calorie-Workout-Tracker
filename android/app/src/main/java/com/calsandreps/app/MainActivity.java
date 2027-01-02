@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(WidgetPlugin.class); // the home screen widget's bridge (src/widget.ts); must come before super.onCreate
+        registerPlugin(FramePlugin.class); // the strips behind the phone's own bars (src/native.ts)
         super.onCreate(savedInstanceState);
         if (bridge == null) return; // no WebView on this phone: Capacitor shows its own message
         // WebView is meant to report the phone's dark mode to the page from the theme's isLightTheme flag, but

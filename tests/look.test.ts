@@ -68,6 +68,34 @@ describe('the two looks', () => {
   });
 });
 
+describe('the phone’s own bars', () => {
+  it('start as the splash screen does, go with each room, and are the app’s own again on every other screen', async () => {
+    const said: unknown[] = [];
+    vi.resetModules();
+    vi.doMock('@capacitor/core', async (orig) => ({
+      ...(await orig<object>()),
+      Capacitor: { isNativePlatform: () => true, getPlatform: () => 'android', isPluginAvailable: () => true },
+      SystemBars: { setStyle: async (o: { style: string }) => void said.push(o.style) },
+      registerPlugin: () => ({ paint: async (o: { colour: string }) => void said.push(o.colour) }),
+    }));
+    app = await import('../src/app');
+    look = await import('../src/look');
+    app.partOf.welcome = () => step;
+    draw('welcome');
+    step = '9';
+    look.dress();
+    draw('today');
+    vi.doUnmock('@capacitor/core');
+    expect(said).toEqual(['DARK', '#B23213', 'LIGHT', '#E1CDAC', 'DEFAULT', '']);
+    const res = (f: string) => readFileSync(`android/app/src/main/res/values/${f}.xml`, 'utf8');
+    expect(res('app_theme')).toContain('<color name="splash_background">#B23213</color>');
+    for (const k of ['android:windowBackground', 'android:statusBarColor', 'android:navigationBarColor', 'windowSplashScreenBackground']) expect(res('styles')).toContain(`<item name="${k}">@color/splash_background</item>`);
+    const main = readFileSync('src/main.ts', 'utf8');
+    expect(main).toMatch(/storeFailed\(\);\s*barSigns\(\);/); // also where the data could not be read
+    expect(main).toMatch(/opened\(\(\) => tab !== 'welcome' && barSigns\(\)\)/);
+  });
+});
+
 describe('what must not come back by accident', () => {
   const css = readFileSync('src/styles.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   it('the app has both its light and its dark look, and no room, in its own stylesheet', () => {

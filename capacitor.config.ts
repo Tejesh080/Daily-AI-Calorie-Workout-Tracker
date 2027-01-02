@@ -14,7 +14,7 @@ const config: CapacitorConfig = {
     captureInput: false,
   },
   plugins: {
-    SystemBars: { insetsHandling: 'css' },
+    SystemBars: { insetsHandling: 'css', style: 'DARK' }, // white signs on the orange start; the first screen has its own (barSigns() in src/native.ts)
     SplashScreen: { launchAutoHide: false, backgroundColor: '#B23213', showSpinner: false },
     // Google only. The plugin bundles every provider it is not told to leave out, and Facebook's brings its SDK and the
     // advertising ID permission with it (scripts/check-permissions.mjs looks at what was really built).

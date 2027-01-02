@@ -248,11 +248,15 @@ async function reattach() {
  */
 async function film(name) {
   await sh(`am force-stop ${PKG}`);
+  // The emulators run without animations, and then the opening stays away, as it does for somebody who wants less motion.
+  const motion = async (x) => { for (const k of ['window_animation_scale', 'transition_animation_scale', 'animator_duration_scale']) await sh(`settings put global ${k} ${x}`); }; // prettier-ignore
+  await motion(1);
   await sleep(800);
   const running = sh(`screenrecord --time-limit 7 --bit-rate 8000000 /sdcard/${name}.mp4`);
   await sleep(1500);
   await sh(`am start -n ${PKG}/.MainActivity`);
   await running;
+  await motion(0);
   writeFileSync(`${OUT}/${name}.mp4`, Buffer.from((await sh(`base64 /sdcard/${name}.mp4`)).replace(/\s/g, ''), 'base64'));
   await sh(`rm -f /sdcard/${name}.mp4`);
 }

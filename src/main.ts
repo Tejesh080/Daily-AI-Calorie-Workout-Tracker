@@ -2,7 +2,7 @@ import { readThen } from './comeback';
 import { tidyPhotos } from './photos';
 import './styles.css';
 import './look';
-import { uncover } from './opening';
+import { opened, uncover } from './opening';
 import { FORMS, S, actOn, actionFor, beforeSettings, dayChanged, drawAdopted, flushSave, go, hashMoved, stepMoved, markSaved, markScrolled, render, reportError, route, setAfterSave, setState, sheet, sheetBack, storeFailed, tab, takeNewer, inner } from './app';
 import { bounced } from './bounce';
 import { submitForm } from './feedback';
@@ -10,7 +10,7 @@ import { pushWidget } from './widget';
 import { signedInHere, syncChanged, syncRunning } from './sync/hook';
 import { fromGoogle } from './sync/google';
 import { codeHere } from './sync/handover';
-import { cancelRestAlert, hideSplash, initNative, isNative, scheduleRestAlert, showPresses } from './native';
+import { barSigns, cancelRestAlert, hideSplash, initNative, isNative, scheduleRestAlert, showPresses } from './native';
 import { restAlert } from './session';
 import { noteClosed, startCrashReports } from './crash';
 import { lookAtNumbers } from './datacheck';
@@ -164,6 +164,7 @@ const idle = (f: () => void) => ((window as any).requestIdleCallback ? (window a
     data = await loadState();
   } catch (e) {
     storeFailed();
+    barSigns();
     void hideSplash();
     idle(() => noteClosed(e, isNative() ? 'android' : 'web'));
     return;
@@ -186,6 +187,8 @@ const idle = (f: () => void) => ((window as any).requestIdleCallback ? (window a
   } finally {
     void hideSplash();
     uncover();
+    // The phone's bars leave the orange of the start with the metal.
+    opened(() => tab !== 'welcome' && barSigns());
     // The error reporter, before all that follows, so that a fault in it is reported too (errors before then are kept).
     idle(() => startCrashReports(isNative() ? 'android' : 'web'));
     lookAtNumbers(() => S, idle);

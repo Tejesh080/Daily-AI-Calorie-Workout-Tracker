@@ -97,7 +97,7 @@ describe('the opening', () => {
   });
   it('starts before anything is read from the phone, and ends also when the first screen fails', () => {
     expect(main).toMatch(/finally \{\s*void hideSplash\(\);\s*uncover\(\);/);
-    expect(main).toContain("import { uncover } from './opening';");
+    expect(main).toContain("import { opened, uncover } from './opening';");
     expect(src).toMatch(/\nbegin\(\);\n$/);
     expect(readFileSync('src/motion.ts', 'utf8')).toMatch(/OPEN_MS = 820;/);
     // taps reach what lies below from the moment it runs

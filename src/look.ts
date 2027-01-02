@@ -17,7 +17,6 @@ const PICTURES = import.meta.glob<string>('./welcome/rooms/*.webp', { eager: tru
 let own: HTMLStyleElement | null = null;
 let bar: HTMLMetaElement | null = null;
 let now: Room | '' = '';
-const signs = () => barSigns(!now ? '' : now === 'target' ? 'light' : 'dark');
 
 /** Switches the stylesheets, in the same moment as the screen is drawn: nothing of it is seen. */
 function wear(welcome: boolean) {
@@ -25,8 +24,6 @@ function wear(welcome: boolean) {
     own = document.createElement('style');
     own.textContent = css;
     document.head.append(own);
-    // Android says a moment after the start how much room its bars take, by writing it on the root.
-    if (typeof MutationObserver === 'function') new MutationObserver(() => now && signs()).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
     for (const src of Object.values(PICTURES)) new Image().src = src; // 30 KB together, so that none is still on its way when it is wanted
   }
   for (const s of Array.from(document.styleSheets)) s.disabled = (s.ownerNode === own) !== welcome;
@@ -68,7 +65,7 @@ function toRoom(name: Room) {
     document.head.prepend(bar);
   }
   bar.content = TOP[name];
-  signs();
+  barSigns(TOP[name], name === 'target');
 }
 
 /** Gives the screen that was just drawn its look. */
@@ -83,7 +80,7 @@ export function dress() {
   document.querySelectorAll('.room').forEach((x) => x.remove());
   bar?.remove();
   bar = null;
-  signs();
+  barSigns();
 }
 // The steps of the welcome and the sheets over it are drawn without the screen.
 if (typeof document !== 'undefined') {

@@ -357,7 +357,7 @@ describe('start-up', () => {
   const main = readFileSync('src/main.ts', 'utf8');
   it('stops with a plain message and a way to try again when the data cannot be read, before anything can save', () => {
     const at = main.indexOf('await loadState()');
-    expect(main.slice(at, at + 400)).toMatch(/catch \(e\) \{\s*storeFailed\(\);\s*void hideSplash\(\);\s*idle\(\(\) => noteClosed\(e, [^;]*\);\s*return;/);
+    expect(main.slice(at, at + 400)).toMatch(/catch \(e\) \{\s*storeFailed\(\);\s*barSigns\(\);\s*void hideSplash\(\);\s*idle\(\(\) => noteClosed\(e, [^;]*\);\s*return;/);
     expect(main.indexOf('markSaved()')).toBeGreaterThan(main.indexOf('prune('));
   });
 });

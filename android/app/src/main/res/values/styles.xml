@@ -14,10 +14,11 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
-        <!-- The app's own background behind the status and navigation bars, so they match the screen. -->
-        <item name="android:windowBackground">@color/app_background</item>
-        <item name="android:statusBarColor">@color/app_background</item>
-        <item name="android:navigationBarColor">@color/app_navigation_bar</item>
+        <!-- Behind the status and navigation bars. They start as the splash screen ends, or strips of another colour stood over and under
+             its orange; the first screen gives them its own (FramePlugin.java). -->
+        <item name="android:windowBackground">@color/splash_background</item>
+        <item name="android:statusBarColor">@color/splash_background</item>
+        <item name="android:navigationBarColor">@color/splash_background</item>
         <!-- Tells WebView whether the app is light or dark. Some WebView versions ignore it, so MainActivity also
              sets data-theme on the page. -->
         <item name="android:isLightTheme" tools:targetApi="q">@bool/app_is_light</item>
