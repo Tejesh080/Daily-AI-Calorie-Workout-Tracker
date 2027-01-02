@@ -33,7 +33,7 @@ const submit = (name: string, v: Record<string, string>) => {
 const lists = () => {
   const out: Record<string, string[]> = {};
   for (const part of page.html().split('<h3 class="eh">').slice(1)) {
-    out[part.split('</h3>')[0]] = [...part.matchAll(/data-act="fpick"[^>]*><b>([^<]*)/g)].map((m) => m[1].trim());
+    out[part.split('</h3>')[0]] = [...part.matchAll(/data-act="fpick"[^>]*>(?:<img[^>]*>|<i [^>]*>[^<]*<\/i>)?<b>([^<]*)/g)].map((m) => m[1].trim());
   }
   return out;
 };
@@ -50,7 +50,10 @@ describe('the lists the log sheet opens on', () => {
     app.S.myFoods = [meal];
     logFood(T, 'l', meal, 200);
     food.openLog('l', T);
-    expect(lists()['Your foods']).toEqual(['Usual lunch']);
+    const all = lists()['Usual foods']; // with everyday foods where there is room (2 January 2027)
+    expect(all[0]).toBe('Usual lunch');
+    expect(all.filter((n) => n === 'Usual lunch')).toHaveLength(1);
+    expect(all).toHaveLength(9);
   });
   it('keep "estimated" on a food logged again', () => {
     const f = own('ai-1', 'Bar', 400, { est: { from: 'Granola bar', k: ['iron'] } });

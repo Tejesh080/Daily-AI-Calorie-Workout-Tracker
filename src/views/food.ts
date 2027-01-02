@@ -5,10 +5,11 @@ import { boxToTop } from '../keyboard';
 import { estNote } from '../estimate';
 import { aiReady, closestFood } from '../ai';
 import { noteFault } from '../crash';
-import { S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, newDay, openSheet, partOf, render, renderSheet, save, sheet, sheetClosers, sheetDay, sheetView, tab, toast } from '../app';
+import { ACT, S, act, arm, closeSheet, disarm, drawSheet, forms, isArmed, newDay, openSheet, partOf, render, renderSheet, save, sheet, sheetClosers, sheetDay, sheetView, tab, toast } from '../app';
 import { SRC_LABEL, amountSaid, defaultGrams, rowTag, stepAmount, chipText, dbReady, forGrams, loadDB, lookupBarcode, portionCount, findFoods, sortFoods, SORTS, type Food, type SortKey } from '../foods';
 import { severalOf } from '../portions';
-import { joinNames, shownName } from '../names';
+import { joinNames, shortName, shownName } from '../names';
+import { everyday } from '../everyday';
 import { vegMark } from '../vegmark';
 import { favList, logFav } from '../favs';
 import { forgetFood, lateNight, logFood, logQuick, night, pickNight, removeEntry } from '../logic';
@@ -172,6 +173,17 @@ function foodRow(f: Food, i: number) {
   return `<div class="rq">${rowPic(picFor(f))}<button class="ri" data-act="fpick" data-k="${i}"><b>${dietMark(f)}${name}${f.brand ? ` <small>${esc(f.brand)}</small>` : ''}</b><small>${rowTag(f)}${por}, ${Math.round(val(v, 'protein'))}&nbsp;g protein</small><span class="num">${fmt(val(v, 'kcal'))}<small>&nbsp;kcal</small></span></button>${add}</div>`;
 }
 
+/** A usual food as a tile: its picture, its short name, and what the + on it logs at once, with its calories. A tap on the tile opens the amount. */
+function foodTile(f: Food, i: number) {
+  const g = lastGrams(S.used, f),
+    por = esc(plusAmount(f)),
+    full = esc(shownName(f)),
+    n = F.marks[String(f.id)] ?? 0,
+    word = n > 1 ? `Added ${n}` : 'Added',
+    url = picFor(f);
+  return `<div class="ft1"><button class="ftile" data-act="fpick" data-k="${i}">${url ? `<img src="${esc(url)}" alt="" loading="lazy" decoding="async">` : `<i aria-hidden="true">${esc(shortName(shownName(f)).slice(0, 1))}</i>`}<b>${esc(shortName(shownName(f)))}</b><small class="num">${por.replace(/ ?\([^()]*\)/g, '')}, ${fmt(val(forGrams(f, g), 'kcal'))}<span class="sr"> kcal</span></small></button><button class="radd${n ? ' done' : ''}" data-act="ftadd" data-k="${i}" data-f="${esc(String(f.id))}" aria-label="${n ? `${word}: add ${full} again` : `Add ${por} of ${full} now`}">${n ? (n > 1 ? `<span class="num">${n}</span>` : tickSvg) : plusSvg}</button></div>`;
+}
+
 /** What has been added since the sheet opened, with a way out and a way back. */
 function addedHtml() {
   const a = addedSummary(F.added);
@@ -189,7 +201,10 @@ export const noMatchHtml = (q: string, ready: boolean) =>
 
 /** How many of the person's own foods stand under the favourites before "Show more": a list to look through is what the search is for. */
 const FEW = 5;
+/** So many tiles stand there at first: three rows of three. */
+const TILES = 9;
 let allFoods = false;
+let lastTile: { id: Food['id']; at: number } = { id: '', at: -1e9 };
 /** The favourites in the order they had when the sheet opened, so rows stay put while adding. */
 let favOrder: string[] | null = null;
 function favRows() {
@@ -208,7 +223,15 @@ function resultsHtml() {
       above = new Set((S.favs ?? []).filter((f) => f.es.length === 1).map((f) => String(f.es[0].fid))),
       all = [...q.most, ...q.meals, ...q.rest].filter((f) => !above.has(String(f.id))),
       fav = favRows();
-    results = allFoods ? all : all.slice(0, FEW);
+    // At large text a tile has no room for its words: there they are rows, as in a search.
+    const big = isBigText(),
+      first = big ? FEW : TILES;
+    results = allFoods ? all : all.slice(0, first);
+    // What is free is filled with everyday foods of this meal, so nobody starts at an empty page.
+    const own = results.length,
+      has = new Set([...all.map((f) => shortName(shownName(f)).toLowerCase())]);
+    if (own < first)
+      results = [...results, ...everyday(F.slot, S.profile?.diet ?? 'nonveg', S.prefs.out).filter((f) => !above.has(String(f.id)) && !has.has(shortName(shownName(f)).toLowerCase()))].slice(0, first);
     if (!results.length && !fav) return '<p class="empty">Type any food: roti, dal, paneer, egg, banana. The foods you log will show up here.</p>';
     // One picture among five foods pushed the names of the other four aside: fewer than half, and the list has none.
     const sec = (title: string, rows: string, n: number) => {
@@ -216,8 +239,9 @@ function resultsHtml() {
       return rows ? `<h3 class="eh">${title}</h3><div class="res${pics}">${pics ? rows : noPics(rows)}</div>` : '';
     };
     const none = fav ? '' : '<p class="note favnone">Nothing in your favourites yet. On Today or in the food log, swipe a food to the left and tap Favourite.</p>';
+    const usual = big ? sec(own ? 'Your foods' : 'Everyday foods', results.map(foodRow).join(''), results.length) : results.length ? `<h3 class="eh">${own === results.length ? 'Your foods' : own ? 'Usual foods' : 'Everyday foods'}</h3><div class="ftiles">${results.map(foodTile).join('')}</div>` : '';
     const more = results.length < all.length ? '<button class="ghost wide" data-act="fall">Show more</button>' : '';
-    return `${sec('Favourites', fav, S.favs?.length ?? 0)}${sec('Your foods', results.map(foodRow).join(''), results.length)}${more}${none}<div class="row fromlog"><button class="link" data-act="foodlog">Log again from your food log</button></div>`;
+    return `${sec('Favourites', fav, S.favs?.length ?? 0)}${usual}${more}${none}<div class="row fromlog"><button class="link" data-act="foodlog">Log again from your food log</button></div>`;
   }
   results = sortFoods(findFoods(F.q, S.myFoods, S.recent.map((r) => r.id), 40, S.used), sortBy);
   const note = !dbReady() ? `<p class="note">${loadingNote(dbError)}</p>` : '';
@@ -593,6 +617,14 @@ act({
     setMode('search');
     if (typed) focusSoon('#fq');
   },
+  /** The + on a tile. A second tap at once is a finger that tapped twice: a tile has no row of words that says what was added. */
+  ftadd(k, el, e) {
+    const f = results[+k],
+      now = performance.now();
+    if (!f || (lastTile.id === f.id && now - lastTile.at < 500)) return;
+    lastTile = { id: f.id, at: now };
+    ACT.fquick(k, el, e);
+  },
   /** The + on a search row: adds the usual portion without leaving the list. */
   fquick(k) {
     const f = results[+k];
@@ -615,7 +647,7 @@ act({
     // top the X stood under the finger, and closed it (27 December 2026). The next search takes the place of this one.
     render(true);
     // The line that says what was added stands above the list and pushed it down: the row stays under the finger.
-    const row = () => document.querySelector(`#fres [data-act="fquick"][data-f="${CSS.escape(String(f.id))}"]`),
+    const row = () => document.querySelector(`#fres .radd[data-f="${CSS.escape(String(f.id))}"]`),
       was = row()?.getBoundingClientRect().top;
     renderSheet();
     const is = row()?.getBoundingClientRect().top,
@@ -623,7 +655,7 @@ act({
     if (b && was != null && is != null) b.scrollTop += is - was;
     searched = !!F.q.trim();
     if (wantsSearchFocus('quick', Date.now() - leftBox < 1000 ? F.q : '')) setTimeout(() => ($('#fq')?.focus({ preventScroll: true }), markWords()), 60);
-    flashLater(() => [row()?.closest('.rq')]);
+    flashLater(() => [row()?.closest('.rq,.ft1')]);
   },
   fundo() {
     const id = F.added.pop();

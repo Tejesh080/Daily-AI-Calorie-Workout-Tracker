@@ -136,7 +136,9 @@ describe('the words on the log sheet', () => {
     expect(body).not.toContain('USDA');
     expect(body).not.toContain('INDB');
     expect(body).not.toContain('Home recipe</span>');
-    expect(body).toContain('<span class="tag">Yours</span>');
+    expect(body).not.toContain('class="tag"'); // a tile has no room for it, a row of the search says it
+    mod.setQuery('My bar');
+    expect(mod.foodSheet().body).toContain('<span class="tag">Yours</span>');
     expect(body).not.toContain('<span class="tag">Recipe estimate</span>');
     expect(body).not.toContain('<span class="tag">Indian recipe</span>');
     expect(body).toContain('300\u00a0g, ');

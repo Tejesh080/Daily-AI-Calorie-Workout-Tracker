@@ -2673,3 +2673,15 @@ body.kbd .sgo{position:static}
 .wnum .berr{text-align:center}
 .wlog>.wdate{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin:0;font-size:var(--fs-body)}
 .wlog>.wdate input{width:calc(10.5em * var(--ts,1));max-width:100%}
+/* ---------- the usual foods as tiles, in the log sheet (foodTile() in src/views/food.ts) ---------- */
+.ftiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.ftiles+.ghost{margin-top:12px}
+.ft1{position:relative;min-width:0;border-radius:var(--rm);background:var(--card);border:1px solid var(--edge)}
+.ftile{display:flex;flex-direction:column;width:100%;height:100%;padding:6px 6px 9px;border:0;border-radius:inherit;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--out)}
+.ftile:active{transform:scale(var(--press))}
+.ftile img,.ftile i{display:block;width:100%;height:clamp(72px,24vw,112px);border-radius:var(--ri);object-fit:cover;background:var(--track)}
+.ftile i{display:grid;place-items:center;color:var(--mute);font-style:normal;font-size:var(--fs-head);font-weight:var(--wm)}
+.ftile b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:7px 3px 0;font-size:var(--fs-note);font-weight:var(--wm);line-height:1.25}
+.ftile small{margin:1px 3px 0;color:var(--mute);font-size:var(--fs-label);line-height:1.25}
+.ft1>.radd{position:absolute;right:2px;top:calc(clamp(72px,24vw,112px) - 31px);width:40px;height:40px;min-width:0;padding:0;border-color:transparent;background:var(--card)}
+.ft1>.radd.done{background:var(--acc);color:var(--acc-ink)}

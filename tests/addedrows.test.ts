@@ -16,7 +16,8 @@ vi.mock('../src/app', async (orig) => {
 let mod: typeof import('../src/views/food');
 beforeAll(async () => {
   vi.stubGlobal('CSS', { escape: (s: string) => s });
-  vi.stubGlobal('document', { addEventListener: () => {}, querySelector: () => null, querySelectorAll: () => [], getElementById: () => null, activeElement: null });
+  // At large text the usual foods are rows, as in a search; as tiles they are in tests/foodtiles.test.ts.
+  vi.stubGlobal('document', { documentElement: { classList: { contains: (c: string) => c === 'bigtext' } }, addEventListener: () => {}, querySelector: () => null, querySelectorAll: () => [], getElementById: () => null, activeElement: null });
   vi.stubGlobal('window', { setTimeout: () => 0, addEventListener: () => {} });
   mod = await import('../src/views/food');
 });

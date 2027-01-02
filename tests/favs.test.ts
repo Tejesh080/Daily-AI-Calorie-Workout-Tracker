@@ -217,12 +217,12 @@ describe('the log sheet', () => {
   const heads = () => [...page.html().matchAll(/<h3 class="eh">([^<]+)</g)].map((m) => m[1]);
   it('starts with the favourites, then a few foods, and the food log for the rest; nothing of yesterday', () => {
     const mine = Array.from({ length: 9 }, (_, i) => ({ id: `u-${i}`, name: `Food ${i}`, src: 'u' as const, v: v(100), portions: [['1 plate', 100] as [string, number]] }));
-    app.S.recent = mine;
+    app.S.recent = [...mine, { ...mine[0], id: 'u-9', name: 'Food 9' }];
     app.S.days[Y] = { e: two() };
     favs.toggleFav(two(), 'Rajma chawal');
     food.openLog('l', T);
     expect(heads()).toEqual(['Favourites', 'Your foods']);
-    expect(page.html().match(/data-act="fpick"/g)).toHaveLength(5);
+    expect(page.html().match(/data-act="fpick"/g)).toHaveLength(9); // three rows of tiles (2 January 2027)
     expect(read(page.html())).toContain('Show more');
     expect(page.html()).toContain('data-act="foodlog"');
     for (const gone of ['Same again', 'yesterday', 'Find a dish', 'Your usual']) expect(read(page.html())).not.toContain(gone);
